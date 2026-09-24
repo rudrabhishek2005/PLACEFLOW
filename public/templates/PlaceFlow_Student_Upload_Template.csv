@@ -1,0 +1,5 @@
+﻿Name,Email,RollNo,Branch,Batch,CGPA,TenthPercentage,TwelfthPercentage,ActiveBacklogs,Skills
+Devika Nair,devika.aie25@university.edu,CB.EN.U4AIE21055,AIE,2025,8.95,95.5,93,0,Python; TensorFlow; NLP; PyTorch
+Vikramaditya S,vikram.cse25@university.edu,CB.EN.U4CSE21088,CSE,2025,7.8,91,88.5,0,React; Node.js; Java; PostgreSQL
+Meera Krishnan,meera.ece25@university.edu,CB.EN.U4ECE21021,ECE,2025,8.4,94,92,0,VLSI; Embedded C; Verilog; MATLAB
+Karthik Rajan,karthik.cys25@university.edu,CB.EN.U4CYS21014,CYS,2025,8.15,89.5,87,0,Ethical Hacking; Wireshark; Linux; Cryptography

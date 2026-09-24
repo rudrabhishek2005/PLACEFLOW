@@ -1,0 +1,331 @@
+"use client";
+
+import React from "react";
+import { useAppState } from "@/lib/store-context";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import {
+  Users,
+  GraduationCap,
+  Briefcase,
+  Award,
+  ArrowUpRight,
+  PlusCircle,
+  FileSpreadsheet,
+  Clock,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+
+export default function CollegeAdminDashboard() {
+  const { activeTenant, drives, students, applications } = useAppState();
+
+  const totalStudents = students.length;
+  const placedStudents = students.filter((s) => s.isPlaced).length;
+  const placementRate = totalStudents > 0 ? Math.round((placedStudents / totalStudents) * 100) : 0;
+  const activeDrivesCount = drives.filter((d) => d.status === "PUBLISHED" || d.status === "ONGOING").length;
+
+  // Compute real branch data from actual students
+  const branchMap: Record<string, { total: number; placed: number }> = {};
+  students.forEach((s) => {
+    if (!branchMap[s.branch]) branchMap[s.branch] = { total: 0, placed: 0 };
+    branchMap[s.branch].total++;
+    if (s.isPlaced) branchMap[s.branch].placed++;
+  });
+  const branchData = Object.entries(branchMap).map(([branch, { total, placed }]) => ({
+    branch,
+    total,
+    placed,
+  }));
+
+  // Compute real sector distribution from actual drives
+  const sectorMap: Record<string, number> = {};
+  drives.forEach((d) => {
+    const label = d.sector
+      .replace(/_/g, " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+    sectorMap[label] = (sectorMap[label] || 0) + 1;
+  });
+  const SECTOR_COLORS = ["#4f46e5", "#06b6d4", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444"];
+  const sectorDistribution = Object.entries(sectorMap).map(([name, value], i) => ({
+    name,
+    value,
+    color: SECTOR_COLORS[i % SECTOR_COLORS.length],
+  }));
+
+  // Drives closing within 7 days
+  const now = new Date();
+  const sevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const closingSoon = drives.filter((d) => {
+    const deadline = new Date(d.deadline);
+    return deadline > now && deadline <= sevenDays;
+  }).length;
+
+  const highestPkg = activeTenant.highestPackageLpa
+    || (students.reduce((max, s) => Math.max(max, s.placedPackageLpa || 0), 0) || 0);
+  const avgPkg = activeTenant.avgPackageLpa
+    || (placedStudents > 0
+      ? Math.round((students.reduce((sum, s) => sum + (s.placedPackageLpa || 0), 0) / placedStudents) * 10) / 10
+      : 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Welcome Banner */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-primary/10 via-background to-secondary/30 border border-border shadow-xs">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">Placement Officer Command Center</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            {activeTenant.name}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Real-time drives, student eligibility pipelines, and accreditation analytics.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/students?action=import">
+            <Button variant="outline" className="gap-2 shadow-xs">
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              Bulk Onboard CSV
+            </Button>
+          </Link>
+          <Link href="/admin/drives?action=new">
+            <Button className="gap-2 shadow-sm">
+              <PlusCircle className="w-4 h-4" />
+              Create Drive
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Total Students
+            </CardTitle>
+            <Users className="w-4 h-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalStudents}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {placedStudents > 0
+                ? <><span className="text-emerald-600 font-medium">{placedStudents} placed</span> so far</>
+                : "No placements recorded yet"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Placement Rate
+            </CardTitle>
+            <GraduationCap className="w-4 h-4 text-emerald-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-emerald-600">{placementRate}%</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              <span className="font-semibold">{placedStudents}</span> of {totalStudents} students placed
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Active Drives
+            </CardTitle>
+            <Briefcase className="w-4 h-4 text-indigo-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{activeDrivesCount}</div>
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-amber-500" />
+              {closingSoon > 0 ? `${closingSoon} closing within 7 days` : "None closing soon"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Highest Package
+            </CardTitle>
+            <Award className="w-4 h-4 text-amber-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">
+              {highestPkg > 0 ? `₹${highestPkg} LPA` : "—"}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Avg: <span className="font-semibold text-foreground">{avgPkg > 0 ? `₹${avgPkg} LPA` : "—"}</span>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Analytics Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+        {/* Branch-wise Placement Bar Chart */}
+        <Card className="lg:col-span-4 shadow-xs">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-bold">Branch-wise Placement Statistics</CardTitle>
+                <CardDescription>Placed vs Total eligible students across branches</CardDescription>
+              </div>
+              <Link href="/admin/analytics" className="text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                Full Report <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {branchData.length > 0 ? (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={branchData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <XAxis dataKey="branch" tickLine={false} axisLine={false} fontSize={12} />
+                    <YAxis tickLine={false} axisLine={false} fontSize={12} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: "#18181b", borderRadius: "8px", border: "none", color: "#fff", fontSize: "12px" }}
+                    />
+                    <Bar dataKey="total" name="Total Students" fill="#e2e8f0" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="placed" name="Placed" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
+                No student data available yet. <Link href="/admin/students?action=import" className="ml-1 text-primary hover:underline">Onboard students</Link> to see analytics.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Sector Distribution Pie */}
+        <Card className="lg:col-span-3 shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-base font-bold">Offer Sector Breakdown</CardTitle>
+            <CardDescription>Distribution of active hiring domains</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {sectorDistribution.length > 0 ? (
+              <>
+                <div className="h-52 w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={sectorDistribution}
+                        innerRadius={50}
+                        outerRadius={80}
+                        paddingAngle={4}
+                        dataKey="value"
+                      >
+                        {sectorDistribution.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ backgroundColor: "#18181b", borderRadius: "8px", border: "none", color: "#fff", fontSize: "12px" }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs text-muted-foreground">
+                  {sectorDistribution.map((s) => (
+                    <div key={s.name} className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                      <span>{s.name} ({s.value})</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="h-52 flex items-center justify-center text-muted-foreground text-sm">
+                No drives created yet.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Active Drives List */}
+      <Card className="shadow-xs">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base font-bold">Active & Ongoing Placement Drives</CardTitle>
+            <CardDescription>Live company interview schedules and applicant count</CardDescription>
+          </div>
+          <Link href="/admin/drives" className="text-xs text-primary font-medium hover:underline flex items-center gap-1">
+            View All Drives <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {drives.length === 0 ? (
+            <div className="py-8 text-center text-muted-foreground text-sm">
+              No placement drives created yet.{" "}
+              <Link href="/admin/drives?action=new" className="text-primary hover:underline">Create the first drive</Link>.
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {drives.slice(0, 4).map((drive) => (
+                <div key={drive.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 first:pt-0 last:pb-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-muted p-1.5 flex items-center justify-center border border-border shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={drive.companyLogo || "/file.svg"} alt={drive.companyName} className="w-full h-full object-contain" onError={(e) => { (e.target as HTMLImageElement).src = "/file.svg"; }} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-foreground">{drive.companyName}</span>
+                        {drive.isDreamOffer && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
+                            ✨ Dream Offer
+                          </span>
+                        )}
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">
+                          {drive.roleTitle}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-1">
+                        <span>Package: <strong className="text-foreground">₹{drive.ctcLpa || "—"} LPA</strong></span>
+                        <span>•</span>
+                        <span>Min CGPA: <strong>{drive.minCgpa}</strong></span>
+                        <span>•</span>
+                        <span>Branches: <strong>{drive.eligibleBranches.join(", ") || "All"}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 sm:self-center">
+                    <div className="text-right">
+                      <div className="text-xs font-semibold text-foreground">{drive.totalApplicants || 0} Applicants</div>
+                      <div className="text-[11px] text-muted-foreground">Deadline: {new Date(drive.deadline).toLocaleDateString()}</div>
+                    </div>
+                    <Link href={`/admin/drives?driveId=${drive.id}`}>
+                      <Button variant="outline" size="sm" className="text-xs">
+                        Manage Candidates
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

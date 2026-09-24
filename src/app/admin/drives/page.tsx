@@ -1,0 +1,648 @@
+"use client";
+
+import React, { useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useAppState } from "@/lib/store-context";
+import { DriveData, DriveRoundData } from "@/lib/mock-data";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Briefcase,
+  PlusCircle,
+  Users,
+  Search,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  Download,
+  Calendar,
+  Building2,
+  Trash2,
+  Sparkles,
+  ChevronRight,
+  Filter,
+} from "lucide-react";
+
+function DrivesContent() {
+  const searchParams = useSearchParams();
+  const initialDriveId = searchParams.get("driveId");
+  const action = searchParams.get("action");
+
+  const {
+    activeTenant,
+    drives,
+    students,
+    applications,
+    addDrive,
+    updateApplicationStatus,
+    deleteDrive,
+  } = useAppState();
+
+  const [selectedDriveId, setSelectedDriveId] = useState<string | null>(initialDriveId || (drives[0]?.id ?? null));
+  const [isCreatingDrive, setIsCreatingDrive] = useState<boolean>(action === "new");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterBranch, setFilterBranch] = useState("ALL");
+
+  // New Drive Form State
+  const [companyName, setCompanyName] = useState("");
+  const [companyLogo, setCompanyLogo] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [roleTitle, setRoleTitle] = useState("");
+  const [jobDescription, setJobDescription] = useState("");
+  const [location, setLocation] = useState("Bangalore (Hybrid)");
+  const [ctcLpa, setCtcLpa] = useState("18.0");
+  const [stipendPerMonth, setStipendPerMonth] = useState("60000");
+  const [isDreamOffer, setIsDreamOffer] = useState(false);
+  const [sector, setSector] = useState<DriveData["sector"]>("IT_PRODUCT");
+  const [minCgpa, setMinCgpa] = useState("7.5");
+  const [maxBacklogs, setMaxBacklogs] = useState("0");
+  const [selectedBranches, setSelectedBranches] = useState<string[]>(["CSE", "AIE", "ECE"]);
+  const [deadline, setDeadline] = useState("2026-10-25");
+  const [rounds, setRounds] = useState<DriveRoundData[]>([
+    { roundNumber: 1, name: "Online Coding Test", mode: "ONLINE" },
+    { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
+    { roundNumber: 3, name: "HR & Leadership Fit", mode: "OFFLINE", venue: "Placement Cell" },
+  ]);
+
+  const selectedDrive = drives.find((d) => d.id === selectedDriveId) || drives[0];
+
+  // Applications for the selected drive
+  const driveApplications = applications.filter((a) => a.driveId === selectedDrive?.id);
+
+  const handleBranchToggle = (branch: string) => {
+    setSelectedBranches((prev) =>
+      prev.includes(branch) ? prev.filter((b) => b !== branch) : [...prev, branch]
+    );
+  };
+
+  const handleAddRound = () => {
+    setRounds((prev) => [
+      ...prev,
+      {
+        roundNumber: prev.length + 1,
+        name: `Round ${prev.length + 1}`,
+        mode: "ONLINE",
+      },
+    ]);
+  };
+
+  const handleRemoveRound = (idx: number) => {
+    setRounds((prev) => prev.filter((_, i) => i !== idx).map((r, i) => ({ ...r, roundNumber: i + 1 })));
+  };
+
+  const handleCreateDriveSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!companyName || !roleTitle) return;
+
+    addDrive({
+      tenantId: activeTenant.id,
+      companyName,
+      companyLogo: companyLogo || "https://upload.wikimedia.org/wikipedia/commons/e/ec/Zoho_Corporation_2019_logo.svg",
+      companyWebsite: companyWebsite || "https://example.com",
+      roleTitle,
+      jobDescription,
+      location,
+      ctcLpa: parseFloat(ctcLpa) || 10,
+      stipendPerMonth: parseInt(stipendPerMonth) || 0,
+      isCtcConfidential: false,
+      offerTypes: isDreamOffer ? ["FULL_TIME", "DREAM_OFFER"] : ["FULL_TIME"],
+      sector,
+      isDreamOffer,
+      eligibleBranches: selectedBranches,
+      minCgpa: parseFloat(minCgpa) || 0,
+      maxBacklogs: parseInt(maxBacklogs) || 0,
+      eligibleBatches: [2025],
+      deadline: `${deadline}T23:59:59Z`,
+      driveDate: deadline,
+      status: "PUBLISHED",
+      rounds,
+    });
+
+    setIsCreatingDrive(false);
+  };
+
+  const exportApplicantsCsv = () => {
+    if (!selectedDrive) return;
+    const rows = [
+      ["Student Name", "Roll No", "Email", "Branch", "CGPA", "Active Backlogs", "Current Round", "Status"],
+      ...driveApplications.map((app) => {
+        const student = students.find((s) => s.id === app.studentId);
+        return [
+          student?.name || "N/A",
+          student?.rollNo || "N/A",
+          student?.email || "N/A",
+          student?.branch || "N/A",
+          student?.cgpa.toString() || "0",
+          student?.activeBacklogs.toString() || "0",
+          `Round ${app.currentRound}`,
+          app.status,
+        ];
+      }),
+    ];
+
+    const csvContent = "data:text/csv;charset=utf-8," + rows.map((e) => e.join(",")).join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `${selectedDrive.companyName}_Applicants_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Placement Drives & Pipelines</h1>
+          <p className="text-sm text-muted-foreground">
+            Create recruitment drives, configure hiring rounds, and advance student candidates.
+          </p>
+        </div>
+        <Button
+          onClick={() => setIsCreatingDrive(!isCreatingDrive)}
+          className="gap-2 shadow-sm"
+        >
+          {isCreatingDrive ? "View Drives List" : "+ Post New Drive"}
+        </Button>
+      </div>
+
+      {/* CREATE DRIVE FORM MODAL / PANEL */}
+      {isCreatingDrive && (
+        <Card className="border-primary/40 shadow-lg animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-primary/5 border-b border-border">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" />
+              <CardTitle className="text-lg">Create New Placement Drive</CardTitle>
+            </div>
+            <CardDescription>
+              Configure company details, CTC package, multi-branch eligibility rules, and hiring rounds.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            <form onSubmit={handleCreateDriveSubmit} className="space-y-6">
+              {/* Basic Info */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="companyName">Company Name *</Label>
+                  <Input
+                    id="companyName"
+                    placeholder="e.g. NVIDIA, Oracle, Adobe"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="roleTitle">Job Role / Designation *</Label>
+                  <Input
+                    id="roleTitle"
+                    placeholder="e.g. Software Engineer, AI Research Intern"
+                    value={roleTitle}
+                    onChange={(e) => setRoleTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="companyLogo">Company Logo URL</Label>
+                  <Input
+                    id="companyLogo"
+                    placeholder="https://..."
+                    value={companyLogo}
+                    onChange={(e) => setCompanyLogo(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="location">Job Location</Label>
+                  <Input
+                    id="location"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="ctcLpa">Annual CTC (in Lakhs INR)</Label>
+                  <Input
+                    id="ctcLpa"
+                    type="number"
+                    step="0.5"
+                    value={ctcLpa}
+                    onChange={(e) => setCtcLpa(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="stipend">Monthly Internship Stipend (₹)</Label>
+                  <Input
+                    id="stipend"
+                    type="number"
+                    value={stipendPerMonth}
+                    onChange={(e) => setStipendPerMonth(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Sector & Dream Offer */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-muted/40 border border-border">
+                <div className="space-y-1.5">
+                  <Label htmlFor="sector">Sector / Domain</Label>
+                  <select
+                    id="sector"
+                    value={sector}
+                    onChange={(e) => setSector(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                  >
+                    <option value="IT_PRODUCT">IT Product & SaaS</option>
+                    <option value="IT_SERVICES">IT Services & Tech Consulting</option>
+                    <option value="CORE_ENGINEERING">Core Engineering</option>
+                    <option value="ANALYTICS_DATA_SCIENCE">Analytics & Data Science</option>
+                    <option value="FINANCE_FINTECH">Finance & FinTech</option>
+                    <option value="MANAGEMENT_CONSULTING">Management Consulting</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="deadline">Application Deadline</Label>
+                  <Input
+                    id="deadline"
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-6">
+                  <input
+                    type="checkbox"
+                    id="dreamOffer"
+                    checked={isDreamOffer}
+                    onChange={(e) => setIsDreamOffer(e.target.checked)}
+                    className="w-4 h-4 text-primary rounded"
+                  />
+                  <Label htmlFor="dreamOffer" className="font-semibold text-sm cursor-pointer">
+                    Mark as Dream Offer (Special Policy Exemption)
+                  </Label>
+                </div>
+              </div>
+
+              {/* Eligibility Criteria */}
+              <div className="space-y-3">
+                <Label className="font-bold text-sm">Branch Eligibility (Multi-select)</Label>
+                <div className="flex flex-wrap gap-2">
+                  {activeTenant.branches.map((branch) => {
+                    const isSelected = selectedBranches.includes(branch);
+                    return (
+                      <button
+                        type="button"
+                        key={branch}
+                        onClick={() => handleBranchToggle(branch)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {branch}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="minCgpa">Minimum CGPA Required</Label>
+                    <Input
+                      id="minCgpa"
+                      type="number"
+                      step="0.1"
+                      value={minCgpa}
+                      onChange={(e) => setMinCgpa(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="maxBacklogs">Max Active Backlogs Allowed</Label>
+                    <Input
+                      id="maxBacklogs"
+                      type="number"
+                      value={maxBacklogs}
+                      onChange={(e) => setMaxBacklogs(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Hiring Rounds Configurator */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="font-bold text-sm">Hiring Process & Rounds</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddRound}
+                    className="text-xs gap-1"
+                  >
+                    + Add Round
+                  </Button>
+                </div>
+
+                <div className="space-y-2">
+                  {rounds.map((round, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border"
+                    >
+                      <span className="w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <Input
+                        value={round.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setRounds((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, name: val } : r))
+                          );
+                        }}
+                        className="h-8 text-sm"
+                        placeholder="Round Title"
+                      />
+                      <select
+                        value={round.mode}
+                        onChange={(e) => {
+                          const val = e.target.value as any;
+                          setRounds((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, mode: val } : r))
+                          );
+                        }}
+                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="ONLINE">Online Assessment</option>
+                        <option value="VIDEO_CALL">Video Call</option>
+                        <option value="OFFLINE">On-Campus / Offline</option>
+                        <option value="HYBRID">Hybrid</option>
+                      </select>
+                      {rounds.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRound(idx)}
+                          className="p-1 hover:text-red-500 text-muted-foreground transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Job Description */}
+              <div className="space-y-1.5">
+                <Label htmlFor="jobDesc">Job Description & Responsibilities</Label>
+                <textarea
+                  id="jobDesc"
+                  rows={4}
+                  value={jobDescription}
+                  onChange={(e) => setJobDescription(e.target.value)}
+                  placeholder="Describe the role requirements, technology stack, and expectations..."
+                  className="w-full rounded-md border border-input bg-background p-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCreatingDrive(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Publish Placement Drive</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* DRIVES LIST & PIPELINE MANAGER */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Drives Directory */}
+        <div className="lg:col-span-5 space-y-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
+            Active Placement Drives ({drives.length})
+          </div>
+
+          <div className="space-y-2.5">
+            {drives.map((drive) => {
+              const isSelected = selectedDrive?.id === drive.id;
+              const appCount = applications.filter((a) => a.driveId === drive.id).length;
+
+              return (
+                <div
+                  key={drive.id}
+                  onClick={() => setSelectedDriveId(drive.id)}
+                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-primary/5 border-primary shadow-sm ring-1 ring-primary/30"
+                      : "bg-card border-border hover:border-primary/40 hover:bg-muted/30"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-muted p-1.5 flex items-center justify-center border border-border shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-sm text-foreground">{drive.companyName}</span>
+                          {drive.isDreamOffer && (
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
+                              Dream
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground">{drive.roleTitle}</div>
+                      </div>
+                    </div>
+
+                    <span className="text-xs font-bold text-foreground bg-secondary px-2 py-0.5 rounded-full">
+                      ₹{drive.ctcLpa || "12"} LPA
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-border/60 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1 font-medium text-foreground">
+                      <Users className="w-3.5 h-3.5 text-primary" /> {appCount} Candidates
+                    </span>
+                    <span>Min CGPA: <strong>{drive.minCgpa}</strong></span>
+                    <span>Deadline: {new Date(drive.deadline).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Column: Candidate Pipeline for Selected Drive */}
+        <div className="lg:col-span-7 space-y-4">
+          {selectedDrive ? (
+            <Card className="shadow-xs">
+              <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-border">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-lg font-bold">{selectedDrive.companyName} - Candidate Pipeline</CardTitle>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                      {selectedDrive.roleTitle}
+                    </span>
+                  </div>
+                  <CardDescription className="text-xs mt-1">
+                    Advance candidates through hiring rounds or mark final selections.
+                  </CardDescription>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={exportApplicantsCsv}
+                  className="gap-1.5 text-xs shadow-xs"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-600" /> Export CSV
+                </Button>
+              </CardHeader>
+
+              <CardContent className="p-4 space-y-4">
+                {/* Search & Filter */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search candidate by name, roll no, or skill..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 h-9 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Candidate List */}
+                <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+                  {driveApplications.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground text-sm">
+                      No applications submitted yet for this drive.
+                    </div>
+                  ) : (
+                    driveApplications.map((app) => {
+                      const student = students.find((s) => s.id === app.studentId);
+                      if (!student) return null;
+
+                      if (
+                        searchTerm &&
+                        !student.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+                        !student.rollNo.toLowerCase().includes(searchTerm.toLowerCase())
+                      ) {
+                        return null;
+                      }
+
+                      return (
+                        <div
+                          key={app.id}
+                          className="p-3 rounded-xl bg-card border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs hover:border-primary/40 transition-all"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center font-bold text-xs text-primary shrink-0">
+                              {student.name.charAt(0)}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-sm">{student.name}</span>
+                                <span className="text-[11px] font-mono text-muted-foreground">{student.rollNo}</span>
+                                <span className="text-[10px] px-1.5 py-0.2 rounded font-bold bg-secondary text-secondary-foreground">
+                                  {student.branch}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                                <span>CGPA: <strong className="text-foreground">{student.cgpa}</strong></span>
+                                <span>•</span>
+                                <span>Backlogs: <strong>{student.activeBacklogs}</strong></span>
+                                <span>•</span>
+                                <span className="text-indigo-600 font-medium">Current: Round {app.currentRound}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Round Actions */}
+                          <div className="flex items-center gap-1.5 self-end sm:self-center">
+                            {app.status !== "SELECTED" && app.status !== "REJECTED" ? (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    updateApplicationStatus(
+                                      app.id,
+                                      "IN_PROGRESS",
+                                      Math.min(app.currentRound + 1, selectedDrive.rounds.length || 4)
+                                    )
+                                  }
+                                  className="h-8 text-xs gap-1"
+                                >
+                                  Next Round <ChevronRight className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={() => updateApplicationStatus(app.id, "SELECTED")}
+                                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Select (Place)
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => updateApplicationStatus(app.id, "REJECTED")}
+                                  className="h-8 text-xs text-red-500 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                </Button>
+                              </>
+                            ) : app.status === "SELECTED" ? (
+                              <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-1 text-xs font-bold text-red-500 bg-red-500/10 px-2.5 py-1 rounded-full border border-red-500/20">
+                                <XCircle className="w-3.5 h-3.5" /> Rejected
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="p-8 text-center text-muted-foreground border rounded-xl">
+              Select a drive to manage its candidate pipeline.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function DrivesPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-muted-foreground">Loading Placement Drives...</div>}>
+      <DrivesContent />
+    </Suspense>
+  );
+}

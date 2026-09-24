@@ -1,0 +1,220 @@
+// Prisma Schema for PlaceFlow - Multi-tenant Campus Placement Management SaaS
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  COLLEGE_ADMIN
+  STUDENT
+}
+
+enum OfferType {
+  FULL_TIME
+  INTERNSHIP
+  INTERNSHIP_PLUS_PPO
+  DREAM_OFFER
+}
+
+enum Sector {
+  IT_PRODUCT
+  IT_SERVICES
+  CORE_ENGINEERING
+  ANALYTICS_DATA_SCIENCE
+  FINANCE_FINTECH
+  MANAGEMENT_CONSULTING
+  OTHER
+}
+
+enum DriveStatus {
+  DRAFT
+  PUBLISHED
+  ONGOING
+  CLOSED
+  ARCHIVED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  IN_PROGRESS
+  SELECTED
+  REJECTED
+  ON_HOLD
+}
+
+enum RoundMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+  VIDEO_CALL
+}
+
+model Tenant {
+  id              String         @id @default(uuid())
+  name            String
+  subdomain       String         @unique
+  logoUrl         String?
+  primaryColor    String         @default("#4f46e5")
+  accentColor     String         @default("#06b6d4")
+  allowedDomains  String[]       @default([]) // e.g. ["amrita.edu", "cb.amrita.edu"]
+  branches        String[]       @default(["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS", "IT"])
+  maxOffersAllowed Int           @default(2)
+  isLive          Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  users           User[]
+  drives          Drive[]
+  notifications   Notification[]
+}
+
+model User {
+  id             String          @id @default(uuid())
+  email          String          @unique
+  passwordHash   String?
+  role           Role            @default(STUDENT)
+  name           String
+  avatar         String?
+  
+  tenantId       String?
+  tenant         Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  studentProfile StudentProfile?
+  applications   Application[]
+  notifications  Notification[]
+
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model StudentProfile {
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  rollNo         String
+  branch         String
+  batch          Int             // e.g. 2025, 2026
+  gender         String?         // Male, Female, Other
+  dob            DateTime?
+  phone          String?
+  
+  // Academics
+  tenthPercentage   Float?
+  twelfthPercentage Float?
+  cgpa              Float           @default(0.0)
+  activeBacklogs    Int             @default(0)
+  historyOfBacklogs Int             @default(0)
+  
+  // Professional / Media
+  skills         String[]        @default([])
+  resumeUrl      String?
+  resumeName     String?
+  linkedInUrl    String?
+  githubUrl      String?
+  portfolioUrl   String?
+  
+  // Placement Status
+  isPlaced       Boolean         @default(false)
+  placedCompany  String?
+  placedPackageLpa Float?
+  
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model Drive {
+  id               String          @id @default(uuid())
+  tenantId         String
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  companyName      String
+  companyLogo      String?
+  companyWebsite   String?
+  roleTitle        String
+  jobDescription   String
+  location         String          // e.g., "Bangalore (Hybrid)", "Remote"
+  
+  ctcLpa           Float?          // CTC in Lakhs Per Annum
+  stipendPerMonth  Int?            // Monthly stipend in INR
+  isCtcConfidential Boolean        @default(false)
+  
+  offerTypes       OfferType[]     @default([FULL_TIME])
+  sector           Sector          @default(IT_PRODUCT)
+  isDreamOffer     Boolean         @default(false)
+  
+  // Eligibility Criteria
+  eligibleBranches String[]        @default([])
+  minCgpa          Float           @default(0.0)
+  maxBacklogs      Int             @default(0)
+  eligibleBatches  Int[]           @default([])
+  genderPreference String?         // Any, Female Only, etc.
+  customCriteria   String?
+  
+  // Dates & Status
+  driveDate        DateTime?
+  deadline         DateTime
+  status           DriveStatus     @default(PUBLISHED)
+  
+  rounds           DriveRound[]
+  applications     Application[]
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model DriveRound {
+  id          String      @id @default(uuid())
+  driveId     String
+  drive       Drive       @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  
+  roundNumber Int
+  name        String      // e.g. "Online Aptitude", "Technical Interview 1", "HR & Culture"
+  description String?
+  mode        RoundMode   @default(ONLINE)
+  venue       String?
+  date        DateTime?
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Application {
+  id             String            @id @default(uuid())
+  driveId        String
+  drive          Drive             @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  
+  studentId      String
+  student        User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  currentRound   Int               @default(1)
+  status         ApplicationStatus @default(APPLIED)
+  notes          String?
+  offerLetterUrl String?
+  appliedAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([driveId, studentId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  tenantId  String?
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title     String
+  message   String
+  type      String   @default("INFO") // INFO, SUCCESS, WARNING, DRIVE, STATUS
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

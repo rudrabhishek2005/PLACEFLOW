@@ -1,0 +1,167 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import bcrypt from "bcryptjs";
+
+export const dynamic = "force-dynamic";
+
+// GET /api/superadmin/users - List all users across the platform
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const role = searchParams.get("role");
+    const tenantId = searchParams.get("tenantId");
+
+    const whereClause: any = {};
+    if (role) whereClause.role = role;
+    if (tenantId) whereClause.tenantId = tenantId;
+
+    const users = await prisma.user.findMany({
+      where: whereClause,
+      include: {
+        tenant: { select: { id: true, name: true, subdomain: true } },
+        studentProfile: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        tenantId: u.tenantId,
+        tenantName: u.tenant?.name || "Global Platform",
+        studentProfile: u.studentProfile,
+        createdAt: u.createdAt,
+      })),
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// POST /api/superadmin/users - Super Admin creates an account for ANY role
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const {
+      name,
+      email,
+      password,
+      role, // "SUPER_ADMIN" | "COLLEGE_ADMIN" | "STUDENT"
+      tenantId,
+      rollNo,
+      branch,
+      batch,
+      cgpa,
+      activeBacklogs,
+      skills,
+    } = body;
+
+    if (!name || !email || !role) {
+      return NextResponse.json(
+        { success: false, error: "Name, email, and role are required." },
+        { status: 400 }
+      );
+    }
+
+    if ((role === "COLLEGE_ADMIN" || role === "STUDENT") && !tenantId) {
+      return NextResponse.json(
+        { success: false, error: "College/Tenant must be selected for this user." },
+        { status: 400 }
+      );
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+
+    // Check existing
+    const existing = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+    });
+
+    if (existing) {
+      return NextResponse.json(
+        { success: false, error: "An account with this email already exists." },
+        { status: 400 }
+      );
+    }
+
+    const effectivePassword = password?.trim() || (role === "SUPER_ADMIN" ? "cc_123" : cleanEmail);
+    const passwordHash = await bcrypt.hash(effectivePassword, 10);
+
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email: email.toLowerCase().trim(),
+        passwordHash,
+        role,
+        tenantId: role === "SUPER_ADMIN" ? null : tenantId,
+        studentProfile:
+          role === "STUDENT"
+            ? {
+                create: {
+                  rollNo: (rollNo || "NOT_SET").toUpperCase().trim(),
+                  branch: branch || "GENERAL",
+                  batch: parseInt(batch) || 2025,
+                  cgpa: parseFloat(cgpa) || 0.0,
+                  activeBacklogs: parseInt(activeBacklogs) || 0,
+                  skills: skills
+                    ? Array.isArray(skills)
+                      ? skills
+                      : skills.split(",").map((s: string) => s.trim())
+                    : [],
+                  isPlaced: false,
+                },
+              }
+            : undefined,
+      },
+      include: {
+        tenant: true,
+        studentProfile: true,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Account successfully created for ${user.name} (${user.role})!`,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          tenantName: user.tenant?.name,
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    console.error("Super Admin User Creation Error:", error);
+    return NextResponse.json(
+      { success: false, error: error.message || "Failed to create user account." },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE /api/superadmin/users?id=... - Super Admin deletes an account
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "User ID is required." }, { status: 400 });
+    }
+
+    await prisma.user.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ success: true, message: "User deleted successfully." });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
