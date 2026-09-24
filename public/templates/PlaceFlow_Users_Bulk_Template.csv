@@ -1,0 +1,4 @@
+﻿Name,Email,Role,College,RollNo,Branch,Batch,CGPA,ActiveBacklogs,Skills
+Dr. Ramesh Nair,tpo@amrita.edu,COLLEGE_ADMIN,amrita,,,,,,
+Aarav Sharma,aarav.cse25@amrita.edu,STUDENT,amrita,AM.EN.U4CSE21001,CSE,2025,8.75,0,React; Next.js; Node.js; PostgreSQL
+Sneha Reddy,sneha.ece25@amrita.edu,STUDENT,amrita,AM.EN.U4ECE21045,ECE,2025,9.1,0,Embedded C; VLSI; Python; Verilog

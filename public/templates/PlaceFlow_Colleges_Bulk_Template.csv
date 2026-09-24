@@ -1,0 +1,4 @@
+﻿Name,Subdomain,AllowedDomains,PrimaryColor,Branches,MaxOffersAllowed
+Indian Institute of Technology Madras,iitm,"iitm.ac.in, smail.iitm.ac.in",#1e3a8a,"CSE, ECE, EE, MECH, CIVIL, CHE, AERO",2
+Amrita Vishwa Vidyapeetham,amrita,"amrita.edu, cb.amrita.edu",#dc2626,"CSE, ECE, EEE, MECH, CIVIL, AI&DS, CYS",2
+Vellore Institute of Technology,vit,"vit.ac.in, vitstudent.ac.in",#047857,"CSE, IT, ECE, EEE, MECH, BIOTECH",3

@@ -233,14 +233,34 @@ export default function SuperAdminTenantsPage() {
                   Includes required columns: Name, Subdomain, AllowedDomains, PrimaryColor, Branches, MaxOffersAllowed.
                 </div>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={downloadCollegesExcelTemplate}
-                className="gap-2 text-xs shrink-0"
-              >
-                <Download className="w-3.5 h-3.5 text-primary" /> Download Template (.xlsx)
-              </Button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <a
+                  href="/templates/PlaceFlow_Colleges_Bulk_Template.xlsx"
+                  download="PlaceFlow_Colleges_Bulk_Template.xlsx"
+                  className="inline-flex"
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="gap-2 text-xs shrink-0 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-primary" /> Download Template (.xlsx)
+                  </Button>
+                </a>
+                <a
+                  href="/templates/PlaceFlow_Colleges_Bulk_Template.csv"
+                  download="PlaceFlow_Colleges_Bulk_Template.csv"
+                  className="inline-flex"
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs shrink-0 cursor-pointer"
+                  >
+                    Download CSV (.csv)
+                  </Button>
+                </a>
+              </div>
             </div>
 
             {/* Dropzone */}

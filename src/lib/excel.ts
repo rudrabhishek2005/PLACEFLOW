@@ -49,30 +49,35 @@ export function saveWorkbookAsXlsx(workbook: XLSX.WorkBook, filename: string) {
   const safeFilename = filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`;
 
   try {
-    const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-    const blob = new Blob([excelBuffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8",
-    });
-
-    // Create object URL
-    const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.style.display = "none";
-    anchor.href = url;
-    anchor.download = safeFilename;
-    anchor.setAttribute("download", safeFilename);
-
-    document.body.appendChild(anchor);
-    anchor.click();
-
-    // Clean up
-    setTimeout(() => {
-      document.body.removeChild(anchor);
-      window.URL.revokeObjectURL(url);
-    }, 200);
-  } catch (err) {
-    console.warn("Falling back to XLSX.writeFile:", err);
+    // Official SheetJS browser file-writing mechanism
     XLSX.writeFile(workbook, safeFilename);
+  } catch (err) {
+    console.warn("XLSX.writeFile failed, falling back to Blob download:", err);
+    try {
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+      const blob = new Blob([excelBuffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.style.display = "none";
+      anchor.href = url;
+      anchor.download = safeFilename;
+
+      document.body.appendChild(anchor);
+      anchor.click();
+
+      // Keep blob alive for 60 seconds so browser download manager never corrupts filename to UUID
+      setTimeout(() => {
+        try {
+          document.body.removeChild(anchor);
+          window.URL.revokeObjectURL(url);
+        } catch {}
+      }, 60000);
+    } catch (fallbackErr) {
+      console.error("All Excel download methods failed:", fallbackErr);
+    }
   }
 }
 
@@ -80,6 +85,22 @@ export function saveWorkbookAsXlsx(workbook: XLSX.WorkBook, filename: string) {
  * Downloads a pre-formatted Excel (.xlsx) template for bulk student onboarding
  */
 export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") {
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = "/templates/PlaceFlow_Student_Upload_Template.xlsx";
+    anchor.download = "PlaceFlow_Student_Upload_Template.xlsx";
+    document.body.appendChild(anchor);
+    anchor.click();
+    setTimeout(() => {
+      try {
+        document.body.removeChild(anchor);
+      } catch {}
+    }, 1000);
+    return;
+  } catch (e) {
+    console.warn("Static template download failed, generating dynamically:", e);
+  }
+
   const sampleRows = [
     {
       "Name": "Devika Nair",
@@ -120,18 +141,17 @@ export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") 
   ];
 
   const worksheet = XLSX.utils.json_to_sheet(sampleRows);
-  
   worksheet["!cols"] = [
-    { wch: 22 }, // Name
-    { wch: 32 }, // Email
-    { wch: 20 }, // RollNo
-    { wch: 12 }, // Branch
-    { wch: 10 }, // Batch
-    { wch: 10 }, // CGPA
-    { wch: 16 }, // TenthPercentage
-    { wch: 18 }, // TwelfthPercentage
-    { wch: 16 }, // ActiveBacklogs
-    { wch: 45 }, // Skills
+    { wch: 22 },
+    { wch: 32 },
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 16 },
+    { wch: 45 },
   ];
 
   const workbook = XLSX.utils.book_new();
@@ -143,6 +163,22 @@ export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") 
  * Downloads a pre-formatted Excel (.xlsx) template for bulk college onboarding (Super Admin)
  */
 export function downloadCollegesExcelTemplate() {
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = "/templates/PlaceFlow_Colleges_Bulk_Template.xlsx";
+    anchor.download = "PlaceFlow_Colleges_Bulk_Template.xlsx";
+    document.body.appendChild(anchor);
+    anchor.click();
+    setTimeout(() => {
+      try {
+        document.body.removeChild(anchor);
+      } catch {}
+    }, 1000);
+    return;
+  } catch (e) {
+    console.warn("Static template download failed, generating dynamically:", e);
+  }
+
   const sampleRows = [
     {
       "Name": "Indian Institute of Technology Madras",
@@ -172,12 +208,12 @@ export function downloadCollegesExcelTemplate() {
 
   const worksheet = XLSX.utils.json_to_sheet(sampleRows);
   worksheet["!cols"] = [
-    { wch: 38 }, // Name
-    { wch: 15 }, // Subdomain
-    { wch: 35 }, // AllowedDomains
-    { wch: 14 }, // PrimaryColor
-    { wch: 42 }, // Branches
-    { wch: 18 }, // MaxOffersAllowed
+    { wch: 38 },
+    { wch: 15 },
+    { wch: 35 },
+    { wch: 14 },
+    { wch: 42 },
+    { wch: 18 },
   ];
 
   const workbook = XLSX.utils.book_new();
@@ -189,6 +225,21 @@ export function downloadCollegesExcelTemplate() {
  * Downloads a pre-formatted Excel (.xlsx) template for bulk platform user onboarding (Super Admin)
  */
 export function downloadPlatformUsersExcelTemplate() {
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = "/templates/PlaceFlow_Users_Bulk_Template.xlsx";
+    anchor.download = "PlaceFlow_Users_Bulk_Template.xlsx";
+    document.body.appendChild(anchor);
+    anchor.click();
+    setTimeout(() => {
+      try {
+        document.body.removeChild(anchor);
+      } catch {}
+    }, 1000);
+    return;
+  } catch (e) {
+    console.warn("Static template download failed, generating dynamically:", e);
+  }
   const sampleRows = [
     {
       "Name": "Dr. Ramesh Nair",
