@@ -235,30 +235,18 @@ export default function SuperAdminTenantsPage() {
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <a
-                  href="/templates/PlaceFlow_Colleges_Bulk_Template.xlsx"
+                  href="/api/templates/download?type=colleges&format=xlsx"
                   download="PlaceFlow_Colleges_Bulk_Template.xlsx"
-                  className="inline-flex"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-2xs transition-colors"
                 >
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="gap-2 text-xs shrink-0 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5 text-primary" /> Download Template (.xlsx)
-                  </Button>
+                  <Download className="w-3.5 h-3.5 text-primary" /> Download Template (.xlsx)
                 </a>
                 <a
-                  href="/templates/PlaceFlow_Colleges_Bulk_Template.csv"
+                  href="/api/templates/download?type=colleges&format=csv"
                   download="PlaceFlow_Colleges_Bulk_Template.csv"
-                  className="inline-flex"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-input bg-background hover:bg-muted text-muted-foreground hover:text-foreground shadow-2xs transition-colors"
                 >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5 text-xs shrink-0 cursor-pointer"
-                  >
-                    Download CSV (.csv)
-                  </Button>
+                  Download CSV (.csv)
                 </a>
               </div>
             </div>
