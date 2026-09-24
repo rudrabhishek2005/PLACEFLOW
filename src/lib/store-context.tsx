@@ -79,7 +79,9 @@ interface AppStateContextType {
   
   // CRUD Actions executing against Neon PostgreSQL
   addTenant: (tenant: any) => Promise<{ success: boolean; data?: any; error?: string }>;
+  bulkAddTenants: (tenants: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
   updateTenantSettings: (tenantId: string, updates: Partial<TenantData>) => Promise<void>;
+  deleteTenant: (tenantId: string) => Promise<{ success: boolean; error?: string; message?: string }>;
   addDrive: (drive: any) => Promise<{ success: boolean; data?: any; error?: string }>;
   updateDrive: (driveId: string, updates: Partial<DriveData>) => Promise<void>;
   deleteDrive: (driveId: string) => Promise<void>;
@@ -253,6 +255,40 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const bulkAddTenants = async (newTenants: any[]) => {
+    try {
+      const res = await fetch("/api/tenants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenants: newTenants }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshData();
+        return { success: true, count: data.count };
+      }
+      return { success: false, error: data.error };
+    } catch (e: any) {
+      return { success: false, error: e.message };
+    }
+  };
+
+  const deleteTenant = async (tenantId: string) => {
+    try {
+      const res = await fetch(`/api/tenants?id=${tenantId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshData();
+        return { success: true, message: data.message };
+      }
+      return { success: false, error: data.error };
+    } catch (e: any) {
+      return { success: false, error: e.message };
+    }
+  };
+
   const updateTenantSettings = async (tenantId: string, updates: Partial<TenantData>) => {
     try {
       await fetch("/api/tenants", {
@@ -387,7 +423,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         refreshData,
         logout,
         addTenant,
+        bulkAddTenants,
         updateTenantSettings,
+        deleteTenant,
         addDrive,
         updateDrive,
         deleteDrive,

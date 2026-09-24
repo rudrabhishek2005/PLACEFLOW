@@ -16,12 +16,23 @@ import {
   CheckCircle2,
   AlertCircle,
   Search,
-  Filter,
   Sparkles,
   Download,
+  FileSpreadsheet,
+  Upload,
+  Loader2,
+  X,
+  AlertTriangle,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 import * as XLSX from "xlsx";
-import { saveWorkbookAsXlsx } from "@/lib/excel";
+import {
+  saveWorkbookAsXlsx,
+  downloadPlatformUsersExcelTemplate,
+  parsePlatformUsersExcelFile,
+  ParsedPlatformUserInput,
+} from "@/lib/excel";
 
 export default function SuperAdminUsersPage() {
   const { tenants } = useAppState();
@@ -32,7 +43,23 @@ export default function SuperAdminUsersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("ALL");
 
-  // Create User Form State
+  // Selection state for bulk actions
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+
+  // Bulk Excel Upload state
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [parsedBulkUsers, setParsedBulkUsers] = useState<ParsedPlatformUserInput[]>([]);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
+  const [isSubmittingBulk, setIsSubmittingBulk] = useState(false);
+  const [bulkDefaultTenantId, setBulkDefaultTenantId] = useState("");
+
+  // Delete modal state
+  const [userToDelete, setUserToDelete] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Single Create User Form State
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +73,11 @@ export default function SuperAdminUsersPage() {
   const [skills, setSkills] = useState("React, Python, SQL");
 
   const [feedback, setFeedback] = useState<{ success: boolean; message: string } | null>(null);
+
+  const showFeedback = (success: boolean, message: string) => {
+    setFeedback({ success, message });
+    setTimeout(() => setFeedback(null), 6000);
+  };
 
   // Sync password default when role or email changes
   const handleRoleChange = (newRole: "SUPER_ADMIN" | "COLLEGE_ADMIN" | "STUDENT") => {
@@ -83,9 +115,11 @@ export default function SuperAdminUsersPage() {
     fetchUsers();
     if (tenants.length > 0 && !tenantId) {
       setTenantId(tenants[0].id);
+      setBulkDefaultTenantId(tenants[0].id);
     }
   }, [tenants, tenantId]);
 
+  // Handle single user create
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
@@ -114,33 +148,129 @@ export default function SuperAdminUsersPage() {
         throw new Error(data.error || "Failed to create user.");
       }
 
-      setFeedback({ success: true, message: data.message });
+      showFeedback(true, data.message);
       await fetchUsers();
-      setTimeout(() => {
-        setIsModalOpen(false);
-        setFeedback(null);
-        setName("");
-        setEmail("");
-      }, 1500);
+      setIsModalOpen(false);
+      setName("");
+      setEmail("");
     } catch (err: any) {
-      setFeedback({ success: false, message: err.message });
+      showFeedback(false, err.message);
     }
   };
 
-  const handleDeleteUser = async (userId: string, userName: string) => {
-    if (!confirm(`Are you sure you want to permanently delete account for ${userName}?`)) return;
+  // Handle bulk Excel file parse
+  const handleExcelFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsParsingExcel(true);
+    setUploadedFileName(file.name);
 
     try {
-      const res = await fetch(`/api/superadmin/users?id=${userId}`, {
+      const parsed = await parsePlatformUsersExcelFile(file);
+      if (parsed.length === 0) {
+        showFeedback(false, "No valid user records found in spreadsheet. Ensure columns like Name and Email exist.");
+        setParsedBulkUsers([]);
+      } else {
+        setParsedBulkUsers(parsed);
+      }
+    } catch (err: any) {
+      console.error("Excel parse error:", err);
+      showFeedback(false, "Could not parse Excel file. Please use the provided template.");
+    } finally {
+      setIsParsingExcel(false);
+    }
+  };
+
+  // Handle bulk user submit
+  const handleBulkUsersSubmit = async () => {
+    if (parsedBulkUsers.length === 0) return;
+
+    setIsSubmittingBulk(true);
+    try {
+      const res = await fetch("/api/superadmin/users/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          users: parsedBulkUsers,
+          defaultTenantId: bulkDefaultTenantId || (tenants[0]?.id ?? null),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to bulk import users.");
+      }
+
+      showFeedback(true, `Successfully imported ${data.count} user accounts into PostgreSQL!`);
+      setIsBulkModalOpen(false);
+      setParsedBulkUsers([]);
+      setUploadedFileName(null);
+      await fetchUsers();
+    } catch (err: any) {
+      showFeedback(false, err.message);
+    } finally {
+      setIsSubmittingBulk(false);
+    }
+  };
+
+  // Single user delete
+  const handleConfirmSingleDelete = async () => {
+    if (!userToDelete) return;
+
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/superadmin/users?id=${userToDelete.id}`, {
         method: "DELETE",
       });
       const data = await res.json();
       if (data.success) {
-        setUsers((prev) => prev.filter((u) => u.id !== userId));
+        setUsers((prev) => prev.filter((u) => u.id !== userToDelete.id));
+        setSelectedUserIds((prev) => prev.filter((id) => id !== userToDelete.id));
+        showFeedback(true, `Account for ${userToDelete.name} deleted successfully.`);
+        setUserToDelete(null);
+      } else {
+        showFeedback(false, data.error || "Failed to delete user.");
       }
-    } catch (e) {
-      console.error("Failed to delete user:", e);
+    } catch (e: any) {
+      showFeedback(false, e.message || "Failed to delete user.");
+    } finally {
+      setIsDeleting(false);
     }
+  };
+
+  // Bulk delete selected users
+  const handleConfirmBulkDelete = async () => {
+    if (selectedUserIds.length === 0) return;
+
+    setIsDeleting(true);
+    try {
+      const res = await fetch("/api/superadmin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedUserIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setUsers((prev) => prev.filter((u) => !selectedUserIds.includes(u.id)));
+        showFeedback(true, `Successfully deleted ${data.count || selectedUserIds.length} user accounts.`);
+        setSelectedUserIds([]);
+        setIsBulkDeleteModalOpen(false);
+      } else {
+        showFeedback(false, data.error || "Failed to delete selected users.");
+      }
+    } catch (e: any) {
+      showFeedback(false, e.message || "Failed to delete selected users.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Selection toggles
+  const handleToggleSelectUser = (id: string) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   const filteredUsers = users.filter((u) => {
@@ -155,110 +285,348 @@ export default function SuperAdminUsersPage() {
     return matchesSearch && matchesRole;
   });
 
+  const handleToggleSelectAll = () => {
+    const selectableUsers = filteredUsers.filter((u) => u.email.toLowerCase() !== "cc@placeflow.in");
+    const allSelectableIds = selectableUsers.map((u) => u.id);
+
+    const isAllSelected =
+      allSelectableIds.length > 0 &&
+      allSelectableIds.every((id) => selectedUserIds.includes(id));
+
+    if (isAllSelected) {
+      setSelectedUserIds((prev) => prev.filter((id) => !allSelectableIds.includes(id)));
+    } else {
+      setSelectedUserIds((prev) => Array.from(new Set([...prev, ...allSelectableIds])));
+    }
+  };
+
   const handleExportUsersToExcel = () => {
     const exportData = (filteredUsers.length > 0 ? filteredUsers : users).map((u, idx) => ({
       "S.No": idx + 1,
       "Name": u.name,
-      "Email Address (Username)": u.email,
+      "Email": u.email,
       "Role": u.role,
-      "Assigned Workspace": u.tenantName || "Global Platform",
-      "Roll No": u.studentProfile?.rollNo || "N/A",
+      "College / Workspace": u.tenantName || "Global Platform",
+      "Roll Number": u.studentProfile?.rollNo || "N/A",
       "Branch": u.studentProfile?.branch || "N/A",
-      "CGPA": u.studentProfile?.cgpa || "N/A",
-      "Backlogs": u.studentProfile?.activeBacklogs ?? "N/A",
-      "Created At": new Date(u.createdAt).toLocaleDateString(),
+      "Batch": u.studentProfile?.batch || "N/A",
+      "CGPA": u.studentProfile?.cgpa ?? "N/A",
+      "Active Backlogs": u.studentProfile?.activeBacklogs ?? "N/A",
+      "Skills": Array.isArray(u.studentProfile?.skills)
+        ? u.studentProfile.skills.join(", ")
+        : u.studentProfile?.skills || "N/A",
+      "Created Date": new Date(u.createdAt).toLocaleDateString(),
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(exportData);
     worksheet["!cols"] = [
       { wch: 6 },
-      { wch: 25 },
-      { wch: 32 },
-      { wch: 18 },
+      { wch: 22 },
       { wch: 28 },
+      { wch: 16 },
+      { wch: 30 },
       { wch: 18 },
       { wch: 12 },
       { wch: 10 },
       { wch: 10 },
       { wch: 15 },
+      { wch: 35 },
+      { wch: 14 },
     ];
+
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Platform Users");
+    XLSX.utils.book_append_sheet(workbook, worksheet, "PlaceFlow Users");
     saveWorkbookAsXlsx(workbook, `PlaceFlow_Platform_Users_${new Date().toISOString().split("T")[0]}.xlsx`);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Platform User Management</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Platform User Accounts</h1>
           <p className="text-sm text-muted-foreground">
-            Exclusive super administrator console to provision, manage, and audit accounts for all roles.
+            Manage Super Admins, College Placement Officers, and Students with bulk Excel onboarding and deletion.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
-            onClick={handleExportUsersToExcel}
             variant="outline"
-            className="gap-2 shadow-xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+            size="sm"
+            onClick={handleExportUsersToExcel}
+            className="text-xs gap-1.5 shadow-2xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
           >
-            <Download className="w-4 h-4 text-emerald-600" /> Download Excel (.xlsx)
+            <Download className="w-4 h-4 text-emerald-600" /> Export Excel
           </Button>
-          <Button onClick={() => setIsModalOpen(true)} className="gap-2 shadow-sm">
-            <UserPlus className="w-4 h-4" /> Provision New Account
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsBulkModalOpen(true)}
+            className="text-xs gap-1.5 shadow-2xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Bulk Upload Users (.xlsx)
+          </Button>
+
+          <Button size="sm" onClick={() => setIsModalOpen(true)} className="text-xs gap-1.5 shadow-xs">
+            <UserPlus className="w-4 h-4" /> Add User Account
           </Button>
         </div>
       </div>
 
-      {/* PROVISION USER MODAL */}
-      {isModalOpen && (
-        <Card className="border-primary/40 shadow-2xl animate-in fade-in slide-in-from-top-4">
-          <CardHeader className="bg-primary/5 border-b border-border">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-primary" />
-              <CardTitle className="text-lg">Provision New Platform Account</CardTitle>
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
+            feedback.success
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.success ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            )}
+            <span className="font-medium">{feedback.message}</span>
+          </div>
+          <button onClick={() => setFeedback(null)} className="p-1 hover:opacity-75">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* BULK EXCEL UPLOAD MODAL */}
+      {isBulkModalOpen && (
+        <Card className="border-emerald-500/40 shadow-xl animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-emerald-500/5 border-b border-border">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                <CardTitle className="text-lg">Bulk Upload Users via Excel (.xlsx, .csv)</CardTitle>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setIsBulkModalOpen(false);
+                  setParsedBulkUsers([]);
+                  setUploadedFileName(null);
+                }}
+              >
+                <X className="w-4 h-4" />
+              </Button>
             </div>
             <CardDescription className="text-xs">
-              Directly creates an account and provisions permissions in the Neon PostgreSQL database.
+              Onboard hundreds of Students or Placement Officers at once across any college tenant.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-muted/40 border border-border">
+              <div className="space-y-0.5">
+                <div className="text-xs font-semibold text-foreground">Need the User Excel Template?</div>
+                <div className="text-[11px] text-muted-foreground">
+                  Headers: Name, Email, Role, College, RollNo, Branch, Batch, CGPA, ActiveBacklogs, Skills.
+                </div>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={downloadPlatformUsersExcelTemplate}
+                className="gap-2 text-xs shrink-0"
+              >
+                <Download className="w-3.5 h-3.5 text-primary" /> Download Template (.xlsx)
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Fallback College Workspace</Label>
+                <select
+                  value={bulkDefaultTenantId}
+                  onChange={(e) => setBulkDefaultTenantId(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs"
+                >
+                  {tenants.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.subdomain}.placeflow.in)
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-muted-foreground">
+                  Applied to rows where the &ldquo;College&rdquo; column is blank.
+                </p>
+              </div>
+            </div>
+
+            {/* Dropzone */}
+            <div className="relative border-2 border-dashed border-border hover:border-emerald-500/50 rounded-xl p-6 text-center transition-all bg-muted/20">
+              <input
+                type="file"
+                accept=".xlsx, .xls, .csv"
+                onChange={handleExcelFileUpload}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                disabled={isParsingExcel || isSubmittingBulk}
+              />
+              <div className="flex flex-col items-center justify-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                  {isParsingExcel ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Upload className="w-5 h-5" />
+                  )}
+                </div>
+                <div>
+                  <span className="text-xs font-semibold text-foreground">
+                    {uploadedFileName ? uploadedFileName : "Click or drag & drop Excel workbook"}
+                  </span>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Supports Microsoft Excel (.xlsx, .xls) and CSV spreadsheets
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Parsed Preview Table */}
+            {parsedBulkUsers.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                    {parsedBulkUsers.length} Account(s) Ready to Onboard
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-muted-foreground"
+                    onClick={() => {
+                      setParsedBulkUsers([]);
+                      setUploadedFileName(null);
+                    }}
+                  >
+                    Clear File
+                  </Button>
+                </div>
+
+                <div className="max-h-60 overflow-y-auto rounded-lg border border-border">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-muted/80 text-muted-foreground font-semibold border-b border-border sticky top-0">
+                      <tr>
+                        <th className="p-2.5">Name</th>
+                        <th className="p-2.5">Email</th>
+                        <th className="p-2.5">Role</th>
+                        <th className="p-2.5">College</th>
+                        <th className="p-2.5">Academic Record</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {parsedBulkUsers.map((u, idx) => (
+                        <tr key={idx} className="hover:bg-muted/30">
+                          <td className="p-2.5 font-medium text-foreground">{u.name}</td>
+                          <td className="p-2.5 font-mono text-[11px] text-muted-foreground">{u.email}</td>
+                          <td className="p-2.5">
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                u.role === "SUPER_ADMIN"
+                                  ? "bg-purple-500/10 text-purple-600"
+                                  : u.role === "COLLEGE_ADMIN"
+                                  ? "bg-indigo-500/10 text-indigo-600"
+                                  : "bg-emerald-500/10 text-emerald-600"
+                              }`}
+                            >
+                              {u.role}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-[11px] text-foreground font-medium">
+                            {u.college || "Default Workspace"}
+                          </td>
+                          <td className="p-2.5 text-[11px] text-muted-foreground">
+                            {u.role === "STUDENT" ? (
+                              <span>
+                                {u.rollNo || "No Roll"} • {u.branch} • CGPA: {u.cgpa}
+                              </span>
+                            ) : (
+                              <span>—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsBulkModalOpen(false);
+                  setParsedBulkUsers([]);
+                  setUploadedFileName(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleBulkUsersSubmit}
+                disabled={parsedBulkUsers.length === 0 || isSubmittingBulk}
+                className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                {isSubmittingBulk ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Importing Accounts...
+                  </>
+                ) : (
+                  <>Import {parsedBulkUsers.length} Users into PostgreSQL</>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* SINGLE CREATE USER MODAL */}
+      {isModalOpen && (
+        <Card className="border-primary/40 shadow-xl animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-primary/5 border-b border-border">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-primary" />
+                <CardTitle className="text-lg">Add User Account</CardTitle>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setIsModalOpen(false)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <CardDescription className="text-xs">
+              Provision single administrative or student accounts into Neon PostgreSQL.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
             <form onSubmit={handleCreateUser} className="space-y-4">
-              {feedback && (
-                <div
-                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                    feedback.success
-                      ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-600"
-                      : "bg-red-500/10 border border-red-500/30 text-red-600"
-                  }`}
-                >
-                  {feedback.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-                  {feedback.message}
-                </div>
-              )}
-
-              {/* Role & Tenant Select */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="roleSelect" className="text-xs font-bold">User Role *</Label>
+                  <Label htmlFor="role">Account Role *</Label>
                   <select
-                    id="roleSelect"
+                    id="role"
                     value={role}
                     onChange={(e) => handleRoleChange(e.target.value as any)}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs"
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs font-medium"
                   >
-                    <option value="COLLEGE_ADMIN">College Placement Officer (Admin)</option>
-                    <option value="STUDENT">Student (Placement Candidate)</option>
-                    <option value="SUPER_ADMIN">Super Administrator (Platform Owner)</option>
+                    <option value="COLLEGE_ADMIN">College Placement Officer (TPO)</option>
+                    <option value="STUDENT">Student (Candidate)</option>
+                    <option value="SUPER_ADMIN">Global Platform Super Admin</option>
                   </select>
                 </div>
 
                 {role !== "SUPER_ADMIN" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="tenantSelect" className="text-xs font-bold">Assigned University Workspace *</Label>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="tenantId">Assign to College Workspace *</Label>
                     <select
-                      id="tenantSelect"
+                      id="tenantId"
                       value={tenantId}
                       onChange={(e) => setTenantId(e.target.value)}
                       className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs"
@@ -274,64 +642,46 @@ export default function SuperAdminUsersPage() {
                 )}
               </div>
 
-              {/* Basic Credentials */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="name" className="text-xs">Full Name *</Label>
+                  <Label htmlFor="name">Full Name *</Label>
                   <Input
                     id="name"
-                    placeholder="e.g. Dr. Ramesh Kumar"
+                    placeholder="e.g. Dr. Rajesh Kumar or Sneha Rao"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="h-9 text-xs"
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-xs">Email ID *</Label>
+                  <Label htmlFor="email">Official Email Address *</Label>
                   <Input
                     id="email"
                     type="email"
-                    placeholder="name@university.edu"
+                    placeholder="e.g. rajesh@university.edu"
                     value={email}
                     onChange={(e) => handleEmailChange(e.target.value)}
-                    className="h-9 text-xs"
                     required
                   />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="password" className="text-xs">Initial Password *</Label>
-                  <Input
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={role === "SUPER_ADMIN" ? "cc_123" : "Same as email ID"}
-                    className="h-9 text-xs font-mono"
-                    required
-                  />
-                  <div className="text-[10px] text-muted-foreground">
-                    {role === "SUPER_ADMIN" ? "Default: cc_123" : "Default: User's Email / Username"}
-                  </div>
                 </div>
               </div>
 
-              {/* Student Specific Fields */}
+              {/* Student specific fields */}
               {role === "STUDENT" && (
-                <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-3 animate-in fade-in">
-                  <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                    Student Academic Profile
+                <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
+                  <div className="text-xs font-semibold text-primary flex items-center gap-1.5">
+                    <GraduationCap className="w-4 h-4" /> Student Academic Profile
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="space-y-1">
-                      <Label htmlFor="roll" className="text-xs">Roll No</Label>
+                      <Label htmlFor="rn" className="text-xs">Roll Number</Label>
                       <Input
-                        id="roll"
-                        placeholder="CB.EN.U4CSE21099"
+                        id="rn"
+                        placeholder="CB.EN.U4CSE21001"
                         value={rollNo}
                         onChange={(e) => setRollNo(e.target.value)}
-                        className="h-8 text-xs font-mono uppercase"
+                        className="h-8 text-xs font-mono"
                         required
                       />
                     </div>
@@ -377,11 +727,118 @@ export default function SuperAdminUsersPage() {
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">Create User in PostgreSQL</Button>
+                <Button type="submit">Create User in Database</Button>
               </div>
             </form>
           </CardContent>
         </Card>
+      )}
+
+      {/* SINGLE DELETE CONFIRMATION MODAL */}
+      {userToDelete && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="w-full max-w-md border-red-500/40 shadow-2xl animate-in zoom-in-95">
+            <CardHeader className="bg-red-500/10 border-b border-border">
+              <div className="flex items-center gap-2.5 text-red-600">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <CardTitle className="text-base">Permanently Delete User Account?</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4 text-xs">
+              <p className="text-muted-foreground leading-relaxed">
+                Are you sure you want to permanently delete the account for{" "}
+                <strong className="text-foreground">{userToDelete.name}</strong> (
+                <span className="font-mono text-primary">{userToDelete.email}</span>)?
+              </p>
+
+              <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-red-700 dark:text-red-400 text-[11px]">
+                ⚠️ This will permanently remove their login credentials, associated student profile, and placement drive applications.
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setUserToDelete(null)}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleConfirmSingleDelete}
+                  disabled={isDeleting}
+                  className="gap-2"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" /> Confirm Delete
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* BULK DELETE CONFIRMATION MODAL */}
+      {isBulkDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="w-full max-w-md border-red-500/40 shadow-2xl animate-in zoom-in-95">
+            <CardHeader className="bg-red-500/10 border-b border-border">
+              <div className="flex items-center gap-2.5 text-red-600">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <CardTitle className="text-base">
+                  Delete {selectedUserIds.length} Selected Account(s)?
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4 text-xs">
+              <p className="text-muted-foreground leading-relaxed">
+                You have selected <strong className="text-foreground">{selectedUserIds.length}</strong> user accounts
+                for permanent deletion.
+              </p>
+
+              <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-red-700 dark:text-red-400 text-[11px]">
+                ⚠️ This bulk action cannot be undone. Any primary Super Admin accounts will be automatically protected.
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsBulkDeleteModalOpen(false)}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleConfirmBulkDelete}
+                  disabled={isDeleting}
+                  className="gap-2"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" /> Delete {selectedUserIds.length} Accounts
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {/* Filters Bar */}
@@ -401,16 +858,44 @@ export default function SuperAdminUsersPage() {
             <select
               value={filterRole}
               onChange={(e) => setFilterRole(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs"
+              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs font-medium"
             >
               <option value="ALL">All User Roles</option>
               <option value="SUPER_ADMIN">Super Admins Only</option>
-              <option value="COLLEGE_ADMIN">College Placement Officers Only</option>
+              <option value="COLLEGE_ADMIN">Placement Officers Only</option>
               <option value="STUDENT">Students Only</option>
             </select>
           </div>
         </CardContent>
       </Card>
+
+      {/* Sticky Bulk Action Bar */}
+      {selectedUserIds.length > 0 && (
+        <div className="sticky top-4 z-20 p-3 rounded-xl bg-primary text-primary-foreground shadow-lg flex items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <CheckSquare className="w-4 h-4" />
+            <span>{selectedUserIds.length} user account(s) selected</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSelectedUserIds([])}
+              className="text-xs h-7"
+            >
+              Deselect All
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setIsBulkDeleteModalOpen(true)}
+              className="text-xs h-7 gap-1.5 bg-red-600 hover:bg-red-700 text-white"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete Selected ({selectedUserIds.length})
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Users Table */}
       <Card className="shadow-xs overflow-hidden">
@@ -418,6 +903,22 @@ export default function SuperAdminUsersPage() {
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
               <tr>
+                <th className="p-3.5 w-10 text-center">
+                  <button
+                    onClick={handleToggleSelectAll}
+                    title="Select / Deselect All"
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    {filteredUsers.length > 0 &&
+                    filteredUsers
+                      .filter((u) => u.email.toLowerCase() !== "cc@placeflow.in")
+                      .every((u) => selectedUserIds.includes(u.id)) ? (
+                      <CheckSquare className="w-4 h-4 text-primary" />
+                    ) : (
+                      <Square className="w-4 h-4" />
+                    )}
+                  </button>
+                </th>
                 <th className="p-3.5">User Details</th>
                 <th className="p-3.5">Role</th>
                 <th className="p-3.5">University Workspace</th>
@@ -429,76 +930,121 @@ export default function SuperAdminUsersPage() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 opacity-50" />
                     Loading users from Neon PostgreSQL...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
                     No users match the search criteria.
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="p-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0">
-                          {u.name.charAt(0)}
+                filteredUsers.map((u) => {
+                  const isPrimarySuperAdmin = u.email.toLowerCase() === "cc@placeflow.in";
+                  const isSelected = selectedUserIds.includes(u.id);
+
+                  return (
+                    <tr
+                      key={u.id}
+                      className={`hover:bg-muted/30 transition-colors ${
+                        isSelected ? "bg-primary/5" : ""
+                      }`}
+                    >
+                      <td className="p-3.5 text-center">
+                        {!isPrimarySuperAdmin && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleToggleSelectUser(u.id)}
+                            className="w-4 h-4 rounded-sm border-gray-300 text-primary cursor-pointer"
+                          />
+                        )}
+                      </td>
+
+                      <td className="p-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0">
+                            {u.name.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-foreground flex items-center gap-1.5">
+                              {u.name}
+                              {isPrimarySuperAdmin && (
+                                <span className="text-[10px] text-amber-600 bg-amber-500/10 px-1.5 py-0.2 rounded-xs font-mono font-medium">
+                                  Primary Root
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">{u.email}</div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="font-semibold text-foreground">{u.name}</div>
-                          <div className="text-[11px] text-muted-foreground">{u.email}</div>
-                        </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="p-3.5">
-                      {u.role === "SUPER_ADMIN" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/20">
-                          <Shield className="w-3 h-3" /> Super Admin
-                        </span>
-                      ) : u.role === "COLLEGE_ADMIN" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
-                          <School className="w-3 h-3" /> Placement Officer
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                          <GraduationCap className="w-3 h-3" /> Student
-                        </span>
-                      )}
-                    </td>
+                      <td className="p-3.5">
+                        {u.role === "SUPER_ADMIN" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/20">
+                            <Shield className="w-3 h-3" /> Super Admin
+                          </span>
+                        ) : u.role === "COLLEGE_ADMIN" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
+                            <School className="w-3 h-3" /> Placement Officer
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <GraduationCap className="w-3 h-3" /> Student
+                          </span>
+                        )}
+                      </td>
 
-                    <td className="p-3.5 font-medium text-foreground">
-                      {u.tenantName || "Global Platform"}
-                    </td>
+                      <td className="p-3.5 font-medium text-foreground">
+                        {u.tenantName || "Global Platform"}
+                      </td>
 
-                    <td className="p-3.5">
-                      {u.studentProfile ? (
-                        <div className="text-[11px] text-muted-foreground">
-                          <span className="font-mono font-bold text-foreground">{u.studentProfile.rollNo}</span> ({u.studentProfile.branch}) • CGPA: <strong className="text-foreground">{u.studentProfile.cgpa}</strong>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
+                      <td className="p-3.5">
+                        {u.studentProfile ? (
+                          <div className="text-[11px] text-muted-foreground">
+                            <span className="font-mono font-bold text-foreground">
+                              {u.studentProfile.rollNo}
+                            </span>{" "}
+                            ({u.studentProfile.branch}) • CGPA:{" "}
+                            <strong className="text-foreground">{u.studentProfile.cgpa}</strong>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
 
-                    <td className="p-3.5 text-muted-foreground font-mono text-[11px]">
-                      {new Date(u.createdAt).toLocaleDateString()}
-                    </td>
+                      <td className="p-3.5 text-muted-foreground font-mono text-[11px]">
+                        {new Date(u.createdAt).toLocaleDateString()}
+                      </td>
 
-                    <td className="p-3.5 text-right">
-                      <button
-                        onClick={() => handleDeleteUser(u.id, u.name)}
-                        title="Delete User"
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-600 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      <td className="p-3.5 text-right">
+                        {isPrimarySuperAdmin ? (
+                          <span className="text-[10px] text-muted-foreground italic px-2">
+                            Protected
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() =>
+                              setUserToDelete({
+                                id: u.id,
+                                name: u.name,
+                                email: u.email,
+                              })
+                            }
+                            title="Delete User"
+                            className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

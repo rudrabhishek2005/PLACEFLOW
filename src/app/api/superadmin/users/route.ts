@@ -146,22 +146,71 @@ export async function POST(request: Request) {
   }
 }
 
-// DELETE /api/superadmin/users?id=... - Super Admin deletes an account
+// DELETE /api/superadmin/users?id=... or body { ids: [...] } - Super Admin deletes user account(s)
 export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const queryId = searchParams.get("id");
+    const queryIds = searchParams.get("ids");
+    let ids: string[] = [];
 
-    if (!id) {
-      return NextResponse.json({ success: false, error: "User ID is required." }, { status: 400 });
+    if (queryId) {
+      ids.push(queryId);
+    }
+    if (queryIds) {
+      ids.push(...queryIds.split(",").map((s) => s.trim()).filter(Boolean));
     }
 
-    await prisma.user.delete({
-      where: { id },
+    try {
+      const body = await request.json();
+      if (body.ids && Array.isArray(body.ids)) {
+        ids.push(...body.ids);
+      } else if (body.id) {
+        ids.push(body.id);
+      }
+    } catch {
+      // No JSON body provided
+    }
+
+    // Deduplicate
+    ids = Array.from(new Set(ids.filter(Boolean)));
+
+    if (ids.length === 0) {
+      return NextResponse.json({ success: false, error: "User ID(s) are required." }, { status: 400 });
+    }
+
+    // Protect primary super admin account from accidental deletion
+    const usersToDelete = await prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, email: true, name: true, role: true },
     });
 
-    return NextResponse.json({ success: true, message: "User deleted successfully." });
+    const safeIdsToDelete = usersToDelete
+      .filter((u) => u.email.toLowerCase() !== "cc@placeflow.in")
+      .map((u) => u.id);
+
+    if (safeIdsToDelete.length === 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Cannot delete the primary Super Admin account (cc@placeflow.in).",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Cascade delete on relations ensures student profiles and applications are removed
+    const deleteResult = await prisma.user.deleteMany({
+      where: { id: { in: safeIdsToDelete } },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Successfully deleted ${deleteResult.count} user account(s).`,
+      count: deleteResult.count,
+    });
   } catch (error: any) {
+    console.error("Super Admin Delete User Error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

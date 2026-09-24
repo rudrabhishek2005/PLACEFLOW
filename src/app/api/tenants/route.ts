@@ -24,21 +24,98 @@ export async function GET() {
   }
 }
 
-// POST /api/tenants - Super Admin creates a new college tenant
+// POST /api/tenants - Super Admin creates single or bulk college tenants
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+
+    // Bulk creation support
+    if (body.tenants && Array.isArray(body.tenants)) {
+      const results = [];
+      for (const t of body.tenants) {
+        if (!t.name || !t.subdomain) continue;
+
+        const cleanSubdomain = t.subdomain.toLowerCase().trim().replace(/[^a-z0-9-]/g, "");
+        const allowedDomains = Array.isArray(t.allowedDomains)
+          ? t.allowedDomains
+          : typeof t.allowedDomains === "string" && t.allowedDomains.trim()
+          ? t.allowedDomains.split(",").map((d: string) => d.trim().toLowerCase()).filter(Boolean)
+          : [];
+
+        const branches = Array.isArray(t.branches)
+          ? t.branches
+          : typeof t.branches === "string" && t.branches.trim()
+          ? t.branches.split(",").map((b: string) => b.trim().toUpperCase()).filter(Boolean)
+          : ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"];
+
+        const tenant = await prisma.tenant.upsert({
+          where: { subdomain: cleanSubdomain },
+          update: {
+            name: t.name,
+            primaryColor: t.primaryColor || "#4f46e5",
+            accentColor: t.accentColor || "#06b6d4",
+            allowedDomains: allowedDomains.length > 0 ? allowedDomains : undefined,
+            branches: branches.length > 0 ? branches : undefined,
+            maxOffersAllowed: t.maxOffersAllowed ? parseInt(t.maxOffersAllowed) : undefined,
+          },
+          create: {
+            name: t.name,
+            subdomain: cleanSubdomain,
+            logoUrl: t.logoUrl || null,
+            primaryColor: t.primaryColor || "#4f46e5",
+            accentColor: t.accentColor || "#06b6d4",
+            allowedDomains,
+            branches,
+            maxOffersAllowed: t.maxOffersAllowed ? parseInt(t.maxOffersAllowed) : 2,
+          },
+        });
+
+        results.push(tenant);
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          count: results.length,
+          message: `Successfully onboarded ${results.length} college workspace(s)!`,
+          data: results,
+        },
+        { status: 201 }
+      );
+    }
+
+    // Single creation
     const { name, subdomain, logoUrl, primaryColor, accentColor, allowedDomains, branches, maxOffersAllowed } = body;
+
+    if (!name || !subdomain) {
+      return NextResponse.json(
+        { success: false, error: "College Name and Subdomain are required." },
+        { status: 400 }
+      );
+    }
+
+    const cleanSubdomain = subdomain.toLowerCase().trim().replace(/[^a-z0-9-]/g, "");
+
+    const existing = await prisma.tenant.findUnique({
+      where: { subdomain: cleanSubdomain },
+    });
+
+    if (existing) {
+      return NextResponse.json(
+        { success: false, error: `A college with subdomain '${cleanSubdomain}' already exists.` },
+        { status: 400 }
+      );
+    }
 
     const tenant = await prisma.tenant.create({
       data: {
         name,
-        subdomain: subdomain.toLowerCase().trim(),
+        subdomain: cleanSubdomain,
         logoUrl,
         primaryColor: primaryColor || "#4f46e5",
         accentColor: accentColor || "#06b6d4",
         allowedDomains: allowedDomains || [],
-        branches: branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL"],
+        branches: branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"],
         maxOffersAllowed: maxOffersAllowed ? parseInt(maxOffersAllowed) : 2,
       },
     });
@@ -69,6 +146,56 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE /api/tenants?id=... - Super Admin deletes a college tenant
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    let id = searchParams.get("id");
+
+    if (!id) {
+      try {
+        const body = await request.json();
+        id = body.id;
+      } catch {
+        // no body
+      }
+    }
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "College ID is required." }, { status: 400 });
+    }
+
+    const tenant = await prisma.tenant.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: {
+            users: true,
+            drives: true,
+          },
+        },
+      },
+    });
+
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "College workspace not found." }, { status: 404 });
+    }
+
+    // Cascade delete is configured on relations in schema.prisma
+    await prisma.tenant.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `College "${tenant.name}" (${tenant.subdomain}) and all associated ${tenant._count.users} user(s) and ${tenant._count.drives} drive(s) deleted permanently.`,
+    });
+  } catch (error: any) {
+    console.error("Error deleting college tenant:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

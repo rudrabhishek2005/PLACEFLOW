@@ -16,6 +16,31 @@ export interface ParsedStudentInput {
   gender?: string;
 }
 
+export interface ParsedCollegeInput {
+  name: string;
+  subdomain: string;
+  allowedDomains: string[];
+  primaryColor?: string;
+  branches: string[];
+  maxOffersAllowed: number;
+}
+
+export interface ParsedPlatformUserInput {
+  name: string;
+  email: string;
+  role: "STUDENT" | "COLLEGE_ADMIN" | "SUPER_ADMIN";
+  college?: string;
+  rollNo?: string;
+  branch?: string;
+  batch?: number;
+  cgpa?: number;
+  activeBacklogs?: number;
+  tenthPercentage?: number;
+  twelfthPercentage?: number;
+  skills?: string[];
+  password?: string;
+}
+
 /**
  * Bulletproof helper to trigger a clean .xlsx file download in all browsers
  */
@@ -92,23 +117,10 @@ export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") 
       "ActiveBacklogs": 0,
       "Skills": "VLSI; Embedded C; Verilog; MATLAB",
     },
-    {
-      "Name": "Karthik Rajan",
-      "Email": `karthik.cys25@${tenantSubdomain}.edu`,
-      "RollNo": "CB.EN.U4CYS21014",
-      "Branch": "CYS",
-      "Batch": 2025,
-      "CGPA": 8.15,
-      "TenthPercentage": 89.5,
-      "TwelfthPercentage": 87.0,
-      "ActiveBacklogs": 0,
-      "Skills": "Ethical Hacking; Wireshark; Linux; Cryptography",
-    },
   ];
 
   const worksheet = XLSX.utils.json_to_sheet(sampleRows);
   
-  // Set generous column widths
   worksheet["!cols"] = [
     { wch: 22 }, // Name
     { wch: 32 }, // Email
@@ -124,8 +136,115 @@ export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") 
 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Student Template");
-
   saveWorkbookAsXlsx(workbook, "PlaceFlow_Student_Upload_Template.xlsx");
+}
+
+/**
+ * Downloads a pre-formatted Excel (.xlsx) template for bulk college onboarding (Super Admin)
+ */
+export function downloadCollegesExcelTemplate() {
+  const sampleRows = [
+    {
+      "Name": "Indian Institute of Technology Madras",
+      "Subdomain": "iitm",
+      "AllowedDomains": "iitm.ac.in, smail.iitm.ac.in",
+      "PrimaryColor": "#1e3a8a",
+      "Branches": "CSE, ECE, EE, MECH, CIVIL, CHE, AERO",
+      "MaxOffersAllowed": 2,
+    },
+    {
+      "Name": "Amrita Vishwa Vidyapeetham",
+      "Subdomain": "amrita",
+      "AllowedDomains": "amrita.edu, cb.amrita.edu",
+      "PrimaryColor": "#b91c1c",
+      "Branches": "CSE, ECE, EEE, MECH, CIVIL, AI&DS, CYS",
+      "MaxOffersAllowed": 2,
+    },
+    {
+      "Name": "Vellore Institute of Technology",
+      "Subdomain": "vit",
+      "AllowedDomains": "vit.ac.in, vitstudent.ac.in",
+      "PrimaryColor": "#047857",
+      "Branches": "CSE, IT, ECE, EEE, MECH, BIOTECH",
+      "MaxOffersAllowed": 3,
+    },
+  ];
+
+  const worksheet = XLSX.utils.json_to_sheet(sampleRows);
+  worksheet["!cols"] = [
+    { wch: 38 }, // Name
+    { wch: 15 }, // Subdomain
+    { wch: 35 }, // AllowedDomains
+    { wch: 14 }, // PrimaryColor
+    { wch: 42 }, // Branches
+    { wch: 18 }, // MaxOffersAllowed
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Colleges");
+  saveWorkbookAsXlsx(workbook, "PlaceFlow_Colleges_Bulk_Template.xlsx");
+}
+
+/**
+ * Downloads a pre-formatted Excel (.xlsx) template for bulk platform user onboarding (Super Admin)
+ */
+export function downloadPlatformUsersExcelTemplate() {
+  const sampleRows = [
+    {
+      "Name": "Dr. Ramesh Nair",
+      "Email": "tpo@amrita.edu",
+      "Role": "COLLEGE_ADMIN",
+      "College": "amrita",
+      "RollNo": "",
+      "Branch": "",
+      "Batch": "",
+      "CGPA": "",
+      "ActiveBacklogs": "",
+      "Skills": "",
+    },
+    {
+      "Name": "Aarav Sharma",
+      "Email": "aarav.cse25@amrita.edu",
+      "Role": "STUDENT",
+      "College": "amrita",
+      "RollNo": "AM.EN.U4CSE21001",
+      "Branch": "CSE",
+      "Batch": 2025,
+      "CGPA": 8.75,
+      "ActiveBacklogs": 0,
+      "Skills": "React; Next.js; Node.js; PostgreSQL",
+    },
+    {
+      "Name": "Sneha Reddy",
+      "Email": "sneha.ece25@amrita.edu",
+      "Role": "STUDENT",
+      "College": "amrita",
+      "RollNo": "AM.EN.U4ECE21045",
+      "Branch": "ECE",
+      "Batch": 2025,
+      "CGPA": 9.10,
+      "ActiveBacklogs": 0,
+      "Skills": "Embedded C; VLSI; Python; Verilog",
+    },
+  ];
+
+  const worksheet = XLSX.utils.json_to_sheet(sampleRows);
+  worksheet["!cols"] = [
+    { wch: 22 }, // Name
+    { wch: 30 }, // Email
+    { wch: 16 }, // Role
+    { wch: 16 }, // College
+    { wch: 20 }, // RollNo
+    { wch: 12 }, // Branch
+    { wch: 10 }, // Batch
+    { wch: 10 }, // CGPA
+    { wch: 15 }, // ActiveBacklogs
+    { wch: 38 }, // Skills
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Platform Users");
+  saveWorkbookAsXlsx(workbook, "PlaceFlow_Users_Bulk_Template.xlsx");
 }
 
 /**
@@ -158,7 +277,6 @@ export function exportStudentsToExcel(
 
   const worksheet = XLSX.utils.json_to_sheet(exportRows);
 
-  // Auto-fit column widths
   worksheet["!cols"] = [
     { wch: 6 },  // S.No
     { wch: 24 }, // Full Name
@@ -202,7 +320,6 @@ export async function parseExcelOrCsvFile(file: File): Promise<ParsedStudentInpu
   const rawRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
 
   return rawRows.map((row) => {
-    // Flexible header mapping (case-insensitive & handles variants)
     const findValue = (keys: string[]): any => {
       for (const k of keys) {
         const matchingKey = Object.keys(row).find(
@@ -252,4 +369,136 @@ export async function parseExcelOrCsvFile(file: File): Promise<ParsedStudentInpu
       gender: "Any",
     };
   }).filter((s) => s.email && s.email.includes("@"));
+}
+
+/**
+ * Parses an uploaded Excel (.xlsx, .xls) or CSV file into clean College Tenant input objects
+ */
+export async function parseCollegesExcelFile(file: File): Promise<ParsedCollegeInput[]> {
+  const dataBuffer = await file.arrayBuffer();
+  const workbook = XLSX.read(dataBuffer, { type: "array" });
+  
+  const firstSheetName = workbook.SheetNames[0];
+  if (!firstSheetName) return [];
+
+  const worksheet = workbook.Sheets[firstSheetName];
+  const rawRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+  return rawRows.map((row) => {
+    const findValue = (keys: string[]): any => {
+      for (const k of keys) {
+        const matchingKey = Object.keys(row).find(
+          (rk) => rk.trim().toLowerCase() === k.toLowerCase()
+        );
+        if (matchingKey && row[matchingKey] !== undefined && row[matchingKey] !== "") {
+          return row[matchingKey];
+        }
+      }
+      return undefined;
+    };
+
+    const name = findValue(["Name", "College Name", "University Name", "College", "Tenant"]) || "";
+    let subdomain = findValue(["Subdomain", "Code", "Short Name", "Prefix"]) || "";
+    if (!subdomain && name) {
+      subdomain = name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10);
+    }
+
+    const rawDomains = findValue(["AllowedDomains", "Allowed Domains", "Domains", "Domain"]) || "";
+    const allowedDomains = typeof rawDomains === "string"
+      ? rawDomains.split(/[;,|]/).map((d) => d.trim().toLowerCase()).filter(Boolean)
+      : Array.isArray(rawDomains) ? rawDomains : [];
+
+    const primaryColor = findValue(["PrimaryColor", "Primary Color", "Theme Color", "Color"]) || "#4f46e5";
+
+    const rawBranches = findValue(["Branches", "Departments", "Programs"]) || "";
+    const branches = typeof rawBranches === "string" && rawBranches.trim()
+      ? rawBranches.split(/[;,|]/).map((b) => b.trim().toUpperCase()).filter(Boolean)
+      : ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"];
+
+    const maxOffersAllowed = parseInt(findValue(["MaxOffersAllowed", "Max Offers", "Max Offers Allowed", "Offers Limit"]) || "2") || 2;
+
+    return {
+      name: String(name).trim(),
+      subdomain: String(subdomain).toLowerCase().trim().replace(/[^a-z0-9-]/g, ""),
+      allowedDomains,
+      primaryColor: String(primaryColor).trim(),
+      branches,
+      maxOffersAllowed,
+    };
+  }).filter((c) => c.name && c.subdomain);
+}
+
+/**
+ * Parses an uploaded Excel (.xlsx, .xls) or CSV file into clean Platform User input objects
+ */
+export async function parsePlatformUsersExcelFile(file: File): Promise<ParsedPlatformUserInput[]> {
+  const dataBuffer = await file.arrayBuffer();
+  const workbook = XLSX.read(dataBuffer, { type: "array" });
+  
+  const firstSheetName = workbook.SheetNames[0];
+  if (!firstSheetName) return [];
+
+  const worksheet = workbook.Sheets[firstSheetName];
+  const rawRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+  return rawRows.map((row) => {
+    const findValue = (keys: string[]): any => {
+      for (const k of keys) {
+        const matchingKey = Object.keys(row).find(
+          (rk) => rk.trim().toLowerCase() === k.toLowerCase()
+        );
+        if (matchingKey && row[matchingKey] !== undefined && row[matchingKey] !== "") {
+          return row[matchingKey];
+        }
+      }
+      return undefined;
+    };
+
+    const name = findValue(["Name", "Full Name", "User Name", "FullName"]) || "User";
+    const email = findValue(["Email", "Email ID", "Email Address", "Mail", "EmailId"]) || "";
+    
+    // Role parsing
+    const rawRole = (findValue(["Role", "User Role", "Account Type", "Type"]) || "STUDENT").toString().toUpperCase().trim();
+    let role: "STUDENT" | "COLLEGE_ADMIN" | "SUPER_ADMIN" = "STUDENT";
+    if (rawRole.includes("SUPER") || rawRole.includes("SUPER_ADMIN")) {
+      role = "SUPER_ADMIN";
+    } else if (rawRole.includes("ADMIN") || rawRole.includes("TPO") || rawRole.includes("OFFICER")) {
+      role = "COLLEGE_ADMIN";
+    }
+
+    const college = findValue(["College", "University", "Tenant", "Subdomain", "Campus"]) || "";
+    const rollNo = findValue(["RollNo", "Roll No", "Roll Number", "Register No", "RegNo", "Roll_No"]) || "";
+    const branch = (findValue(["Branch", "Department", "Dept", "Major"]) || "CSE").toString().toUpperCase();
+    const batch = parseInt(findValue(["Batch", "Batch Year", "Year"]) || "2025") || 2025;
+    const cgpa = parseFloat(findValue(["CGPA", "GPA", "Score"]) || "0.0") || 0.0;
+    const activeBacklogs = parseInt(findValue(["ActiveBacklogs", "Active Backlogs", "Backlogs"]) || "0") || 0;
+    const tenthPercentage = parseFloat(findValue(["TenthPercentage", "10th %", "10th"]) || "90") || 90;
+    const twelfthPercentage = parseFloat(findValue(["TwelfthPercentage", "12th %", "12th"]) || "90") || 90;
+
+    const rawSkills = findValue(["Skills", "Technical Skills", "Skillset"]) || "";
+    let skills: string[] = ["General"];
+    if (typeof rawSkills === "string" && rawSkills.trim().length > 0) {
+      skills = rawSkills
+        .split(/[;,|]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } else if (Array.isArray(rawSkills)) {
+      skills = rawSkills;
+    }
+
+    return {
+      name: String(name).trim(),
+      email: String(email).trim().toLowerCase(),
+      role,
+      college: String(college).trim(),
+      rollNo: String(rollNo).trim().toUpperCase(),
+      branch: String(branch).trim(),
+      batch,
+      cgpa,
+      activeBacklogs,
+      tenthPercentage,
+      twelfthPercentage,
+      skills: skills.length > 0 ? skills : ["General"],
+    };
+  }).filter((u) => u.email && u.email.includes("@"));
 }
