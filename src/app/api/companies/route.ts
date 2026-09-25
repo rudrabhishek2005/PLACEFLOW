@@ -12,15 +12,15 @@ export async function GET(request: Request) {
     const tenantIdParam = searchParams.get("tenantId");
 
     // Check session
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("placeflow_user");
     let sessionUser: any = null;
-    if (sessionCookie?.value) {
-      try {
+    try {
+      const cookieStore = await cookies();
+      const sessionCookie = cookieStore.get("placeflow_user");
+      if (sessionCookie?.value) {
         sessionUser = JSON.parse(sessionCookie.value);
-      } catch {
-        // ignore
       }
+    } catch {
+      // outside request context or cookie error
     }
 
     let targetTenantId = tenantIdParam;
@@ -69,15 +69,15 @@ export async function GET(request: Request) {
 // POST /api/companies - Add a new company to a campus
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("placeflow_user");
     let sessionUser: any = null;
-    if (sessionCookie?.value) {
-      try {
+    try {
+      const cookieStore = await cookies();
+      const sessionCookie = cookieStore.get("placeflow_user");
+      if (sessionCookie?.value) {
         sessionUser = JSON.parse(sessionCookie.value);
-      } catch {
-        // ignore
       }
+    } catch {
+      // outside request context or cookie error
     }
 
     const body = await request.json();
@@ -209,15 +209,15 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("placeflow_user");
     let sessionUser: any = null;
-    if (sessionCookie?.value) {
-      try {
+    try {
+      const cookieStore = await cookies();
+      const sessionCookie = cookieStore.get("placeflow_user");
+      if (sessionCookie?.value) {
         sessionUser = JSON.parse(sessionCookie.value);
-      } catch {
-        // ignore
       }
+    } catch {
+      // outside request context or cookie error
     }
 
     if (sessionUser?.role === "STUDENT") {
