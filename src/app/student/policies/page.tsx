@@ -26,46 +26,17 @@ export default function StudentPoliciesPage() {
     dreamUpgradeMultiplierPercent: 200,
   });
 
-  const defaultPolicyTiers = [
-    {
-      tier: "Tier 1 · Super Dream",
-      ctcRange: "Above ₹15.00 LPA",
-      stipendMin: "₹50,000 / month",
-      maxOffers: 1,
-      upgradeRule: "Can apply even if placed in Tier 2 or Tier 3 (subject to 200% CTC jump)",
-      color: "border-amber-500/30 bg-amber-500/5 text-amber-600",
-    },
-    {
-      tier: "Tier 2 · Dream",
-      ctcRange: "₹8.00 LPA to ₹15.00 LPA",
-      stipendMin: "₹25,000 / month",
-      maxOffers: 1,
-      upgradeRule: "Can apply if placed in Tier 3 Core with a minimum 50% package enhancement",
-      color: "border-indigo-500/30 bg-indigo-500/5 text-indigo-600",
-    },
-    {
-      tier: "Tier 3 · Core & Mass",
-      ctcRange: "Up to ₹8.00 LPA",
-      stipendMin: "₹15,000 / month",
-      maxOffers: 1,
-      upgradeRule: "Initial campus offer benchmark. Upon selection, barred from other Tier 3 drives.",
-      color: "border-emerald-500/30 bg-emerald-500/5 text-emerald-600",
-    },
-  ];
-
   React.useEffect(() => {
     fetch("/api/policies")
       .then((res) => res.json())
       .then((json) => {
         if (json.success && json.data) {
-          if (json.data.tiers?.length > 0) setTiers(json.data.tiers);
+          if (json.data.tiers) setTiers(json.data.tiers);
           if (json.data.rules) setRules(json.data.rules);
         }
       })
       .catch((e) => console.error("Could not load policies:", e));
   }, []);
-
-  const activePolicyTiers = tiers.length > 0 ? tiers : defaultPolicyTiers;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
@@ -120,8 +91,17 @@ export default function StudentPoliciesPage() {
       {/* Tab 1: Tier Bands Table */}
       {activeTab === "TIERS" && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {activePolicyTiers.map((p, idx) => (
+          {tiers.length === 0 ? (
+            <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card space-y-2">
+              <Award className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
+              <p className="text-sm font-semibold text-foreground">No placement tier bands configured yet.</p>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                Official CTC salary bands and upgrade criteria will be published by the Placement Cell once active.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {tiers.map((p, idx) => (
               <Card key={idx} className={`rounded-2xl border ${p.color} shadow-xs`}>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
@@ -152,6 +132,7 @@ export default function StudentPoliciesPage() {
               </Card>
             ))}
           </div>
+          )}
 
           {/* Quick Summary Note */}
           <div className="p-4 rounded-xl bg-card border border-border text-xs space-y-1.5">

@@ -21,6 +21,7 @@ import {
   AlertCircle,
   X,
   Filter,
+  Trash2,
 } from "lucide-react";
 
 interface CompanyItem {
@@ -62,6 +63,32 @@ export default function AdminCompaniesPage() {
     lastYearAvgCtc: "",
     description: "",
   });
+
+  // Delete State
+  const [companyToDelete, setCompanyToDelete] = useState<CompanyItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDeleteCompany = async () => {
+    if (!companyToDelete) return;
+    try {
+      setIsDeleting(true);
+      setDeleteError(null);
+      const res = await fetch(`/api/companies?id=${companyToDelete.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete company.");
+      }
+      setCompanyToDelete(null);
+      await fetchCompanies();
+    } catch (err: any) {
+      setDeleteError(err.message || "Failed to delete company.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const fetchCompanies = async () => {
     try {
@@ -389,12 +416,24 @@ export default function AdminCompaniesPage() {
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-border">
-                  <Link href={`/admin/drives?action=new&company=${encodeURIComponent(company.name)}`}>
+                <div className="pt-2 border-t border-border flex items-center gap-2">
+                  <Link href={`/admin/drives?action=new&company=${encodeURIComponent(company.name)}`} className="flex-1">
                     <Button variant="outline" size="sm" className="w-full text-xs font-semibold gap-1.5">
-                      <Briefcase className="w-3.5 h-3.5" /> Schedule Drive with {company.name}
+                      <Briefcase className="w-3.5 h-3.5" /> Schedule Drive
                     </Button>
                   </Link>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setCompanyToDelete(company);
+                    }}
+                    className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-8 w-8 p-0"
+                    title="Delete Company"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -563,6 +602,67 @@ export default function AdminCompaniesPage() {
           </Card>
         </div>
       )}
+
+      {/* Delete Company Modal */}
+      {companyToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <Card className="w-full max-w-md shadow-2xl border-rose-500/30">
+            <CardHeader className="bg-rose-500/10 border-b border-border pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-rose-600 font-bold">
+                  <Trash2 className="w-5 h-5" />
+                  <CardTitle className="text-base">Delete Recruiting Company</CardTitle>
+                </div>
+                <button
+                  onClick={() => setCompanyToDelete(null)}
+                  className="p-1 rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <CardDescription className="text-xs">
+                Are you sure you want to remove <strong className="text-foreground">{companyToDelete.name}</strong> from your campus recruitment directory?
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="p-6 space-y-4">
+              {deleteError && (
+                <div className="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 bg-rose-500/10 text-rose-600 border border-rose-500/30">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{deleteError}</span>
+                </div>
+              )}
+
+              <p className="text-xs text-muted-foreground">
+                This action is permanent and cannot be undone. Companies with active placement drives cannot be deleted until those drives are closed or removed.
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCompanyToDelete(null)}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  onClick={handleDeleteCompany}
+                  disabled={isDeleting}
+                  className="gap-1.5"
+                >
+                  {isDeleting ? "Deleting..." : "Confirm Delete"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
     </div>
   );
 }

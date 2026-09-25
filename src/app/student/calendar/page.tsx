@@ -49,65 +49,6 @@ export default function StudentCalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Dynamic sample placement events synchronized with active drives
-  const sampleEvents: CalendarEvent[] = [
-    {
-      id: "ev-1",
-      title: "Google Coding Challenge (Round 2)",
-      companyName: "Google",
-      type: "TEST",
-      date: "2026-10-14",
-      time: "10:00 AM - 12:00 PM",
-      mode: "ONLINE",
-      venue: "HackerEarth Assessment Portal",
-      description: "Data Structures & Algorithms coding challenge. 3 algorithmic problems + 10 multiple choice questions on OS and Networks.",
-    },
-    {
-      id: "ev-2",
-      title: "Microsoft Technical Interview Round 1",
-      companyName: "Microsoft",
-      type: "INTERVIEW",
-      date: "2026-10-18",
-      time: "02:30 PM - 03:30 PM",
-      mode: "VIDEO_CALL",
-      venue: "Microsoft Teams (Link provided in tracker)",
-      description: "System design & live coding problem solving with Microsoft Senior Engineer.",
-    },
-    {
-      id: "ev-3",
-      title: "CynLr Robotics Pre-Placement Talk",
-      companyName: "CynLr",
-      type: "PPT",
-      date: "2026-10-19",
-      time: "04:30 PM - 06:00 PM",
-      mode: "OFFLINE",
-      venue: "Main Campus Auditorium B",
-      description: "Interactive briefing on computer vision robotics roles, compensation, and career growth roadmap.",
-    },
-    {
-      id: "ev-4",
-      title: "Zoho Corporation Application Deadline",
-      companyName: "Zoho",
-      type: "DEADLINE",
-      date: "2026-10-21",
-      time: "11:59 PM",
-      mode: "ONLINE",
-      venue: "PlaceFlow Portal",
-      description: "Final deadline to register and submit resume for Zoho Product Developer and Quality Analyst drives.",
-    },
-    {
-      id: "ev-5",
-      title: "Amazon SDE Mock Assessment Session",
-      companyName: "Amazon",
-      type: "TEST",
-      date: "2026-10-24",
-      time: "09:00 AM - 11:00 AM",
-      mode: "ONLINE",
-      venue: "Campus Placement Lab 4",
-      description: "Proctored technical mock test covering Amazon Leadership Principles and coding round simulations.",
-    },
-  ];
-
   React.useEffect(() => {
     fetch("/api/calendar")
       .then((res) => res.json())
@@ -120,9 +61,7 @@ export default function StudentCalendarPage() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  const activeEventsList = events.length > 0 ? events : sampleEvents;
-
-  const filteredEvents = activeEventsList.filter((ev) => {
+  const filteredEvents = events.filter((ev) => {
     if (filterType === "ALL") return true;
     return ev.type === filterType;
   });
@@ -206,7 +145,16 @@ export default function StudentCalendarPage() {
 
       {/* Agenda Timeline List */}
       <div className="space-y-3">
-        {filteredEvents.map((ev) => (
+        {filteredEvents.length === 0 ? (
+          <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card space-y-2">
+            <CalendarIcon className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
+            <p className="text-sm font-semibold text-foreground">No events scheduled.</p>
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+              Upcoming tests, talks, and interview slots will appear here once published by the Placement Cell.
+            </p>
+          </div>
+        ) : (
+          filteredEvents.map((ev) => (
           <div
             key={ev.id}
             onClick={() => setSelectedEvent(ev)}
@@ -259,7 +207,7 @@ export default function StudentCalendarPage() {
               Details <ChevronRight className="w-3.5 h-3.5" />
             </Button>
           </div>
-        ))}
+        )))}
       </div>
 
       {/* Event Details Dialog */}

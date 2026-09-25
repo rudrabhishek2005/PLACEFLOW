@@ -61,24 +61,27 @@ function DrivesContent() {
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
   const [jobDescription, setJobDescription] = useState("");
-  const [location, setLocation] = useState("Bangalore (Hybrid)");
-  const [ctcLpa, setCtcLpa] = useState("18.0");
-  const [stipendPerMonth, setStipendPerMonth] = useState("60000");
+  const [location, setLocation] = useState("");
+  const [ctcLpa, setCtcLpa] = useState("");
+  const [stipendPerMonth, setStipendPerMonth] = useState("");
   const [isDreamOffer, setIsDreamOffer] = useState(false);
   const [sector, setSector] = useState<DriveData["sector"]>("IT_PRODUCT");
-  const [minCgpa, setMinCgpa] = useState("7.5");
+  const [minCgpa, setMinCgpa] = useState("6.0");
   const [maxBacklogs, setMaxBacklogs] = useState("0");
-  const [selectedBranches, setSelectedBranches] = useState<string[]>(["CSE", "AIE", "ECE"]);
-  const [deadline, setDeadline] = useState("2026-10-25");
+  const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
+  const [deadline, setDeadline] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 14);
+    return d.toISOString().split("T")[0];
+  });
   const [rounds, setRounds] = useState<DriveRoundData[]>([
-    { roundNumber: 1, name: "Online Coding Test", mode: "ONLINE" },
+    { roundNumber: 1, name: "Online Assessment", mode: "ONLINE" },
     { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
-    { roundNumber: 3, name: "HR & Leadership Fit", mode: "OFFLINE", venue: "Placement Cell" },
   ]);
   const [attachmentUrl, setAttachmentUrl] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
   const [isUploadingJd, setIsUploadingJd] = useState(false);
-  const [eligibleBatches, setEligibleBatches] = useState<number[]>([2025, 2026]);
+  const [eligibleBatches, setEligibleBatches] = useState<number[]>([new Date().getFullYear()]);
 
   const handleJdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

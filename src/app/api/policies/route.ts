@@ -23,41 +23,7 @@ export interface InstitutionalRules {
   verificationWindowOpen: boolean;
 }
 
-let policyTiersStore: PolicyTier[] = [
-  {
-    id: "tier-1",
-    tier: "Tier 1 · Super Dream",
-    ctcRange: "Above ₹15.00 LPA",
-    minCtcLpa: 15.0,
-    maxCtcLpa: 100.0,
-    stipendMin: "₹50,000 / month",
-    maxOffers: 1,
-    upgradeRule: "Can apply even if placed in Tier 2 or Tier 3 (subject to 200% CTC jump)",
-    color: "border-amber-500/30 bg-amber-500/5 text-amber-600",
-  },
-  {
-    id: "tier-2",
-    tier: "Tier 2 · Dream",
-    ctcRange: "₹8.00 LPA to ₹15.00 LPA",
-    minCtcLpa: 8.0,
-    maxCtcLpa: 15.0,
-    stipendMin: "₹25,000 / month",
-    maxOffers: 1,
-    upgradeRule: "Can apply if placed in Tier 3 Core with a minimum 50% package enhancement",
-    color: "border-indigo-500/30 bg-indigo-500/5 text-indigo-600",
-  },
-  {
-    id: "tier-3",
-    tier: "Tier 3 · Core & Mass",
-    ctcRange: "Up to ₹8.00 LPA",
-    minCtcLpa: 0.0,
-    maxCtcLpa: 8.0,
-    stipendMin: "₹15,000 / month",
-    maxOffers: 1,
-    upgradeRule: "Initial campus offer benchmark. Upon selection, barred from other Tier 3 drives.",
-    color: "border-emerald-500/30 bg-emerald-500/5 text-emerald-600",
-  },
-];
+let policyTiersStore: PolicyTier[] = [];
 
 let institutionalRulesStore: InstitutionalRules = {
   maxOffersAllowed: 2,

@@ -48,105 +48,55 @@ export default function StudentCompaniesPage() {
   const [selectedTier, setSelectedTier] = useState("ALL");
   const [selectedCompany, setSelectedCompany] = useState<CompanyProfile | null>(null);
 
-  // Curated list of visiting campus recruiting partners
-  const companies: CompanyProfile[] = [
-    {
-      id: "comp_1",
-      name: "Google",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg",
-      website: "https://careers.google.com",
-      sector: "IT_PRODUCT",
-      tier: "TIER_1_SUPER_DREAM",
-      description: "Google LLC is an American multinational technology company focusing on search engine technology, online advertising, cloud computing, computer software, and artificial intelligence.",
-      location: "Bangalore, Hyderabad",
-      avgCtcLpa: 36.5,
-      lastYearHires: 14,
-    },
-    {
-      id: "comp_2",
-      name: "Microsoft",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/9/96/Microsoft_logo_%282012%29.svg",
-      website: "https://careers.microsoft.com",
-      sector: "IT_PRODUCT",
-      tier: "TIER_1_SUPER_DREAM",
-      description: "Microsoft Corporation develops, manufactures, licenses, supports, and sells computer software, consumer electronics, personal computers, and related services.",
-      location: "Bangalore, Hyderabad, Noida",
-      avgCtcLpa: 44.0,
-      lastYearHires: 22,
-    },
-    {
-      id: "comp_3",
-      name: "Amazon",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg",
-      website: "https://amazon.jobs",
-      sector: "IT_PRODUCT",
-      tier: "TIER_1_SUPER_DREAM",
-      description: "Amazon focuses on e-commerce, cloud computing (AWS), online advertising, digital streaming, and artificial intelligence.",
-      location: "Bangalore, Chennai, Hyderabad",
-      avgCtcLpa: 32.0,
-      lastYearHires: 35,
-    },
-    {
-      id: "comp_4",
-      name: "Zoho Corporation",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/e/ec/Zoho_Corporation_2019_logo.svg",
-      website: "https://www.zoho.com",
-      sector: "IT_PRODUCT",
-      tier: "TIER_2_DREAM",
-      description: "Zoho is an Indian multinational technology company that makes computer software and web-based business tools including CRM, office suites, and finance applications.",
-      location: "Chennai, Tenkasi, Coimbatore",
-      avgCtcLpa: 12.5,
-      lastYearHires: 48,
-    },
-    {
-      id: "comp_5",
-      name: "Cisco Systems",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/0/08/Cisco_logo_blue_2016.svg",
-      website: "https://jobs.cisco.com",
-      sector: "CORE_ENGINEERING",
-      tier: "TIER_1_SUPER_DREAM",
-      description: "Cisco Systems is an American multinational digital communications technology conglomerate corporation headquartered in San Jose, California.",
-      location: "Bangalore",
-      avgCtcLpa: 24.0,
-      lastYearHires: 18,
-    },
-    {
-      id: "comp_6",
-      name: "CynLr Robotics",
-      logoUrl: "https://aadyah.com/favicon.ico",
-      website: "https://cynlr.com",
-      sector: "CORE_ENGINEERING",
-      tier: "TIER_2_DREAM",
-      description: "CynLr is a pioneering Deep Tech robotics company building visual intelligence and machine manipulation brains for industrial robotic arms.",
-      location: "Bangalore (HSR Layout)",
-      avgCtcLpa: 16.0,
-      lastYearHires: 8,
-    },
-    {
-      id: "comp_7",
-      name: "IDFC First Bank",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/9/91/IDFC_FIRST_Bank_logo.svg",
-      website: "https://www.idfcfirstbank.com",
-      sector: "FINANCE_FINTECH",
-      tier: "TIER_2_DREAM",
-      description: "IDFC FIRST Bank is an Indian private sector bank formed by the merger of the banking arm of Infrastructure Development Finance Company and Capital First.",
-      location: "Mumbai, Bangalore",
-      avgCtcLpa: 13.8,
-      lastYearHires: 16,
-    },
-    {
-      id: "comp_8",
-      name: "Deloitte USI",
-      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/5/56/Deloitte.svg",
-      website: "https://www2.deloitte.com",
-      sector: "MANAGEMENT_CONSULTING",
-      tier: "TIER_3_CORE",
-      description: "Deloitte is a leading global provider of audit and assurance, consulting, financial advisory, risk advisory, tax, and related services.",
-      location: "Hyderabad, Bangalore, Gurgaon",
-      avgCtcLpa: 9.0,
-      lastYearHires: 65,
-    },
-  ];
+  const [companies, setCompanies] = useState<CompanyProfile[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  React.useEffect(() => {
+    fetch(`/api/companies?tenantId=${activeTenant.id}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          setCompanies(
+            json.data.map((c: any) => ({
+              id: c.id,
+              name: c.name,
+              logoUrl: c.logoUrl || "/placeholder.svg",
+              website: c.website || "#",
+              sector: c.sector || "IT_PRODUCT",
+              tier: (c.tier === "TIER_1" ? "TIER_1_SUPER_DREAM" : c.tier === "TIER_2" ? "TIER_2_DREAM" : "TIER_3_CORE") as any,
+              description: c.description || `${c.name} campus recruiting partner.`,
+              location: c.location || "On-Campus",
+              avgCtcLpa: c.lastYearAvgCtc || 10.0,
+              lastYearHires: c.lastYearHires || 0,
+            }))
+          );
+        } else if (drives && drives.length > 0) {
+          const uniqueNames = Array.from(new Set(drives.map((d) => d.companyName)));
+          const derived = uniqueNames.map((name, idx) => {
+            const drive = drives.find((d) => d.companyName === name)!;
+            return {
+              id: `comp_drive_${idx}`,
+              name: drive.companyName,
+              logoUrl: drive.companyLogo || "/placeholder.svg",
+              website: drive.companyWebsite || "#",
+              sector: drive.sector || "IT_PRODUCT",
+              tier: ((drive.ctcLpa || 0) >= 15 ? "TIER_1_SUPER_DREAM" : (drive.ctcLpa || 0) >= 8 ? "TIER_2_DREAM" : "TIER_3_CORE") as any,
+              description: drive.jobDescription ? drive.jobDescription.slice(0, 160) + "..." : `${drive.companyName} visiting recruiter.`,
+              location: drive.location || "Campus",
+              avgCtcLpa: drive.ctcLpa || 10.0,
+              lastYearHires: 0,
+            };
+          });
+          setCompanies(derived);
+        } else {
+          setCompanies([]);
+        }
+      })
+      .catch(() => {
+        setCompanies([]);
+      })
+      .finally(() => setIsLoading(false));
+  }, [activeTenant.id, drives]);
 
   const filteredCompanies = companies.filter((c) => {
     const matchesSearch =
@@ -262,8 +212,17 @@ export default function StudentCompaniesPage() {
       </div>
 
       {/* Companies Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredCompanies.map((comp) => (
+      {filteredCompanies.length === 0 ? (
+        <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card space-y-2">
+          <Building2 className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
+          <p className="text-sm font-semibold text-foreground">No recruiting partner companies registered yet.</p>
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+            Companies visiting your campus will appear here automatically when drives are posted or companies are registered.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredCompanies.map((comp) => (
           <div
             key={comp.id}
             onClick={() => setSelectedCompany(comp)}
@@ -324,6 +283,7 @@ export default function StudentCompaniesPage() {
           </div>
         ))}
       </div>
+    )}
 
       {/* Company Details Modal */}
       <Dialog open={!!selectedCompany} onOpenChange={() => setSelectedCompany(null)}>

@@ -40,7 +40,7 @@ interface DriveRoundItem {
   name: string;
   type: string;
   date?: string;
-  mode: "ONLINE" | "OFFLINE" | "VIDEO_CALL";
+  mode: "ONLINE" | "OFFLINE" | "VIDEO_CALL" | "HYBRID";
   venue?: string;
   status: "COMPLETED" | "CURRENT" | "UPCOMING" | "REJECTED";
   feedback?: string;
@@ -51,8 +51,10 @@ interface DriveRoundItem {
 export default function StudentTrackerPage() {
   const { applications, drives, activeStudent, activeTenant } = useAppState();
 
+  const studentApps = applications.filter((app) => app.studentId === activeStudent.id);
+
   // Combine applications with drive data
-  const appliedDrives = applications.map((app) => {
+  const appliedDrives = studentApps.map((app) => {
     const drive = drives.find((d) => d.id === app.driveId);
     return {
       applicationId: app.id,
@@ -60,12 +62,12 @@ export default function StudentTrackerPage() {
       companyName: drive?.companyName || "Partner Company",
       companyLogo: drive?.companyLogo || "/placeholder.svg",
       roleTitle: drive?.roleTitle || "Software Engineer",
-      ctcLpa: drive?.ctcLpa || 12.0,
+      ctcLpa: drive?.ctcLpa || 0,
       stipendPerMonth: drive?.stipendPerMonth,
-      location: drive?.location || "Bangalore (On-Campus)",
+      location: drive?.location || "Campus Venue",
       appliedAt: app.appliedAt,
       status: app.status,
-      currentRoundNumber: app.currentRound || 2,
+      currentRoundNumber: app.currentRound || 1,
       offerLetterUrl: app.offerLetterUrl,
     };
   });
@@ -83,67 +85,63 @@ export default function StudentTrackerPage() {
   const [attendanceConfirmed, setAttendanceConfirmed] = useState<Record<string, boolean>>({});
   const [showQrModal, setShowQrModal] = useState(false);
 
-  // Generate standardized rounds for the selected drive
-  const rounds: DriveRoundItem[] = [
-    {
-      number: 1,
-      name: "Resume & Academic Screening",
-      type: "Automated Screening",
-      date: "Completed on application",
-      mode: "ONLINE",
-      status: "COMPLETED",
-      feedback: "Eligibility criteria verified: CGPA and active backlogs cleared.",
-    },
-    {
-      number: 2,
-      name: "Online Coding & Aptitude Assessment",
-      type: "Technical Assessment",
-      date: "14 Oct 2026, 10:00 AM - 12:00 PM",
-      mode: "ONLINE",
-      venue: "HackerEarth / Mettl Secure Browser",
-      status: selectedApp?.currentRoundNumber && selectedApp.currentRoundNumber >= 2 ? "COMPLETED" : "CURRENT",
-      feedback: "Scored 92/100 in Data Structures & System Design section.",
-    },
-    {
-      number: 3,
-      name: "Technical Interview Round 1",
-      type: "Technical Interview",
-      date: "18 Oct 2026, 02:30 PM",
-      mode: "VIDEO_CALL",
-      venue: "Google Meet (Link will be activated 10m prior)",
-      status:
-        selectedApp?.currentRoundNumber && selectedApp.currentRoundNumber > 3
-          ? "COMPLETED"
-          : selectedApp?.currentRoundNumber === 3
-          ? "CURRENT"
-          : "UPCOMING",
-      requiresAttendanceConfirmation: true,
-      attendanceConfirmed: attendanceConfirmed[selectedApp?.applicationId || ""],
-    },
-    {
-      number: 4,
-      name: "Managerial & System Architecture",
-      type: "Panel Interview",
-      date: "20 Oct 2026, 11:30 AM",
-      mode: "OFFLINE",
-      venue: "Placement Cell Boardroom 3",
-      status:
-        selectedApp?.currentRoundNumber && selectedApp.currentRoundNumber > 4
-          ? "COMPLETED"
-          : selectedApp?.currentRoundNumber === 4
-          ? "CURRENT"
-          : "UPCOMING",
-    },
-    {
-      number: 5,
-      name: "HR Discussion & Offer Rollout",
-      type: "Final Offer",
-      date: "22 Oct 2026",
-      mode: "ONLINE",
-      status: selectedApp?.status === "SELECTED" ? "COMPLETED" : "UPCOMING",
-      feedback: selectedApp?.status === "SELECTED" ? "Offer rolled out successfully!" : undefined,
-    },
-  ];
+  const selectedDrive = drives.find((d) => d.id === selectedApp?.driveId);
+
+  // Generate standardized rounds for the selected drive dynamically
+  const rounds: DriveRoundItem[] = selectedDrive?.rounds && selectedDrive.rounds.length > 0
+    ? selectedDrive.rounds.map((r, idx) => {
+        const roundNum = r.roundNumber || idx + 1;
+        const curRound = selectedApp?.currentRoundNumber || 1;
+        const isPast = curRound > roundNum;
+        const isCurrent = curRound === roundNum;
+        return {
+          number: roundNum,
+          name: r.name,
+          type: r.mode === "ONLINE" ? "Online Assessment" : r.mode === "VIDEO_CALL" ? "Virtual Interview" : "In-Person Interview",
+          mode: r.mode,
+          venue: r.mode === "OFFLINE" ? "Campus Placement Cell" : r.mode === "VIDEO_CALL" ? "Virtual Interview Link" : "Online Platform",
+          status: isPast ? "COMPLETED" : isCurrent ? "CURRENT" : "UPCOMING",
+          requiresAttendanceConfirmation: isCurrent && r.mode !== "ONLINE",
+          attendanceConfirmed: attendanceConfirmed[selectedApp?.applicationId || ""],
+          feedback: selectedApp?.status === "SELECTED" && idx === selectedDrive.rounds!.length - 1 ? "Offer rolled out successfully!" : undefined,
+        };
+      })
+    : [
+        {
+          number: 1,
+          name: "Resume & Academic Screening",
+          type: "Eligibility Screening",
+          mode: "ONLINE",
+          status: (selectedApp?.currentRoundNumber || 1) > 1 ? "COMPLETED" : "CURRENT",
+          feedback: "Application submitted and verified against campus eligibility criteria.",
+        },
+        {
+          number: 2,
+          name: "Technical Assessment",
+          type: "Technical Evaluation",
+          mode: "ONLINE",
+          status: (selectedApp?.currentRoundNumber || 1) > 2 ? "COMPLETED" : (selectedApp?.currentRoundNumber || 1) === 2 ? "CURRENT" : "UPCOMING",
+        },
+        {
+          number: 3,
+          name: "Technical Interview Round",
+          type: "Technical Interview",
+          mode: "VIDEO_CALL",
+          venue: "Interview Link (Activated prior to slot)",
+          status: (selectedApp?.currentRoundNumber || 1) > 3 ? "COMPLETED" : (selectedApp?.currentRoundNumber || 1) === 3 ? "CURRENT" : "UPCOMING",
+          requiresAttendanceConfirmation: true,
+          attendanceConfirmed: attendanceConfirmed[selectedApp?.applicationId || ""],
+        },
+        {
+          number: 4,
+          name: "Final Decision & Offer Rollout",
+          type: "Final Offer",
+          mode: "ONLINE",
+          status: selectedApp?.status === "SELECTED" ? "COMPLETED" : "UPCOMING",
+          feedback: selectedApp?.status === "SELECTED" ? "Offer rolled out successfully!" : undefined,
+        },
+      ];
+
 
   const handleConfirmAttendance = (appId: string) => {
     setAttendanceConfirmed((prev) => ({ ...prev, [appId]: true }));
@@ -440,7 +438,7 @@ export default function StudentTrackerPage() {
                         Submitted Resume for this Drive
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        {activeStudent?.name || "Student"}_Resume_2026.pdf (Verified & Locked)
+                        {activeStudent?.resumeName || `${activeStudent?.name || "Candidate"}_Resume.pdf`} (Verified)
                       </p>
                     </div>
 
@@ -494,9 +492,9 @@ export default function StudentTrackerPage() {
             </div>
 
             <div className="space-y-1">
-              <div className="font-black text-sm">{activeStudent?.name || "Palisetty Rudrabhishek"}</div>
+              <div className="font-black text-sm">{activeStudent?.name || "Student Candidate"}</div>
               <div className="font-mono text-xs text-muted-foreground">
-                Roll No: {activeStudent?.rollNo || "AV.SC.U4CSE23233"}
+                Roll No: {activeStudent?.rollNo || "N/A"}
               </div>
               <div className="text-[11px] text-emerald-600 font-semibold flex items-center justify-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> Verified Candidate Token

@@ -195,3 +195,87 @@ export async function POST(request: Request) {
     );
   }
 }
+
+// DELETE /api/companies?id=... - Placement Officer & SuperAdmin company removal
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const companyId = searchParams.get("id");
+
+    if (!companyId) {
+      return NextResponse.json(
+        { success: false, error: "Company ID is required." },
+        { status: 400 }
+      );
+    }
+
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get("placeflow_user");
+    let sessionUser: any = null;
+    if (sessionCookie?.value) {
+      try {
+        sessionUser = JSON.parse(sessionCookie.value);
+      } catch {
+        // ignore
+      }
+    }
+
+    if (sessionUser?.role === "STUDENT") {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Students cannot delete companies." },
+        { status: 403 }
+      );
+    }
+
+    // Verify company exists
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+    });
+
+    if (!company) {
+      return NextResponse.json(
+        { success: false, error: "Company not found." },
+        { status: 404 }
+      );
+    }
+
+    // If College Admin, ensure company belongs to their tenant
+    if (sessionUser?.role === "COLLEGE_ADMIN" && company.tenantId !== sessionUser.tenantId) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. You can only delete companies registered to your campus." },
+        { status: 403 }
+      );
+    }
+
+    // Check if company has active drives
+    const driveCount = await prisma.drive.count({
+      where: { companyName: company.name, tenantId: company.tenantId },
+    });
+
+    if (driveCount > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Cannot delete company '${company.name}' because it has ${driveCount} associated placement drive(s). Remove those drives first.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    await prisma.company.delete({
+      where: { id: companyId },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Company '${company.name}' deleted successfully.`,
+    });
+  } catch (error: any) {
+    console.error("DELETE /api/companies error:", error);
+    return NextResponse.json(
+      { success: false, error: error.message || "Failed to delete company." },
+      { status: 500 }
+    );
+  }
+}
+

@@ -50,37 +50,6 @@ export default function StudentSurveysPage() {
   const [feedbackText, setFeedbackText] = useState("");
   const [submittedSurveys, setSubmittedSurveys] = useState<Record<string, boolean>>({});
 
-  const defaultSurveysList: SurveyItem[] = [
-    {
-      id: "surv-1",
-      title: "Placement Season 2026-27 Student Preparation Survey",
-      category: "MANDATORY",
-      status: "PENDING",
-      deadline: "30 Oct 2026",
-      questionsCount: 5,
-      description: "Mandatory institutional audit survey assessing student domain readiness, preferred sectors (Product vs Core), and mock interview feedback.",
-    },
-    {
-      id: "surv-2",
-      title: "Google Campus Drive Interview Experience & Test Feedback",
-      companyName: "Google",
-      category: "DRIVE_FEEDBACK",
-      status: "PENDING",
-      deadline: "20 Oct 2026",
-      questionsCount: 4,
-      description: "Confidential feedback regarding HackerEarth assessment difficulty, interviewer punctuality, and venue infrastructure.",
-    },
-    {
-      id: "surv-3",
-      title: "Campus Wi-Fi & Online Assessment Labs Infrastructure Rating",
-      category: "INSTITUTIONAL",
-      status: "PENDING",
-      deadline: "15 Nov 2026",
-      questionsCount: 3,
-      description: "Feedback on placement computer lab terminal speeds, webcam proctoring reliability, and network stability during live test windows.",
-    },
-  ];
-
   const fetchSurveys = () => {
     fetch("/api/surveys")
       .then((res) => res.json())
@@ -101,12 +70,7 @@ export default function StudentSurveysPage() {
     fetchSurveys();
   }, [submittedSurveys]);
 
-  const activeSurveysList: SurveyItem[] = (surveys.length > 0 ? surveys : defaultSurveysList).map((s) => ({
-    ...s,
-    status: (submittedSurveys[s.id] ? "COMPLETED" : "PENDING") as "PENDING" | "COMPLETED",
-  }));
-
-  const filteredSurveys = activeSurveysList.filter((s) => {
+  const filteredSurveys = surveys.filter((s) => {
     const matchesFilter =
       filterStatus === "ALL" ||
       (filterStatus === "MANDATORY" && s.category === "MANDATORY") ||
@@ -205,7 +169,16 @@ export default function StudentSurveysPage() {
 
       {/* Surveys List */}
       <div className="space-y-3">
-        {filteredSurveys.map((survey) => {
+        {filteredSurveys.length === 0 ? (
+          <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card space-y-2">
+            <ClipboardCheck className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
+            <p className="text-sm font-semibold text-foreground">No active surveys found.</p>
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+              Evaluation forms, drive experience surveys, and institutional questionnaires will appear here once published.
+            </p>
+          </div>
+        ) : (
+          filteredSurveys.map((survey) => {
           const isCompleted = survey.status === "COMPLETED";
           return (
             <div
@@ -252,7 +225,7 @@ export default function StudentSurveysPage() {
               </div>
             </div>
           );
-        })}
+        }))}
       </div>
 
       {/* Survey Interactive Modal */}

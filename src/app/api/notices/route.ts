@@ -18,60 +18,8 @@ export interface NoticeItem {
   targetBatch?: number;
 }
 
-// In-memory notice state initialized with institutional notices
-let noticesStore: NoticeItem[] = [
-  {
-    id: "notif_1",
-    title: "Google Software Engineering 2027 Campus Drive Announced",
-    category: "JOB",
-    content: "Google is visiting campus for Summer Internship 2026 leading to PPO. Eligible branches: CSE, AI&DS, ECE with CGPA >= 8.5 and 0 active backlogs. Online coding challenge scheduled on Hackerrank. Complete application before deadline.",
-    publishedBy: "Head of Corporate Relations & Placements",
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    isPinned: true,
-    priority: "HIGH",
-    companyName: "Google",
-    driveTitle: "Software Development Engineer - Intern + PPO",
-    targetBatch: 2027,
-  },
-  {
-    id: "notif_2",
-    title: "Mandatory Attendance Policy for Pre-Placement Talks (PPT)",
-    category: "REMINDER",
-    content: "All registered students who applied for Microsoft and Cisco campus drives must be seated in Main Auditorium 15 minutes before the scheduled PPT time. Attendance will be recorded via RFID/QR check-in. Unexcused absence will lead to a 14-day drive freeze.",
-    publishedBy: "Placement Advisory Committee",
-    createdAt: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString(),
-    isPinned: true,
-    priority: "HIGH",
-  },
-  {
-    id: "notif_3",
-    title: "Resume Freezing & Verification Window - Academic Year 2026-27",
-    category: "ANNOUNCEMENT",
-    content: "Please ensure your 6th semester CGPA proofs are uploaded and verified in the PlaceFlow portal before Friday. Once approved, the verified CGPA will be locked and automatically synced with visiting recruiter shortlists.",
-    publishedBy: "Dean Academic Evaluation",
-    createdAt: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString(),
-    priority: "NORMAL",
-  },
-  {
-    id: "notif_4",
-    title: "Upcoming Pre-Placement Talk: CynLr Deep Tech Robotics",
-    category: "EVENT",
-    content: "CynLr technical leadership team will conduct an interactive session on Machine Vision and Robotics Engineering careers on Wednesday at 4:30 PM in Hall B. Q&A and spot resume reviews included.",
-    publishedBy: "Placement Cell Coordinator",
-    createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
-    priority: "NORMAL",
-    companyName: "CynLr",
-  },
-  {
-    id: "notif_5",
-    title: "Policy Update: 200% CTC Upgrade Rule for Second Offer",
-    category: "GENERAL",
-    content: "Students who have secured an initial campus offer are eligible to apply for Tier-1 Super Dream companies only if the CTC offered is at least 200% (2x) of their current placement package. Review the full placement guidelines under the Policy tab.",
-    publishedBy: "University Placement Board",
-    createdAt: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
-    priority: "NORMAL",
-  },
-];
+// In-memory notice state initialized empty
+let noticesStore: NoticeItem[] = [];
 
 // GET /api/notices - List all notices with filtering
 export async function GET(request: Request) {

@@ -16,64 +16,8 @@ export interface CalendarEvent {
   meetingLink?: string;
 }
 
-// In-memory calendar events state
-let calendarEventsStore: CalendarEvent[] = [
-  {
-    id: "ev-1",
-    title: "Google Coding Challenge (Round 2)",
-    companyName: "Google",
-    type: "TEST",
-    date: "2026-10-14",
-    time: "10:00 AM - 12:00 PM",
-    mode: "ONLINE",
-    venue: "HackerEarth Assessment Portal",
-    description: "Data Structures & Algorithms coding challenge. 3 algorithmic problems + 10 multiple choice questions on OS and Networks.",
-  },
-  {
-    id: "ev-2",
-    title: "Microsoft Technical Interview Round 1",
-    companyName: "Microsoft",
-    type: "INTERVIEW",
-    date: "2026-10-18",
-    time: "02:30 PM - 03:30 PM",
-    mode: "VIDEO_CALL",
-    venue: "Microsoft Teams (Link provided in tracker)",
-    description: "System design & live coding problem solving with Microsoft Senior Engineer.",
-  },
-  {
-    id: "ev-3",
-    title: "CynLr Robotics Pre-Placement Talk",
-    companyName: "CynLr",
-    type: "PPT",
-    date: "2026-10-19",
-    time: "04:30 PM - 06:00 PM",
-    mode: "OFFLINE",
-    venue: "Main Campus Auditorium B",
-    description: "Interactive briefing on computer vision robotics roles, compensation, and career growth roadmap.",
-  },
-  {
-    id: "ev-4",
-    title: "Zoho Corporation Application Deadline",
-    companyName: "Zoho",
-    type: "DEADLINE",
-    date: "2026-10-21",
-    time: "11:59 PM",
-    mode: "ONLINE",
-    venue: "PlaceFlow Portal",
-    description: "Final deadline to register and submit resume for Zoho Product Developer and Quality Analyst drives.",
-  },
-  {
-    id: "ev-5",
-    title: "Amazon SDE Mock Assessment Session",
-    companyName: "Amazon",
-    type: "TEST",
-    date: "2026-10-24",
-    time: "09:00 AM - 11:00 AM",
-    mode: "ONLINE",
-    venue: "Campus Placement Lab 4",
-    description: "Proctored technical mock test covering Amazon Leadership Principles and coding round simulations.",
-  },
-];
+// In-memory calendar events state initialized empty
+let calendarEventsStore: CalendarEvent[] = [];
 
 // GET /api/calendar - List all events with optional filters
 export async function GET(request: Request) {

@@ -54,7 +54,7 @@ const ROUND_NAMES = [
 ];
 
 export default function AdminAttendanceDeskPage() {
-  const { drives, activeTenant } = useAppState();
+  const { drives, applications, students, activeTenant } = useAppState();
   const [selectedDriveId, setSelectedDriveId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [qrInput, setQrInput] = useState("");
@@ -64,84 +64,36 @@ export default function AdminAttendanceDeskPage() {
     message: string;
   } | null>(null);
 
-  // Active candidate stage data
-  const [candidates, setCandidates] = useState<CandidateStage[]>([
-    {
-      id: "app-1",
-      studentId: "u-101",
-      studentName: "Palisetty Rudrabhishek",
-      rollNo: "AV.SC.U4CSE23233",
-      branch: "CSE",
-      cgpa: 8.64,
-      driveId: "google-2027",
-      companyName: "Google",
-      roleTitle: "Software Development Engineer - Intern + PPO",
-      currentRound: 3,
-      roundName: "Round 3: Technical Problem Solving Interview",
-      attendanceVerified: true,
-      status: "IN_PROGRESS",
-    },
-    {
-      id: "app-2",
-      studentId: "u-102",
-      studentName: "Aarav Sharma",
-      rollNo: "AV.SC.U4CSE23101",
-      branch: "CSE",
-      cgpa: 8.92,
-      driveId: "google-2027",
-      companyName: "Google",
-      roleTitle: "Software Development Engineer - Intern + PPO",
-      currentRound: 2,
-      roundName: "Round 2: Online Coding / Aptitude Assessment",
-      attendanceVerified: false,
-      status: "SHORTLISTED",
-    },
-    {
-      id: "app-3",
-      studentId: "u-103",
-      studentName: "Ananya Iyer",
-      rollNo: "AV.SC.U4CSE23045",
-      branch: "CSE",
-      cgpa: 9.15,
-      driveId: "google-2027",
-      companyName: "Google",
-      roleTitle: "Software Development Engineer - Intern + PPO",
-      currentRound: 4,
-      roundName: "Round 4: Engineering Leadership & HR",
-      attendanceVerified: true,
-      status: "IN_PROGRESS",
-    },
-    {
-      id: "app-4",
-      studentId: "u-104",
-      studentName: "Rohan Varma",
-      rollNo: "AV.SC.U4ECE23188",
-      branch: "ECE",
-      cgpa: 7.95,
-      driveId: "caterpillar-core",
-      companyName: "Caterpillar",
-      roleTitle: "Embedded Systems Engineer",
-      currentRound: 1,
-      roundName: "Round 1: Resume Screening & Eligibility",
-      attendanceVerified: false,
-      status: "APPLIED",
-    },
-    {
-      id: "app-5",
-      studentId: "u-105",
-      studentName: "Kavya Nair",
-      rollNo: "AV.SC.U4AI23012",
-      branch: "AI&DS",
-      cgpa: 8.78,
-      driveId: "microsoft-swe",
-      companyName: "Microsoft",
-      roleTitle: "Software Engineer - Campus Graduate",
-      currentRound: 5,
-      roundName: "Round 5: Final Selection & Offer Letter",
-      attendanceVerified: true,
-      status: "SELECTED",
-    },
-  ]);
+  // Active candidate stage data derived from real applications
+  const [candidates, setCandidates] = useState<CandidateStage[]>([]);
+
+  React.useEffect(() => {
+    if (applications && applications.length > 0) {
+      const derived: CandidateStage[] = applications.map((app) => {
+        const student = students.find((s) => s.id === app.studentId);
+        const drive = drives.find((d) => d.id === app.driveId);
+        const roundNum = app.currentRound || 1;
+        return {
+          id: app.id,
+          studentId: app.studentId,
+          studentName: student?.name || "Student Candidate",
+          rollNo: student?.rollNo || "N/A",
+          branch: student?.branch || "GENERAL",
+          cgpa: student?.cgpa || 0.0,
+          driveId: app.driveId,
+          companyName: drive?.companyName || "Visiting Company",
+          roleTitle: drive?.roleTitle || "Job Role",
+          currentRound: roundNum,
+          roundName: ROUND_NAMES[roundNum - 1] || `Round ${roundNum}`,
+          attendanceVerified: false,
+          status: app.status as any,
+        };
+      });
+      setCandidates(derived);
+    } else {
+      setCandidates([]);
+    }
+  }, [applications, students, drives]);
 
   // QR / Roll No scanner handler
   const handleScanQr = (e: React.FormEvent) => {
@@ -253,7 +205,7 @@ export default function AdminAttendanceDeskPage() {
             <QrCode className="w-5 h-5 text-emerald-600" /> Digital Hall Pass / QR Scanner Check-in
           </CardTitle>
           <CardDescription className="text-xs">
-            Scan student's digital QR pass token or enter their Roll Number (e.g. AV.SC.U4CSE23233) to verify and mark attendance.
+            Scan student&apos;s digital QR pass token or enter their Roll Number to verify and mark attendance.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -261,7 +213,7 @@ export default function AdminAttendanceDeskPage() {
             <Input
               value={qrInput}
               onChange={(e) => setQrInput(e.target.value)}
-              placeholder="Paste QR pass token or enter Roll Number (e.g. AV.SC.U4CSE23233)..."
+              placeholder="Paste QR pass token or enter Roll Number..."
               className="text-xs bg-background"
             />
             <Button type="submit" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shrink-0">

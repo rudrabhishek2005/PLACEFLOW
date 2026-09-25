@@ -48,20 +48,20 @@ export default function StudentProfilePage() {
     uploadedAt: string;
   }
 
-  const [resumes, setResumes] = useState<StudentResumeItem[]>([
-    {
-      id: "res_1",
-      name: activeStudent.resumeName || "Palisetty_Rudrabhishek_Software_Resume.pdf",
-      isDefault: true,
-      uploadedAt: "Uploaded 3 days ago",
-    },
-    {
-      id: "res_2",
-      name: "Palisetty_Rudrabhishek_AI_DataScience_Resume.pdf",
-      isDefault: false,
-      uploadedAt: "Uploaded 1 week ago",
-    },
-  ]);
+  const [resumes, setResumes] = useState<StudentResumeItem[]>(() => {
+    if (activeStudent.resumeName) {
+      return [
+        {
+          id: "res_1",
+          name: activeStudent.resumeName,
+          isDefault: true,
+          uploadedAt: "Default Resume",
+        },
+      ];
+    }
+    return [];
+  });
+
 
   // CGPA Update Request states
   const [cgpaRequests, setCgpaRequests] = useState<any[]>([]);
@@ -403,64 +403,74 @@ export default function StudentProfilePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {resumes.map((res) => (
-              <div
-                key={res.id}
-                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-                  res.isDefault
-                    ? "bg-emerald-500/5 border-emerald-500/30"
-                    : "bg-muted/30 border-border"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center font-bold text-xs shrink-0 border border-red-500/20">
-                    PDF
-                  </div>
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-foreground">{res.name}</span>
-                      {res.isDefault && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
-                          Default
-                        </span>
-                      )}
+            {resumes.length === 0 ? (
+              <div className="p-8 text-center border rounded-xl border-dashed bg-muted/20 space-y-1.5">
+                <FileText className="w-8 h-8 mx-auto text-muted-foreground opacity-40 mb-1" />
+                <p className="text-xs font-semibold text-foreground">No Resumes Uploaded Yet</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Click &apos;Upload PDF Resume&apos; above to attach your official placement resume.
+                </p>
+              </div>
+            ) : (
+              resumes.map((res) => (
+                <div
+                  key={res.id}
+                  className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                    res.isDefault
+                      ? "bg-emerald-500/5 border-emerald-500/30"
+                      : "bg-muted/30 border-border"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center font-bold text-xs shrink-0 border border-red-500/20">
+                      PDF
                     </div>
-                    <div className="text-[11px] text-muted-foreground">{res.uploadedAt}</div>
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm text-foreground">{res.name}</span>
+                        {res.isDefault && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">{res.uploadedAt}</div>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  {!res.isDefault && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleSetDefaultResume(res.id)}
-                      className="text-xs h-8"
-                    >
-                      Make Default
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => window.open(activeStudent.resumeUrl || "#", "_blank")}
-                    className="text-xs h-8 gap-1"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Download
-                  </Button>
-                  {resumes.length > 1 && (
+                  <div className="flex items-center gap-2">
+                    {!res.isDefault && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleSetDefaultResume(res.id)}
+                        className="text-xs h-8"
+                      >
+                        Make Default
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleDeleteResume(res.id)}
-                      className="text-xs h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
+                      onClick={() => window.open(activeStudent.resumeUrl || "#", "_blank")}
+                      className="text-xs h-8 gap-1"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5" /> Download
                     </Button>
-                  )}
+                    {resumes.length > 1 && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDeleteResume(res.id)}
+                        className="text-xs h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </CardContent>
         </Card>
 
