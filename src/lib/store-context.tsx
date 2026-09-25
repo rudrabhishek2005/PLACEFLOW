@@ -16,6 +16,8 @@ export interface AuthenticatedUser {
   name: string;
   email: string;
   role: CurrentUserRole;
+  status?: string;
+  mustChangePassword?: boolean;
   tenantId?: string | null;
   tenant?: TenantData | null;
   studentProfile?: any;

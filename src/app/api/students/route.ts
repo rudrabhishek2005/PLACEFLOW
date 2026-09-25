@@ -38,11 +38,15 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { tenantId, students, singleStudent } = body;
 
+    const { generateTempPassword } = await import("@/lib/passwords");
+    const { sendEmail } = await import("@/lib/email");
+
     if (students && Array.isArray(students)) {
       const results = [];
       for (const item of students) {
         const studentEmail = item.email.toLowerCase().trim();
-        const studentPasswordHash = await bcrypt.hash(studentEmail, 10);
+        const tempPassword = item.password?.trim() || generateTempPassword();
+        const studentPasswordHash = await bcrypt.hash(tempPassword, 10);
 
         const user = await prisma.user.upsert({
           where: { email: studentEmail },
@@ -52,6 +56,7 @@ export async function POST(request: Request) {
             name: item.name,
             passwordHash: studentPasswordHash,
             role: "STUDENT",
+            mustChangePassword: true,
             tenantId,
           },
         });
@@ -77,6 +82,15 @@ export async function POST(request: Request) {
           },
         });
 
+        await sendEmail({
+          to: user.email,
+          userId: user.id,
+          tenantId: user.tenantId,
+          subject: "Welcome to PlaceFlow — Your Student Account Credentials",
+          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          notificationType: "INFO",
+        });
+
         results.push(user);
       }
 
@@ -89,7 +103,8 @@ export async function POST(request: Request) {
 
     if (singleStudent) {
       const studentEmail = singleStudent.email.toLowerCase().trim();
-      const studentPasswordHash = await bcrypt.hash(studentEmail, 10);
+      const tempPassword = singleStudent.password?.trim() || generateTempPassword();
+      const studentPasswordHash = await bcrypt.hash(tempPassword, 10);
 
       const user = await prisma.user.create({
         data: {
@@ -97,6 +112,7 @@ export async function POST(request: Request) {
           name: singleStudent.name,
           passwordHash: studentPasswordHash,
           role: "STUDENT",
+          mustChangePassword: true,
           tenantId,
           studentProfile: {
             create: {
@@ -108,7 +124,16 @@ export async function POST(request: Request) {
             },
           },
         },
-        include: { studentProfile: true },
+        include: { studentProfile: true, tenant: true },
+      });
+
+      await sendEmail({
+        to: user.email,
+        userId: user.id,
+        tenantId: user.tenantId,
+        subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
+        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+        notificationType: "INFO",
       });
 
       return NextResponse.json({ success: true, data: user }, { status: 201 });

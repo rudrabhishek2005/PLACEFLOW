@@ -52,6 +52,9 @@ export async function POST(request: Request) {
     let redirectUrl = "/student";
     if (user.role === "SUPER_ADMIN") redirectUrl = "/superadmin";
     if (user.role === "COLLEGE_ADMIN") redirectUrl = "/admin";
+    if (user.role === "STUDENT" && user.mustChangePassword) {
+      redirectUrl = "/student/reset-password";
+    }
 
     const response = NextResponse.json({
       success: true,
@@ -60,6 +63,8 @@ export async function POST(request: Request) {
         name: user.name,
         email: user.email,
         role: user.role,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
         tenantId: user.tenantId,
         tenant: user.tenant,
         studentProfile: user.studentProfile,
@@ -73,6 +78,8 @@ export async function POST(request: Request) {
       name: user.name,
       email: user.email,
       role: user.role,
+      status: user.status,
+      mustChangePassword: user.mustChangePassword,
       tenantId: user.tenantId,
     }), {
       path: "/",

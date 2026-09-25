@@ -89,7 +89,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const effectivePassword = password?.trim() || (role === "SUPER_ADMIN" ? "cc_123" : cleanEmail);
+    let effectivePassword = password?.trim();
+    let mustChangePassword = false;
+    if (role === "STUDENT") {
+      const { generateTempPassword } = await import("@/lib/passwords");
+      effectivePassword = effectivePassword || generateTempPassword();
+      mustChangePassword = true;
+    } else if (role === "SUPER_ADMIN") {
+      effectivePassword = effectivePassword || "cc_123";
+    } else {
+      effectivePassword = effectivePassword || cleanEmail;
+    }
+
     const passwordHash = await bcrypt.hash(effectivePassword, 10);
 
     const user = await prisma.user.create({
@@ -99,6 +110,7 @@ export async function POST(request: Request) {
         passwordHash,
         role,
         status: role === "COLLEGE_ADMIN" ? "PENDING" : "ACTIVE",
+        mustChangePassword,
         tenantId: role === "SUPER_ADMIN" ? null : tenantId,
         studentProfile:
           role === "STUDENT"
@@ -134,6 +146,19 @@ export async function POST(request: Request) {
         tenantId: user.tenantId,
         subject: `Invitation: Complete your Campus Admin Registration for ${user.tenant?.name || "College"}`,
         text: `Hello ${user.name},\n\nYou have been invited as Campus Placement Administrator for ${user.tenant?.name || "your college"} on PlaceFlow.\n\nTo activate your account, please complete registration by signing in with your Google (Gmail) account (${user.email}) at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nYour account will be activated automatically once you sign in.`,
+        notificationType: "INFO",
+      });
+    }
+
+    // If Student is created, trigger credentials onboarding email notification
+    if (role === "STUDENT") {
+      const { sendEmail } = await import("@/lib/email");
+      await sendEmail({
+        to: user.email,
+        userId: user.id,
+        tenantId: user.tenantId,
+        subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
+        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
         notificationType: "INFO",
       });
     }

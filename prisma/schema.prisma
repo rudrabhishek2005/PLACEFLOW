@@ -86,6 +86,7 @@ model User {
   passwordHash   String?
   role           Role            @default(STUDENT)
   status         UserStatus      @default(ACTIVE)
+  mustChangePassword Boolean     @default(false)
   name           String
   avatar         String?
   

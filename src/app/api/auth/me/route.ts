@@ -33,6 +33,8 @@ export async function GET() {
         name: user.name,
         email: user.email,
         role: user.role,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
         tenantId: user.tenantId,
         tenant: user.tenant,
         studentProfile: user.studentProfile,

@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Sparkles,
   School,
+  ShieldAlert,
 } from "lucide-react";
 
 export function StudentNav() {
@@ -55,31 +56,40 @@ export function StudentNav() {
           </Link>
 
           {/* Nav Items */}
-          <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-border">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href || (item.href !== "/student" && pathname?.startsWith(item.href));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-secondary text-foreground font-semibold shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {pathname === "/student/reset-password" ? (
+            <div className="hidden md:flex items-center gap-2 pl-4 border-l border-border">
+              <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                <ShieldAlert className="w-4 h-4" />
+                Mandatory Security Setup
+              </span>
+            </div>
+          ) : (
+            <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-border">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href || (item.href !== "/student" && pathname?.startsWith(item.href));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                      isActive
+                        ? "bg-secondary text-foreground font-semibold shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         {/* Right: Placed status indicator, Notifications, Profile Avatar */}
         <div className="flex items-center gap-3">
-          {activeStudent?.isPlaced && (
+          {pathname !== "/student/reset-password" && activeStudent?.isPlaced && (
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30 animate-pulse">
               <Sparkles className="w-3.5 h-3.5" />
               Placed @ {activeStudent.placedCompany}
@@ -87,46 +97,48 @@ export function StudentNav() {
           )}
 
           {/* Notifications Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadNotifs.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" />
-              )}
-            </button>
+          {pathname !== "/student/reset-password" && (
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="relative p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifs.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" />
+                )}
+              </button>
 
-            {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-background/95 backdrop-blur-md border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
-                <div className="flex items-center justify-between pb-2 border-b border-border">
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Placement Alerts
-                  </span>
-                  <button
-                    onClick={markAllNotificationsAsRead}
-                    className="text-[11px] text-primary hover:underline flex items-center gap-1"
-                  >
-                    <CheckCircle2 className="w-3 h-3" /> Mark read
-                  </button>
-                </div>
-                <div className="py-2 space-y-2 max-h-64 overflow-y-auto">
-                  {notifications.slice(0, 4).map((n) => (
-                    <div
-                      key={n.id}
-                      className={`p-2.5 rounded-xl text-xs space-y-1 transition-colors ${
-                        n.isRead ? "bg-muted/40 text-muted-foreground" : "bg-primary/5 border border-primary/20 text-foreground"
-                      }`}
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-background/95 backdrop-blur-md border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
+                  <div className="flex items-center justify-between pb-2 border-b border-border">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Placement Alerts
+                    </span>
+                    <button
+                      onClick={markAllNotificationsAsRead}
+                      className="text-[11px] text-primary hover:underline flex items-center gap-1"
                     >
-                      <div className="font-semibold">{n.title}</div>
-                      <div className="text-[11px] text-muted-foreground leading-relaxed">{n.message}</div>
-                    </div>
-                  ))}
+                      <CheckCircle2 className="w-3 h-3" /> Mark read
+                    </button>
+                  </div>
+                  <div className="py-2 space-y-2 max-h-64 overflow-y-auto">
+                    {notifications.slice(0, 4).map((n) => (
+                      <div
+                        key={n.id}
+                        className={`p-2.5 rounded-xl text-xs space-y-1 transition-colors ${
+                          n.isRead ? "bg-muted/40 text-muted-foreground" : "bg-primary/5 border border-primary/20 text-foreground"
+                        }`}
+                      >
+                        <div className="font-semibold">{n.title}</div>
+                        <div className="text-[11px] text-muted-foreground leading-relaxed">{n.message}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Student Profile Avatar & Logout */}
           <div className="flex items-center gap-2 pl-2 border-l border-border">

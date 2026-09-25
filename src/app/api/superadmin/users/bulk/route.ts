@@ -68,8 +68,18 @@ export async function POST(request: Request) {
         }
       }
 
-      const effectivePassword =
-        item.password?.trim() || (role === "SUPER_ADMIN" ? "cc_123" : cleanEmail);
+      let effectivePassword = item.password?.trim();
+      let mustChangePassword = false;
+      if (role === "STUDENT") {
+        const { generateTempPassword } = await import("@/lib/passwords");
+        effectivePassword = effectivePassword || generateTempPassword();
+        mustChangePassword = true;
+      } else if (role === "SUPER_ADMIN") {
+        effectivePassword = effectivePassword || "cc_123";
+      } else {
+        effectivePassword = effectivePassword || cleanEmail;
+      }
+
       const passwordHash = await bcrypt.hash(effectivePassword, 10);
 
       const user = await prisma.user.upsert({
@@ -84,6 +94,7 @@ export async function POST(request: Request) {
           name: item.name || cleanEmail.split("@")[0],
           passwordHash,
           role,
+          mustChangePassword,
           tenantId: role === "SUPER_ADMIN" ? null : tenantId,
         },
       });
@@ -119,6 +130,18 @@ export async function POST(request: Request) {
             skills: skillsList,
             isPlaced: false,
           },
+        });
+      }
+
+      if (role === "STUDENT") {
+        const { sendEmail } = await import("@/lib/email");
+        await sendEmail({
+          to: user.email,
+          userId: user.id,
+          tenantId: user.tenantId,
+          subject: "Welcome to PlaceFlow — Your Student Account Credentials",
+          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          notificationType: "INFO",
         });
       }
 
