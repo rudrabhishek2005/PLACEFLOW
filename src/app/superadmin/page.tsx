@@ -1,13 +1,16 @@
 "use client";
 
+import React, { useState } from "react";
 import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Users, Briefcase } from "lucide-react";
+import { Building2, Users, Briefcase, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { PlacementReportModal } from "@/components/placement-report-modal";
 
 export default function SuperAdminDashboard() {
   const { tenants, students, drives } = useAppState();
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const activeDrives = drives.filter(
     (d) => d.status === "PUBLISHED" || d.status === "ONGOING"
@@ -15,14 +18,24 @@ export default function SuperAdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
           <p className="text-muted-foreground">Platform overview and tenant metrics.</p>
         </div>
-        <Link href="/superadmin/tenants">
-          <Button>+ Onboard New College</Button>
-        </Link>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            variant="outline"
+            onClick={() => setIsReportModalOpen(true)}
+            className="gap-2 shadow-xs"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Download Placement Report</span>
+          </Button>
+          <Link href="/superadmin/tenants">
+            <Button>+ Onboard New College</Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -105,6 +118,15 @@ export default function SuperAdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Feature 9: Multi-Campus Placement Report Download Modal */}
+      <PlacementReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        isSuperAdmin={true}
+        tenants={tenants}
+        userRole="SUPER_ADMIN"
+      />
     </div>
   );
 }

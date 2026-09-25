@@ -28,6 +28,7 @@ import {
   parseExcelOrCsvFile,
   ParsedStudentInput,
 } from "@/lib/excel";
+import { PlacementReportModal } from "@/components/placement-report-modal";
 
 function StudentsDirectoryContent() {
   const searchParams = useSearchParams();
@@ -36,6 +37,7 @@ function StudentsDirectoryContent() {
   const { activeTenant, students, applications, bulkAddStudents } = useAppState();
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(action === "import");
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBranch, setSelectedBranch] = useState("ALL");
   const [placedFilter, setPlacedFilter] = useState("ALL");
@@ -187,6 +189,16 @@ function StudentsDirectoryContent() {
           >
             <Download className="w-4 h-4 text-emerald-600" />
             Download Student Data (.xlsx)
+          </Button>
+
+          {/* Download Placement Report */}
+          <Button
+            variant="outline"
+            onClick={() => setIsReportModalOpen(true)}
+            className="gap-2 shadow-xs text-xs font-semibold"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-primary" />
+            Download Placement Report
           </Button>
 
           {/* Download Sample Excel Template */}
@@ -533,6 +545,15 @@ function StudentsDirectoryContent() {
           </table>
         </div>
       </Card>
+
+      {/* Feature 9: Placement Report Download Modal */}
+      <PlacementReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        currentTenantId={activeTenant.id}
+        branches={activeTenant.branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"]}
+        userRole="COLLEGE_ADMIN"
+      />
     </div>
   );
 }

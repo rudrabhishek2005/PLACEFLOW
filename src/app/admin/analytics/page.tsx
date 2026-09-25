@@ -1,13 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Download,
   Award,
+  FileSpreadsheet,
 } from "lucide-react";
+import { PlacementReportModal } from "@/components/placement-report-modal";
 import {
   ResponsiveContainer,
   BarChart,
@@ -20,6 +22,7 @@ import {
 
 export default function AnalyticsReportsPage() {
   const { activeTenant, students, drives } = useAppState();
+  const [isPlacementReportModalOpen, setIsPlacementReportModalOpen] = useState(false);
 
   // Compute real branch-wise stats from actual student data
   const branchMap: Record<string, { total: number; placed: number; totalPkg: number }> = {};
@@ -101,9 +104,21 @@ export default function AnalyticsReportsPage() {
             Accreditation-grade reports, CTC histograms, and branch-level performance metrics.
           </p>
         </div>
-        <Button onClick={exportNaacReport} className="gap-2 shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white">
-          <Download className="w-4 h-4" /> Export NAAC Data (CSV)
-        </Button>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Button
+            onClick={() => setIsPlacementReportModalOpen(true)}
+            className="gap-2 shadow-sm bg-primary hover:opacity-90 text-primary-foreground font-semibold"
+          >
+            <FileSpreadsheet className="w-4 h-4" /> Download Placement Report
+          </Button>
+          <Button
+            variant="outline"
+            onClick={exportNaacReport}
+            className="gap-2 shadow-sm"
+          >
+            <Download className="w-4 h-4" /> Export NAAC Data (CSV)
+          </Button>
+        </div>
       </div>
 
       {/* Summary Stats */}
@@ -228,6 +243,16 @@ export default function AnalyticsReportsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Feature 9: Placement Report Download Modal */}
+      <PlacementReportModal
+        isOpen={isPlacementReportModalOpen}
+        onClose={() => setIsPlacementReportModalOpen(false)}
+        currentTenantId={activeTenant.id}
+        branches={activeTenant.branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"]}
+        companies={Array.from(new Set(drives.map((d) => d.companyName).filter(Boolean))).sort()}
+        userRole="COLLEGE_ADMIN"
+      />
     </div>
   );
 }
