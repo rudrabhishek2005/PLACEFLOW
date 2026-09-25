@@ -18,14 +18,14 @@ export const metadata: Metadata = {
   description: "Campus Placement Management SaaS",
   icons: {
     icon: [
-      { url: "/icon.png", type: "image/png" },
-      { url: "/logo.png", type: "image/png" },
+      { url: "/logo.png?v=2", type: "image/png" },
+      { url: "/icon.png?v=2", type: "image/png" },
     ],
-    apple: "/apple-icon.png",
-    shortcut: "/logo.png",
+    apple: "/apple-icon.png?v=2",
+    shortcut: "/logo.png?v=2",
   },
   openGraph: {
-    images: ["/logo.png"],
+    images: ["/logo.png?v=2"],
   },
 };
 
@@ -35,6 +35,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="icon" type="image/png" href="/logo.png?v=2" />
+        <link rel="shortcut icon" href="/logo.png?v=2" />
+        <link rel="apple-touch-icon" href="/apple-icon.png?v=2" />
+      </head>
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground selection:bg-primary/20">
         <Providers>
           {children}

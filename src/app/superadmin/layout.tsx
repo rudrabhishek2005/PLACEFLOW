@@ -22,7 +22,7 @@ export default function SuperAdminLayout({ children }: { children: ReactNode }) 
       <aside className="w-64 border-r bg-background flex flex-col">
         <div className="p-6">
           <Link href="/superadmin" className="flex items-center gap-2 font-bold text-xl">
-            <img src="/logo.png" alt="PlaceFlow Logo" className="w-8 h-8 rounded-lg object-cover shadow-sm" />
+            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-8 h-8 rounded-lg object-cover shadow-sm" />
             PlaceFlow
           </Link>
           <p className="text-xs text-muted-foreground mt-1 font-semibold uppercase tracking-wider text-purple-600">

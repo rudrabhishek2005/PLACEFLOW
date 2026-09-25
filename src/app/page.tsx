@@ -21,7 +21,7 @@ export default function Home() {
       <header className="border-b border-border/60 backdrop-blur-md sticky top-0 z-50 bg-background/80">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md" />
+            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md" />
             <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-muted-foreground bg-clip-text">
               PlaceFlow
             </span>

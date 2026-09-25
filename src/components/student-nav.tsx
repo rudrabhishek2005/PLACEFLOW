@@ -36,7 +36,7 @@ export function StudentNav() {
         {/* Left: Brand */}
         <div className="flex items-center gap-6">
           <Link href="/student" className="flex items-center gap-2.5 group">
-            <img src="/logo.png" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md" />
+            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base tracking-tight">PlaceFlow</span>
