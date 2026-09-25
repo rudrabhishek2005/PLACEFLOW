@@ -24,14 +24,29 @@ import {
   HelpCircle,
   Lock,
   Download,
+  RotateCcw,
+  Filter,
+  X,
+  DollarSign,
+  GraduationCap,
 } from "lucide-react";
 
 export default function StudentDrivesPage() {
   const { activeStudent, activeTenant, drives, applications, applyToDrive } = useAppState();
 
+  // Combinable Filter States (Feature 7)
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCompany, setSelectedCompany] = useState("ALL");
+  const [selectedJobType, setSelectedJobType] = useState("ALL"); // ALL, FULL_TIME, INTERNSHIP, DREAM
+  const [selectedLocation, setSelectedLocation] = useState("ALL");
+  const [selectedSalaryRange, setSelectedSalaryRange] = useState("ALL"); // ALL, LT_6, 6_TO_12, 12_TO_20, GT_20
+  const [selectedDeadline, setSelectedDeadline] = useState("ACTIVE"); // Default: ACTIVE, or EXPIRED, ALL
+  const [selectedAppStatus, setSelectedAppStatus] = useState("ALL"); // ALL, APPLIED, NOT_APPLIED
+  const [selectedBranch, setSelectedBranch] = useState("ALL");
+  const [selectedBatch, setSelectedBatch] = useState("ALL");
+  const [filterEligibility, setFilterEligibility] = useState("ALL"); // ALL, ELIGIBLE, INELIGIBLE
   const [selectedSector, setSelectedSector] = useState("ALL");
-  const [filterEligibility, setFilterEligibility] = useState("ALL");
+
   const [applyingDrive, setApplyingDrive] = useState<DriveData | null>(null);
   const [applyFeedback, setApplyFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
@@ -57,22 +72,139 @@ export default function StudentDrivesPage() {
     return evaluateEligibility(activeStudent, drive);
   };
 
+  // Derive unique options dynamically
+  const uniqueCompanies = Array.from(new Set(drives.map((d) => d.companyName).filter(Boolean))).sort();
+  const uniqueLocations = Array.from(new Set(drives.map((d) => d.location).filter(Boolean))).sort();
+  const uniqueBranches = Array.from(
+    new Set([
+      ...(activeTenant?.branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"]),
+      ...drives.flatMap((d) => d.eligibleBranches || []),
+    ])
+  ).sort();
+  const uniqueBatches = Array.from(
+    new Set([
+      ...(drives.flatMap((d) => d.eligibleBatches || [])),
+      activeStudent?.batch || 2025,
+      2024,
+      2025,
+      2026,
+      2027,
+    ])
+  ).sort((a, b) => a - b);
+
+  // Check if any non-default filter is applied
+  const isAnyFilterActive =
+    searchTerm !== "" ||
+    selectedCompany !== "ALL" ||
+    selectedJobType !== "ALL" ||
+    selectedLocation !== "ALL" ||
+    selectedSalaryRange !== "ALL" ||
+    selectedDeadline !== "ACTIVE" ||
+    selectedAppStatus !== "ALL" ||
+    selectedBranch !== "ALL" ||
+    selectedBatch !== "ALL" ||
+    filterEligibility !== "ALL" ||
+    selectedSector !== "ALL";
+
+  const handleResetFilters = () => {
+    setSearchTerm("");
+    setSelectedCompany("ALL");
+    setSelectedJobType("ALL");
+    setSelectedLocation("ALL");
+    setSelectedSalaryRange("ALL");
+    setSelectedDeadline("ACTIVE");
+    setSelectedAppStatus("ALL");
+    setSelectedBranch("ALL");
+    setSelectedBatch("ALL");
+    setFilterEligibility("ALL");
+    setSelectedSector("ALL");
+  };
+
+  // Combinable filtering
   const filteredDrives = drives.filter((drive) => {
+    // 1. Search keyword (company, role, location, description)
     const matchesSearch =
-      searchTerm === "" ||
+      !searchTerm.trim() ||
       drive.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       drive.roleTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      drive.location.toLowerCase().includes(searchTerm.toLowerCase());
+      drive.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (drive.jobDescription && drive.jobDescription.toLowerCase().includes(searchTerm.toLowerCase()));
 
-    const matchesSector = selectedSector === "ALL" || drive.sector === selectedSector;
+    // 2. Company
+    const matchesCompany =
+      selectedCompany === "ALL" || drive.companyName === selectedCompany;
 
+    // 3. Job Type (Full-time, Internship, Dream)
+    const matchesJobType =
+      selectedJobType === "ALL" ||
+      (selectedJobType === "FULL_TIME" && (drive.offerTypes?.includes("FULL_TIME") || drive.offerTypes?.includes("INTERNSHIP_PLUS_PPO"))) ||
+      (selectedJobType === "INTERNSHIP" && (drive.offerTypes?.includes("INTERNSHIP") || drive.offerTypes?.includes("INTERNSHIP_PLUS_PPO"))) ||
+      (selectedJobType === "DREAM" && (drive.isDreamOffer || drive.offerTypes?.includes("DREAM_OFFER")));
+
+    // 4. Location
+    const matchesLocation =
+      selectedLocation === "ALL" || drive.location.toLowerCase() === selectedLocation.toLowerCase();
+
+    // 5. Salary Range
+    const ctc = drive.ctcLpa || 0;
+    const matchesSalary =
+      selectedSalaryRange === "ALL" ||
+      (selectedSalaryRange === "LT_6" && ctc < 6) ||
+      (selectedSalaryRange === "6_TO_12" && ctc >= 6 && ctc <= 12) ||
+      (selectedSalaryRange === "12_TO_20" && ctc >= 12 && ctc <= 20) ||
+      (selectedSalaryRange === "GT_20" && ctc > 20);
+
+    // 6. Application deadline (Active vs Expired)
+    const isExpired = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
+    const matchesDeadline =
+      selectedDeadline === "ALL" ||
+      (selectedDeadline === "ACTIVE" && !isExpired) ||
+      (selectedDeadline === "EXPIRED" && isExpired);
+
+    // 7. Application status (Applied vs Not Applied)
+    const hasApplied = studentAppliedDriveIds.includes(drive.id);
+    const matchesAppStatus =
+      selectedAppStatus === "ALL" ||
+      (selectedAppStatus === "APPLIED" && hasApplied) ||
+      (selectedAppStatus === "NOT_APPLIED" && !hasApplied);
+
+    // 8. Branch
+    const matchesBranch =
+      selectedBranch === "ALL" ||
+      !drive.eligibleBranches ||
+      drive.eligibleBranches.length === 0 ||
+      drive.eligibleBranches.includes(selectedBranch);
+
+    // 9. Batch
+    const matchesBatch =
+      selectedBatch === "ALL" ||
+      !drive.eligibleBatches ||
+      drive.eligibleBatches.length === 0 ||
+      drive.eligibleBatches.includes(Number(selectedBatch));
+
+    // 10. Eligibility (Eligible only vs All)
     const { isEligible } = checkDriveEligibility(drive);
     const matchesEligibility =
       filterEligibility === "ALL" ||
       (filterEligibility === "ELIGIBLE" && isEligible) ||
       (filterEligibility === "INELIGIBLE" && !isEligible);
 
-    return matchesSearch && matchesSector && matchesEligibility;
+    // 11. Sector
+    const matchesSector = selectedSector === "ALL" || drive.sector === selectedSector;
+
+    return (
+      matchesSearch &&
+      matchesCompany &&
+      matchesJobType &&
+      matchesLocation &&
+      matchesSalary &&
+      matchesDeadline &&
+      matchesAppStatus &&
+      matchesBranch &&
+      matchesBatch &&
+      matchesEligibility &&
+      matchesSector
+    );
   });
 
   const handleConfirmApply = async () => {
@@ -112,43 +244,292 @@ export default function StudentDrivesPage() {
         </div>
       )}
 
-      {/* Search & Filter Bar */}
-      <Card className="shadow-2xs">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="relative">
+      {/* Combinable Filters Card (Feature 7) */}
+      <Card className="shadow-2xs border-border">
+        <CardContent className="p-4 space-y-3.5">
+          {/* Top Search & Actions Row */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search company, role, or location..."
+                placeholder="Search company, role title, skills, or location..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-xs"
+                className="pl-9 pr-8 h-9 text-xs"
               />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm("")}
+                  className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
-            <select
-              value={selectedSector}
-              onChange={(e) => setSelectedSector(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
-            >
-              <option value="ALL">All Sectors & Domains</option>
-              <option value="IT_PRODUCT">IT Product & SaaS</option>
-              <option value="IT_SERVICES">IT Services</option>
-              <option value="CORE_ENGINEERING">Core Engineering</option>
-              <option value="ANALYTICS_DATA_SCIENCE">Analytics & Data Science</option>
-              <option value="MANAGEMENT_CONSULTING">Management Consulting</option>
-            </select>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs text-muted-foreground font-medium px-2 py-1 bg-muted rounded-md border border-border">
+                {filteredDrives.length} of {drives.length} Drives
+              </span>
 
-            <select
-              value={filterEligibility}
-              onChange={(e) => setFilterEligibility(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
-            >
-              <option value="ALL">All Drives (Eligible & Ineligible)</option>
-              <option value="ELIGIBLE">Eligible to Apply Only</option>
-              <option value="INELIGIBLE">Ineligible Only</option>
-            </select>
+              {isAnyFilterActive && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="h-9 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset All</span>
+                </Button>
+              )}
+            </div>
           </div>
+
+          {/* Grid of 9 Combinable Filter Selects */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+            {/* 1. Company Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Company</label>
+              <select
+                value={selectedCompany}
+                onChange={(e) => setSelectedCompany(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Companies</option>
+                {uniqueCompanies.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 2. Job Type Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Job Type</label>
+              <select
+                value={selectedJobType}
+                onChange={(e) => setSelectedJobType(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Types</option>
+                <option value="FULL_TIME">Full-Time (FT)</option>
+                <option value="INTERNSHIP">Internship</option>
+                <option value="DREAM">✨ Dream Offer</option>
+              </select>
+            </div>
+
+            {/* 3. Location Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Location</label>
+              <select
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Locations</option>
+                {uniqueLocations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 4. Salary Range Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Salary (CTC)</label>
+              <select
+                value={selectedSalaryRange}
+                onChange={(e) => setSelectedSalaryRange(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All CTCs</option>
+                <option value="LT_6">&lt; ₹6 LPA</option>
+                <option value="6_TO_12">₹6 - ₹12 LPA</option>
+                <option value="12_TO_20">₹12 - ₹20 LPA</option>
+                <option value="GT_20">&gt; ₹20 LPA</option>
+              </select>
+            </div>
+
+            {/* 5. Application Deadline Filter (Active vs Expired) */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Deadline</label>
+              <select
+                value={selectedDeadline}
+                onChange={(e) => setSelectedDeadline(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary font-medium"
+              >
+                <option value="ACTIVE">🟢 Active (Open)</option>
+                <option value="EXPIRED">🔴 Expired (Closed)</option>
+                <option value="ALL">All Deadlines</option>
+              </select>
+            </div>
+
+            {/* 6. Application Status Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">My Status</label>
+              <select
+                value={selectedAppStatus}
+                onChange={(e) => setSelectedAppStatus(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Applications</option>
+                <option value="APPLIED">Applied</option>
+                <option value="NOT_APPLIED">Not Applied</option>
+              </select>
+            </div>
+
+            {/* 7. Branch Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Branch</label>
+              <select
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Branches</option>
+                {uniqueBranches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 8. Batch Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Batch</label>
+              <select
+                value={selectedBatch}
+                onChange={(e) => setSelectedBatch(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Batches</option>
+                {uniqueBatches.map((b) => (
+                  <option key={b} value={b.toString()}>
+                    Class of {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 9. Eligibility Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Eligibility</label>
+              <select
+                value={filterEligibility}
+                onChange={(e) => setFilterEligibility(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All (Eligible &amp; Not)</option>
+                <option value="ELIGIBLE">Eligible Only</option>
+                <option value="INELIGIBLE">Ineligible Only</option>
+              </select>
+            </div>
+
+            {/* Sector / Domain Filter */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted-foreground">Domain / Sector</label>
+              <select
+                value={selectedSector}
+                onChange={(e) => setSelectedSector(e.target.value)}
+                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="ALL">All Sectors</option>
+                <option value="IT_PRODUCT">IT Product &amp; SaaS</option>
+                <option value="IT_SERVICES">IT Services</option>
+                <option value="CORE_ENGINEERING">Core Engineering</option>
+                <option value="ANALYTICS_DATA_SCIENCE">Analytics</option>
+                <option value="MANAGEMENT_CONSULTING">Consulting</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Active Filter Chips / Pills */}
+          {isAnyFilterActive && (
+            <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
+              <span className="text-muted-foreground font-semibold">Active Filters:</span>
+
+              {searchTerm && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                  Search: &quot;{searchTerm}&quot;
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSearchTerm("")} />
+                </span>
+              )}
+
+              {selectedCompany !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Company: {selectedCompany}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedCompany("ALL")} />
+                </span>
+              )}
+
+              {selectedJobType !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Job: {selectedJobType}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedJobType("ALL")} />
+                </span>
+              )}
+
+              {selectedLocation !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Loc: {selectedLocation}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedLocation("ALL")} />
+                </span>
+              )}
+
+              {selectedSalaryRange !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Salary: {selectedSalaryRange.replace("_", " ")}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedSalaryRange("ALL")} />
+                </span>
+              )}
+
+              {selectedDeadline !== "ACTIVE" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Deadline: {selectedDeadline}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedDeadline("ACTIVE")} />
+                </span>
+              )}
+
+              {selectedAppStatus !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Status: {selectedAppStatus}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedAppStatus("ALL")} />
+                </span>
+              )}
+
+              {selectedBranch !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Branch: {selectedBranch}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedBranch("ALL")} />
+                </span>
+              )}
+
+              {selectedBatch !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Batch: {selectedBatch}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedBatch("ALL")} />
+                </span>
+              )}
+
+              {filterEligibility !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Eligibility: {filterEligibility}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setFilterEligibility("ALL")} />
+                </span>
+              )}
+
+              {selectedSector !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
+                  Sector: {selectedSector}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedSector("ALL")} />
+                </span>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -488,6 +869,31 @@ export default function StudentDrivesPage() {
           );
         })}
       </div>
+
+      {/* Empty State when no drives match filters */}
+      {filteredDrives.length === 0 && (
+        <div className="text-center py-16 px-4 border border-dashed border-border rounded-2xl bg-muted/20 space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center">
+            <Search className="w-7 h-7" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-bold text-lg text-foreground">No Placement Drives Match Your Filters</h3>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              No drives match your current combination of filters. Try clearing some criteria or switching the deadline filter.
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Button size="sm" variant="outline" onClick={handleResetFilters} className="gap-1.5 text-xs">
+              <RotateCcw className="w-3.5 h-3.5" /> Reset All Filters
+            </Button>
+            {selectedDeadline === "ACTIVE" && (
+              <Button size="sm" variant="secondary" onClick={() => setSelectedDeadline("ALL")} className="text-xs">
+                Show All Drives (Including Past/Closed)
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

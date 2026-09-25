@@ -8,9 +8,50 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const tenantId = searchParams.get("tenantId");
+    const company = searchParams.get("company");
+    const jobType = searchParams.get("jobType");
+    const location = searchParams.get("location");
+    const minCtc = searchParams.get("minCtc");
+    const maxCtc = searchParams.get("maxCtc");
+    const deadline = searchParams.get("deadline");
+    const branch = searchParams.get("branch");
+    const batch = searchParams.get("batch");
+    const isDreamOffer = searchParams.get("isDreamOffer");
 
     const whereClause: any = {};
     if (tenantId) whereClause.tenantId = tenantId;
+    if (company && company !== "ALL") {
+      whereClause.companyName = { contains: company, mode: "insensitive" };
+    }
+    if (location && location !== "ALL") {
+      whereClause.location = { contains: location, mode: "insensitive" };
+    }
+    if (jobType && jobType !== "ALL") {
+      if (jobType === "DREAM") {
+        whereClause.isDreamOffer = true;
+      } else {
+        whereClause.offerTypes = { has: jobType };
+      }
+    }
+    if (isDreamOffer === "true") whereClause.isDreamOffer = true;
+    if (isDreamOffer === "false") whereClause.isDreamOffer = false;
+
+    if (minCtc || maxCtc) {
+      whereClause.ctcLpa = {};
+      if (minCtc) whereClause.ctcLpa.gte = parseFloat(minCtc);
+      if (maxCtc) whereClause.ctcLpa.lte = parseFloat(maxCtc);
+    }
+    if (deadline === "active") {
+      whereClause.deadline = { gte: new Date() };
+    } else if (deadline === "expired") {
+      whereClause.deadline = { lt: new Date() };
+    }
+    if (branch && branch !== "ALL") {
+      whereClause.eligibleBranches = { has: branch };
+    }
+    if (batch && batch !== "ALL") {
+      whereClause.eligibleBatches = { has: parseInt(batch, 10) };
+    }
 
     const drives = await prisma.drive.findMany({
       where: whereClause,
