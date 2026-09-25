@@ -23,7 +23,13 @@ import {
   Sparkles,
   ChevronRight,
   Filter,
+  Bell,
+  Mail,
+  Send,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
+import { evaluateEligibility } from "@/lib/eligibility";
 
 function DrivesContent() {
   const searchParams = useSearchParams();
@@ -70,6 +76,48 @@ function DrivesContent() {
 
   // Applications for the selected drive
   const driveApplications = applications.filter((a) => a.driveId === selectedDrive?.id);
+
+  const [activePipelineTab, setActivePipelineTab] = useState<"APPLIED" | "ELIGIBLE_NOT_APPLIED">("APPLIED");
+  const [reminderSending, setReminderSending] = useState(false);
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+
+  // Eligibility Engine Metrics for Selected Drive
+  const evaluatedStudents = students.map((s) => ({
+    ...s,
+    evaluation: evaluateEligibility(s, selectedDrive),
+  }));
+  const eligibleStudents = evaluatedStudents.filter((s) => s.evaluation.isEligible);
+  const totalEligible = eligibleStudents.length;
+  const appliedStudentIds = driveApplications.map((a) => a.studentId);
+  const totalApplied = driveApplications.length;
+  const eligibleNotApplied = eligibleStudents.filter((s) => !appliedStudentIds.includes(s.id));
+  const totalNotApplied = eligibleNotApplied.length;
+
+  const handleSendReminder = async (studentIds?: string[]) => {
+    if (!selectedDrive || reminderSending) return;
+    setReminderSending(true);
+    setReminderMessage(null);
+    try {
+      const res = await fetch("/api/drives/remind", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          driveId: selectedDrive.id,
+          studentIds,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to dispatch reminder emails.");
+      }
+      setReminderMessage(data.message || "Dispatched reminder emails to candidates!");
+      setTimeout(() => setReminderMessage(null), 4000);
+    } catch (err: any) {
+      setReminderMessage(err.message || "Failed to send reminders.");
+    } finally {
+      setReminderSending(false);
+    }
+  };
 
   const handleBranchToggle = (branch: string) => {
     setSelectedBranches((prev) =>
@@ -517,12 +565,98 @@ function DrivesContent() {
               </CardHeader>
 
               <CardContent className="p-4 space-y-4">
+                {/* Eligibility Engine KPI Summary */}
+                <div className="grid grid-cols-3 gap-3 p-3 bg-muted/40 rounded-xl border border-border">
+                  <div className="text-center">
+                    <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                      Total Eligible
+                    </div>
+                    <div className="text-lg font-extrabold text-foreground">{totalEligible}</div>
+                    <div className="text-[10px] text-muted-foreground">Satisfy all criteria</div>
+                  </div>
+                  <div className="text-center border-x border-border/60">
+                    <div className="text-[10px] uppercase font-bold text-emerald-600 tracking-wider">
+                      Total Applied
+                    </div>
+                    <div className="text-lg font-extrabold text-emerald-600">{totalApplied}</div>
+                    <div className="text-[10px] text-muted-foreground">In active pipeline</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-[10px] uppercase font-bold text-amber-600 tracking-wider">
+                      Total Not Applied
+                    </div>
+                    <div className="text-lg font-extrabold text-amber-600">{totalNotApplied}</div>
+                    <div className="text-[10px] text-muted-foreground">Pending application</div>
+                  </div>
+                </div>
+
+                {/* Reminder Feedback Banner */}
+                {reminderMessage && (
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold animate-in fade-in">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{reminderMessage}</span>
+                    </div>
+                    <button onClick={() => setReminderMessage(null)} className="font-bold hover:opacity-75">
+                      ✕
+                    </button>
+                  </div>
+                )}
+
+                {/* Pipeline Tabs */}
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActivePipelineTab("APPLIED")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                        activePipelineTab === "APPLIED"
+                          ? "bg-primary text-primary-foreground shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      Applied Candidates ({totalApplied})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivePipelineTab("ELIGIBLE_NOT_APPLIED")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                        activePipelineTab === "ELIGIBLE_NOT_APPLIED"
+                          ? "bg-amber-500 text-white shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      Eligible (Not Applied) ({totalNotApplied})
+                    </button>
+                  </div>
+
+                  {activePipelineTab === "ELIGIBLE_NOT_APPLIED" && totalNotApplied > 0 && (
+                    <Button
+                      size="sm"
+                      disabled={reminderSending}
+                      onClick={() => handleSendReminder()}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs gap-1.5 h-8 shadow-xs"
+                    >
+                      {reminderSending ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      Send Reminder to All ({totalNotApplied})
+                    </Button>
+                  )}
+                </div>
+
                 {/* Search & Filter */}
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
                     <Input
-                      placeholder="Search candidate by name, roll no, or skill..."
+                      placeholder={
+                        activePipelineTab === "APPLIED"
+                          ? "Search applied candidates by name, roll no..."
+                          : "Search eligible unapplied candidates..."
+                      }
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-9 h-9 text-xs"
@@ -530,102 +664,168 @@ function DrivesContent() {
                   </div>
                 </div>
 
-                {/* Candidate List */}
-                <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-                  {driveApplications.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground text-sm">
-                      No applications submitted yet for this drive.
-                    </div>
-                  ) : (
-                    driveApplications.map((app) => {
-                      const student = students.find((s) => s.id === app.studentId);
-                      if (!student) return null;
+                {/* TAB 1: Applied Candidates List */}
+                {activePipelineTab === "APPLIED" && (
+                  <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+                    {driveApplications.length === 0 ? (
+                      <div className="text-center py-12 text-muted-foreground text-sm">
+                        No applications submitted yet for this drive.
+                      </div>
+                    ) : (
+                      driveApplications.map((app) => {
+                        const student = students.find((s) => s.id === app.studentId);
+                        if (!student) return null;
 
-                      if (
-                        searchTerm &&
-                        !student.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
-                        !student.rollNo.toLowerCase().includes(searchTerm.toLowerCase())
-                      ) {
-                        return null;
-                      }
+                        if (
+                          searchTerm &&
+                          !student.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+                          !student.rollNo.toLowerCase().includes(searchTerm.toLowerCase())
+                        ) {
+                          return null;
+                        }
 
-                      return (
-                        <div
-                          key={app.id}
-                          className="p-3 rounded-xl bg-card border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs hover:border-primary/40 transition-all"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center font-bold text-xs text-primary shrink-0">
-                              {student.name.charAt(0)}
+                        return (
+                          <div
+                            key={app.id}
+                            className="p-3 rounded-xl bg-card border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs hover:border-primary/40 transition-all"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center font-bold text-xs text-primary shrink-0">
+                                {student.name.charAt(0)}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-sm">{student.name}</span>
+                                  <span className="text-[11px] font-mono text-muted-foreground">{student.rollNo}</span>
+                                  <span className="text-[10px] px-1.5 py-0.2 rounded font-bold bg-secondary text-secondary-foreground">
+                                    {student.branch}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                                  <span>CGPA: <strong className="text-foreground">{student.cgpa}</strong></span>
+                                  <span>•</span>
+                                  <span>Backlogs: <strong>{student.activeBacklogs}</strong></span>
+                                  <span>•</span>
+                                  <span className="text-indigo-600 font-medium">Current: Round {app.currentRound}</span>
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-sm">{student.name}</span>
-                                <span className="text-[11px] font-mono text-muted-foreground">{student.rollNo}</span>
-                                <span className="text-[10px] px-1.5 py-0.2 rounded font-bold bg-secondary text-secondary-foreground">
-                                  {student.branch}
+
+                            {/* Round Actions */}
+                            <div className="flex items-center gap-1.5 self-end sm:self-center">
+                              {app.status !== "SELECTED" && app.status !== "REJECTED" ? (
+                                <>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      updateApplicationStatus(
+                                        app.id,
+                                        "IN_PROGRESS",
+                                        Math.min(app.currentRound + 1, selectedDrive.rounds.length || 4)
+                                      )
+                                    }
+                                    className="h-8 text-xs gap-1"
+                                  >
+                                    Next Round <ChevronRight className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <Button
+                                    variant="default"
+                                    size="sm"
+                                    onClick={() => updateApplicationStatus(app.id, "SELECTED")}
+                                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Select (Place)
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => updateApplicationStatus(app.id, "REJECTED")}
+                                    className="h-8 text-xs text-red-500 hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <XCircle className="w-3.5 h-3.5" />
+                                  </Button>
+                                </>
+                              ) : app.status === "SELECTED" ? (
+                                <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
                                 </span>
-                              </div>
-                              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                                <span>CGPA: <strong className="text-foreground">{student.cgpa}</strong></span>
-                                <span>•</span>
-                                <span>Backlogs: <strong>{student.activeBacklogs}</strong></span>
-                                <span>•</span>
-                                <span className="text-indigo-600 font-medium">Current: Round {app.currentRound}</span>
-                              </div>
+                              ) : (
+                                <span className="flex items-center gap-1 text-xs font-bold text-red-500 bg-red-500/10 px-2.5 py-1 rounded-full border border-red-500/20">
+                                  <XCircle className="w-3.5 h-3.5" /> Rejected
+                                </span>
+                              )}
                             </div>
                           </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
 
-                          {/* Round Actions */}
-                          <div className="flex items-center gap-1.5 self-end sm:self-center">
-                            {app.status !== "SELECTED" && app.status !== "REJECTED" ? (
-                              <>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() =>
-                                    updateApplicationStatus(
-                                      app.id,
-                                      "IN_PROGRESS",
-                                      Math.min(app.currentRound + 1, selectedDrive.rounds.length || 4)
-                                    )
-                                  }
-                                  className="h-8 text-xs gap-1"
-                                >
-                                  Next Round <ChevronRight className="w-3.5 h-3.5" />
-                                </Button>
-                                <Button
-                                  variant="default"
-                                  size="sm"
-                                  onClick={() => updateApplicationStatus(app.id, "SELECTED")}
-                                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Select (Place)
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => updateApplicationStatus(app.id, "REJECTED")}
-                                  className="h-8 text-xs text-red-500 hover:bg-red-50 hover:text-red-600"
-                                >
-                                  <XCircle className="w-3.5 h-3.5" />
-                                </Button>
-                              </>
-                            ) : app.status === "SELECTED" ? (
-                              <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
-                              </span>
-                            ) : (
-                              <span className="flex items-center gap-1 text-xs font-bold text-red-500 bg-red-500/10 px-2.5 py-1 rounded-full border border-red-500/20">
-                                <XCircle className="w-3.5 h-3.5" /> Rejected
-                              </span>
-                            )}
+                {/* TAB 2: Eligible Candidates Who Have NOT Applied Yet */}
+                {activePipelineTab === "ELIGIBLE_NOT_APPLIED" && (
+                  <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+                    {eligibleNotApplied.length === 0 ? (
+                      <div className="text-center py-12 text-muted-foreground text-sm space-y-2">
+                        <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                        <div className="font-semibold text-foreground">100% Application Conversion!</div>
+                        <p className="text-xs">All {totalEligible} eligible students have applied to this placement drive.</p>
+                      </div>
+                    ) : (
+                      eligibleNotApplied
+                        .filter((student) => {
+                          if (!searchTerm) return true;
+                          return (
+                            student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            student.rollNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            student.branch.toLowerCase().includes(searchTerm.toLowerCase())
+                          );
+                        })
+                        .map((student) => (
+                          <div
+                            key={student.id}
+                            className="p-3 rounded-xl bg-card border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs hover:border-amber-500/40 transition-all"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center font-bold text-xs text-amber-600 shrink-0">
+                                {student.name.charAt(0)}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-sm">{student.name}</span>
+                                  <span className="text-[11px] font-mono text-muted-foreground">{student.rollNo}</span>
+                                  <span className="text-[10px] px-1.5 py-0.2 rounded font-bold bg-secondary text-secondary-foreground">
+                                    {student.branch}
+                                  </span>
+                                  <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                                    Eligible
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                                  <span>CGPA: <strong className="text-foreground">{student.cgpa}</strong></span>
+                                  <span>•</span>
+                                  <span>Batch: <strong>{student.batch}</strong></span>
+                                  <span>•</span>
+                                  <span>Backlogs: <strong>{student.activeBacklogs}</strong></span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={reminderSending}
+                              onClick={() => handleSendReminder([student.id])}
+                              className="text-xs gap-1.5 border-amber-500/30 text-amber-600 hover:bg-amber-500/10 self-end sm:self-center"
+                            >
+                              <Mail className="w-3.5 h-3.5" /> Send Reminder
+                            </Button>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                        ))
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           ) : (

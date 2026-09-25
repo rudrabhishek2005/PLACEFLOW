@@ -52,6 +52,40 @@ export async function POST(request: Request) {
       );
     }
 
+    // Backend Eligibility Engine Validation
+    const drive = await prisma.drive.findUnique({ where: { id: driveId } });
+    if (!drive) {
+      return NextResponse.json({ success: false, error: "Drive not found." }, { status: 404 });
+    }
+
+    const student = await prisma.user.findUnique({
+      where: { id: studentId },
+      include: { studentProfile: true },
+    });
+    if (!student || !student.studentProfile) {
+      return NextResponse.json({ success: false, error: "Student profile not found." }, { status: 404 });
+    }
+
+    const { evaluateEligibility } = await import("@/lib/eligibility");
+    const evaluation = evaluateEligibility(
+      {
+        ...student.studentProfile,
+        name: student.name,
+        email: student.email,
+      },
+      drive
+    );
+
+    if (!evaluation.isEligible) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Ineligible to apply: ${evaluation.reasons.join("; ")}`,
+        },
+        { status: 403 }
+      );
+    }
+
     const application = await prisma.application.create({
       data: {
         driveId,
@@ -60,6 +94,17 @@ export async function POST(request: Request) {
         status: "APPLIED",
       },
       include: { drive: true },
+    });
+
+    // Notify student via email of successful application submission
+    const { sendEmail } = await import("@/lib/email");
+    await sendEmail({
+      to: student.email,
+      userId: student.id,
+      tenantId: drive.tenantId,
+      subject: `Application Submitted: ${drive.companyName} (${drive.roleTitle})`,
+      text: `Hello ${student.name},\n\nYou have successfully submitted your application for ${drive.companyName} - ${drive.roleTitle}.\n\nPackage: ₹${drive.ctcLpa || "Competitive"} LPA\nCurrent Status: Applied (Round 1: Screening)\n\nYou will be notified via email whenever there is an update to your hiring status.`,
+      notificationType: "DRIVE",
     });
 
     return NextResponse.json({ success: true, data: application }, { status: 201 });

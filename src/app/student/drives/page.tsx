@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useAppState } from "@/lib/store-context";
 import { DriveData } from "@/lib/mock-data";
+import { evaluateEligibility } from "@/lib/eligibility";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,9 @@ import {
   Calendar,
   AlertTriangle,
   ArrowRight,
+  Info,
+  ShieldAlert,
+  HelpCircle,
 } from "lucide-react";
 
 export default function StudentDrivesPage() {
@@ -29,34 +33,19 @@ export default function StudentDrivesPage() {
   const [applyingDrive, setApplyingDrive] = useState<DriveData | null>(null);
   const [applyFeedback, setApplyFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
+  // Ineligibility breakdown modal
+  const [ineligibleModalDrive, setIneligibleModalDrive] = useState<{
+    drive: DriveData;
+    reasons: string[];
+  } | null>(null);
+
   const studentAppliedDriveIds = applications
     .filter((a) => a.studentId === activeStudent.id)
     .map((a) => a.driveId);
 
-  // Auto-eligibility evaluator function
-  const checkEligibility = (drive: DriveData) => {
-    const reasons: string[] = [];
-
-    const branchMatch =
-      drive.eligibleBranches.length === 0 || drive.eligibleBranches.includes(activeStudent.branch);
-    if (!branchMatch) {
-      reasons.push(`Branch ${activeStudent.branch} is not eligible (Allowed: ${drive.eligibleBranches.join(", ")})`);
-    }
-
-    const cgpaMatch = activeStudent.cgpa >= drive.minCgpa;
-    if (!cgpaMatch) {
-      reasons.push(`Min CGPA ${drive.minCgpa} required (Your CGPA: ${activeStudent.cgpa})`);
-    }
-
-    const backlogMatch = activeStudent.activeBacklogs <= drive.maxBacklogs;
-    if (!backlogMatch) {
-      reasons.push(`Max ${drive.maxBacklogs} active backlogs allowed (You have: ${activeStudent.activeBacklogs})`);
-    }
-
-    return {
-      isEligible: branchMatch && cgpaMatch && backlogMatch,
-      reasons,
-    };
+  // Auto-eligibility evaluator function powered by central engine
+  const checkDriveEligibility = (drive: DriveData) => {
+    return evaluateEligibility(activeStudent, drive);
   };
 
   const filteredDrives = drives.filter((drive) => {
@@ -68,7 +57,7 @@ export default function StudentDrivesPage() {
 
     const matchesSector = selectedSector === "ALL" || drive.sector === selectedSector;
 
-    const { isEligible } = checkEligibility(drive);
+    const { isEligible } = checkDriveEligibility(drive);
     const matchesEligibility =
       filterEligibility === "ALL" ||
       (filterEligibility === "ELIGIBLE" && isEligible) ||
@@ -185,7 +174,7 @@ export default function StudentDrivesPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Current CGPA:</span>
-                      <strong className="text-foreground">{activeStudent.cgpa}</strong>
+                      <strong className="text-foreground">{activeStudent.cgpa.toFixed(2)}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Resume Attached:</span>
@@ -212,17 +201,90 @@ export default function StudentDrivesPage() {
         </div>
       )}
 
+      {/* Ineligibility Reason Detail Modal */}
+      {ineligibleModalDrive && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-card border border-destructive/30 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-foreground">
+                    Ineligibility Breakdown
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {ineligibleModalDrive.drive.companyName} — {ineligibleModalDrive.drive.roleTitle}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIneligibleModalDrive(null)}
+                className="text-muted-foreground hover:text-foreground font-bold p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 rounded-xl bg-destructive/5 border border-destructive/20 space-y-2">
+              <div className="text-xs font-semibold text-destructive flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 shrink-0" /> Why You Cannot Apply:
+              </div>
+              <ul className="text-xs space-y-1.5 pt-1 text-foreground">
+                {ineligibleModalDrive.reasons.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="text-destructive font-bold">•</span>
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Profile vs Required Quick Comparison */}
+            <div className="p-3 bg-muted/40 rounded-xl border border-border text-[11px] space-y-1.5">
+              <div className="font-bold text-muted-foreground uppercase tracking-wider text-[10px]">
+                Your Profile Details:
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-foreground">
+                <div>Branch: <strong className="font-mono">{activeStudent.branch}</strong></div>
+                <div>CGPA: <strong>{activeStudent.cgpa.toFixed(2)}</strong></div>
+                <div>Batch: <strong>{activeStudent.batch}</strong></div>
+                <div>Active Backlogs: <strong>{activeStudent.activeBacklogs}</strong></div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIneligibleModalDrive(null)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Drives Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredDrives.map((drive) => {
           const hasApplied = studentAppliedDriveIds.includes(drive.id);
-          const { isEligible, reasons } = checkEligibility(drive);
+          const { isEligible, reasons } = checkDriveEligibility(drive);
 
           return (
             <Card
               key={drive.id}
+              onClick={() => {
+                if (!isEligible) {
+                  setIneligibleModalDrive({ drive, reasons });
+                }
+              }}
               className={`shadow-xs transition-all flex flex-col justify-between ${
-                isEligible ? "hover:border-primary/50" : "opacity-90"
+                isEligible
+                  ? "hover:border-primary/50"
+                  : "opacity-90 hover:border-destructive/40 cursor-pointer"
               }`}
             >
               <CardHeader className="pb-3">
@@ -233,11 +295,21 @@ export default function StudentDrivesPage() {
                       <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <CardTitle className="text-base font-bold">{drive.companyName}</CardTitle>
                         {drive.isDreamOffer && (
                           <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
                             ✨ Dream
+                          </span>
+                        )}
+                        {/* Clear Eligibility Badges */}
+                        {isEligible ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Eligible
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 border border-rose-500/30 flex items-center gap-1">
+                            <XCircle className="w-3 h-3" /> Not Eligible
                           </span>
                         )}
                       </div>
@@ -270,40 +342,70 @@ export default function StudentDrivesPage() {
                 {/* Eligibility Pill */}
                 <div className="pt-2 border-t border-border">
                   {isEligible ? (
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>You are Eligible to Apply! (CGPA &gt;= {drive.minCgpa})</span>
+                      <span>You meet all academic criteria! (CGPA &gt;= {drive.minCgpa})</span>
                     </div>
                   ) : (
-                    <div className="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg border border-red-500/20 space-y-1">
-                      <div className="flex items-center gap-1.5 font-semibold">
-                        <AlertTriangle className="w-4 h-4 shrink-0" /> Not Eligible
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIneligibleModalDrive({ drive, reasons });
+                      }}
+                      className="text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20 space-y-1 cursor-pointer hover:bg-rose-500/15 transition-colors"
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <div className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" /> Not Eligible to Apply
+                        </div>
+                        <span className="text-[10px] underline font-bold flex items-center gap-0.5">
+                          Why? <Info className="w-3 h-3" />
+                        </span>
                       </div>
-                      <ul className="text-[11px] list-disc list-inside space-y-0.5 text-red-600 dark:text-red-400">
-                        {reasons.map((r, i) => (
+                      <ul className="text-[11px] list-disc list-inside space-y-0.5">
+                        {reasons.slice(0, 2).map((r, i) => (
                           <li key={i}>{r}</li>
                         ))}
+                        {reasons.length > 2 && (
+                          <li className="list-none font-semibold text-[10px] pt-0.5">
+                            +{reasons.length - 2} more criteria not met (click to view)
+                          </li>
+                        )}
                       </ul>
                     </div>
                   )}
                 </div>
 
                 {/* Apply Button */}
-                <div className="pt-2">
+                <div className="pt-2" onClick={(e) => e.stopPropagation()}>
                   {hasApplied ? (
                     <Button disabled variant="outline" className="w-full text-xs font-semibold bg-muted">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-1.5" /> Applied (In Review)
                     </Button>
                   ) : (
-                    <Button
-                      onClick={() => setApplyingDrive(drive)}
-                      disabled={!isEligible}
-                      className={`w-full text-xs font-semibold shadow-xs ${
-                        isEligible ? "bg-primary hover:opacity-90" : "opacity-50 cursor-not-allowed"
-                      }`}
+                    <div
+                      title={
+                        !isEligible
+                          ? `Locked: You do not meet the drive's criteria. ${reasons.join(". ")}`
+                          : undefined
+                      }
                     >
-                      {isEligible ? "1-Click Apply Now" : "Locked (Criteria Not Met)"}
-                    </Button>
+                      <Button
+                        onClick={() => {
+                          if (isEligible) {
+                            setApplyingDrive(drive);
+                          } else {
+                            setIneligibleModalDrive({ drive, reasons });
+                          }
+                        }}
+                        disabled={!isEligible}
+                        className={`w-full text-xs font-semibold shadow-xs ${
+                          isEligible ? "bg-primary hover:opacity-90" : "opacity-50 cursor-not-allowed"
+                        }`}
+                      >
+                        {isEligible ? "1-Click Apply Now" : "Locked (Criteria Not Met)"}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
