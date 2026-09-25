@@ -25,6 +25,8 @@ import {
   AlertTriangle,
   CheckSquare,
   Square,
+  Mail,
+  Clock,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
@@ -650,6 +652,15 @@ export default function SuperAdminUsersPage() {
                 )}
               </div>
 
+              {role === "COLLEGE_ADMIN" && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2.5">
+                  <Mail className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                  <div className="leading-relaxed">
+                    <strong>Campus Admin Gmail Onboarding:</strong> This account will be created with <code className="font-bold bg-amber-500/20 px-1 py-0.5 rounded-sm">PENDING</code> status. An invitation email will be dispatched to their address, and the administrator will activate their account by signing in with their matching Google / Gmail account.
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="name">Full Name *</Label>
@@ -929,6 +940,7 @@ export default function SuperAdminUsersPage() {
                 </th>
                 <th className="p-3.5">User Details</th>
                 <th className="p-3.5">Role</th>
+                <th className="p-3.5">Status</th>
                 <th className="p-3.5">University Workspace</th>
                 <th className="p-3.5">Academic Record</th>
                 <th className="p-3.5">Created Date</th>
@@ -1003,6 +1015,18 @@ export default function SuperAdminUsersPage() {
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                             <GraduationCap className="w-3 h-3" /> Student
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="p-3.5">
+                        {u.status === "PENDING" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                            <Clock className="w-3 h-3" /> Pending Gmail
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <CheckCircle2 className="w-3 h-3" /> Active
                           </span>
                         )}
                       </td>

@@ -14,6 +14,12 @@ enum Role {
   STUDENT
 }
 
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
 enum OfferType {
   FULL_TIME
   INTERNSHIP
@@ -79,6 +85,7 @@ model User {
   email          String          @unique
   passwordHash   String?
   role           Role            @default(STUDENT)
+  status         UserStatus      @default(ACTIVE)
   name           String
   avatar         String?
   

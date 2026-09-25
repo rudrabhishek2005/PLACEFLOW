@@ -31,6 +31,7 @@ export async function GET(request: Request) {
         name: u.name,
         email: u.email,
         role: u.role,
+        status: u.status,
         tenantId: u.tenantId,
         tenantName: u.tenant?.name || "Global Platform",
         studentProfile: u.studentProfile,
@@ -94,9 +95,10 @@ export async function POST(request: Request) {
     const user = await prisma.user.create({
       data: {
         name,
-        email: email.toLowerCase().trim(),
+        email: cleanEmail,
         passwordHash,
         role,
+        status: role === "COLLEGE_ADMIN" ? "PENDING" : "ACTIVE",
         tenantId: role === "SUPER_ADMIN" ? null : tenantId,
         studentProfile:
           role === "STUDENT"
@@ -123,15 +125,31 @@ export async function POST(request: Request) {
       },
     });
 
+    // If Campus Admin is created, trigger onboarding email notification
+    if (role === "COLLEGE_ADMIN") {
+      const { sendEmail } = await import("@/lib/email");
+      await sendEmail({
+        to: user.email,
+        userId: user.id,
+        tenantId: user.tenantId,
+        subject: `Invitation: Complete your Campus Admin Registration for ${user.tenant?.name || "College"}`,
+        text: `Hello ${user.name},\n\nYou have been invited as Campus Placement Administrator for ${user.tenant?.name || "your college"} on PlaceFlow.\n\nTo activate your account, please complete registration by signing in with your Google (Gmail) account (${user.email}) at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nYour account will be activated automatically once you sign in.`,
+        notificationType: "INFO",
+      });
+    }
+
     return NextResponse.json(
       {
         success: true,
-        message: `Account successfully created for ${user.name} (${user.role})!`,
+        message: role === "COLLEGE_ADMIN"
+          ? `Campus Admin created with PENDING status! Invitation email sent to ${user.email} to complete registration via Gmail.`
+          : `Account successfully created for ${user.name} (${user.role})!`,
         user: {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
+          status: user.status,
           tenantName: user.tenant?.name,
         },
       },

@@ -38,6 +38,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (user.role === "COLLEGE_ADMIN" && user.status === "PENDING") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Your Campus Admin account is pending Gmail registration. Please sign in with your official Google / Gmail account to activate.",
+        },
+        { status: 403 }
+      );
+    }
+
     // Determine redirect path by role
     let redirectUrl = "/student";
     if (user.role === "SUPER_ADMIN") redirectUrl = "/superadmin";
