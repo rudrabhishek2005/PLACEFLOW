@@ -61,6 +61,12 @@ enum RoundMode {
   VIDEO_CALL
 }
 
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Tenant {
   id              String         @id @default(uuid())
   name            String
@@ -78,6 +84,7 @@ model Tenant {
   users           User[]
   drives          Drive[]
   notifications   Notification[]
+  cgpaRequests    CgpaUpdateRequest[]
 }
 
 model User {
@@ -96,6 +103,7 @@ model User {
   studentProfile StudentProfile?
   applications   Application[]
   notifications  Notification[]
+  cgpaRequests   CgpaUpdateRequest[]
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -225,4 +233,24 @@ model Notification {
   link      String?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+model CgpaUpdateRequest {
+  id              String        @id @default(uuid())
+  studentId       String
+  student         User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tenantId        String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  currentCgpa     Float
+  requestedCgpa   Float
+  proofUrl        String
+  proofName       String?
+  status          RequestStatus @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  reviewedBy      String?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }

@@ -28,6 +28,7 @@ export function AdminNav() {
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
     { href: "/admin/drives", label: "Placement Drives", icon: Briefcase },
     { href: "/admin/students", label: "Students Directory", icon: Users },
+    { href: "/admin/cgpa-requests", label: "CGPA Requests", icon: GraduationCap },
     { href: "/admin/analytics", label: "NAAC & Reports", icon: BarChart3 },
     { href: "/admin/settings", label: "College Settings", icon: Settings },
   ];

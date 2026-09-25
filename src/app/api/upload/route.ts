@@ -1,11 +1,48 @@
 import { NextResponse } from "next/server";
 import { generatePresignedUploadUrl } from "@/lib/s3";
+import fs from "fs/promises";
+import path from "path";
 
 export const dynamic = "force-dynamic";
 
-// POST /api/upload - Generates S3 presigned upload URL or handles local file upload
+// POST /api/upload - Handles both multipart/form-data and JSON pre-signed/fallback URL requests
 export async function POST(request: Request) {
   try {
+    const contentTypeHeader = request.headers.get("content-type") || "";
+
+    // Case 1: FormData multipart upload (actual file attached)
+    if (contentTypeHeader.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const file = formData.get("file") as File | null;
+      const folder = (formData.get("folder") as string) || "proofs";
+
+      if (!file) {
+        return NextResponse.json(
+          { success: false, error: "No file provided in form-data." },
+          { status: 400 }
+        );
+      }
+
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      const safeFilename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+      const uploadDir = path.join(process.cwd(), "public", "uploads", folder);
+      await fs.mkdir(uploadDir, { recursive: true });
+
+      const filePath = path.join(uploadDir, safeFilename);
+      await fs.writeFile(filePath, buffer);
+
+      const fileUrl = `/uploads/${folder}/${safeFilename}`;
+      return NextResponse.json({
+        success: true,
+        fileUrl,
+        filename: file.name,
+        key: `${folder}/${safeFilename}`,
+      });
+    }
+
+    // Case 2: JSON payload
     const { filename, contentType, folder } = await request.json();
 
     if (!filename) {
@@ -27,7 +64,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, uploadUrl, fileUrl, key });
     }
 
-    // Fallback URL when S3 keys are not yet provided in .env
+    // Fallback URL when S3 keys are not provided
     const fallbackUrl = `/uploads/${key}`;
     return NextResponse.json({
       success: true,
@@ -39,7 +76,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error("Upload API Error:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to generate upload URL." },
+      { success: false, error: error.message || "Failed to process upload." },
       { status: 500 }
     );
   }

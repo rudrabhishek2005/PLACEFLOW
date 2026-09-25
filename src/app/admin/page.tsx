@@ -79,8 +79,48 @@ export default function CollegeAdminDashboard() {
       ? Math.round((students.reduce((sum, s) => sum + (s.placedPackageLpa || 0), 0) / placedStudents) * 10) / 10
       : 0);
 
+  const [pendingCgpaCount, setPendingCgpaCount] = React.useState(0);
+
+  React.useEffect(() => {
+    if (activeTenant?.id) {
+      fetch(`/api/students/cgpa-request?tenantId=${activeTenant.id}&status=PENDING`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && Array.isArray(data.data)) {
+            setPendingCgpaCount(data.data.length);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [activeTenant?.id]);
+
   return (
     <div className="space-y-6">
+      {/* Pending CGPA Requests Alert Banner */}
+      {pendingCgpaCount > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 shadow-2xs animate-in fade-in">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="font-bold text-xs sm:text-sm">
+                Action Required: {pendingCgpaCount} Student CGPA Update Request(s)
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                Students have submitted official mark sheets and transcripts awaiting verification.
+              </div>
+            </div>
+          </div>
+          <Link href="/admin/cgpa-requests">
+            <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs gap-1 shadow-xs">
+              Review Requests
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </Link>
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-primary/10 via-background to-secondary/30 border border-border shadow-xs">
         <div>

@@ -176,6 +176,32 @@ export async function PATCH(request: Request) {
       );
     }
 
+    // Role-based security: Students cannot directly edit their CGPA
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get("placeflow_user");
+    if (sessionCookie?.value) {
+      try {
+        const sessionUser = JSON.parse(sessionCookie.value);
+        if (sessionUser.role === "STUDENT" && cgpa !== undefined) {
+          const currentProfile = await prisma.studentProfile.findUnique({
+            where: { userId: studentId },
+          });
+          if (currentProfile && Math.abs(currentProfile.cgpa - parseFloat(cgpa)) > 0.001) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: "Students cannot directly edit their CGPA. Please submit a CGPA Update Request with proof.",
+              },
+              { status: 403 }
+            );
+          }
+        }
+      } catch {
+        // session parsing fallback
+      }
+    }
+
     if (name) {
       await prisma.user.update({
         where: { id: studentId },
