@@ -191,7 +191,7 @@ function StudentsDirectoryContent() {
 
           {/* Download Sample Excel Template */}
           <a
-            href="/templates/PlaceFlow_Student_Upload_Template.xlsx"
+            href="/api/templates/download?type=students&format=xlsx"
             download="PlaceFlow_Student_Upload_Template.xlsx"
             className="inline-flex items-center gap-2 h-9 px-3 rounded-md text-xs font-semibold shadow-xs border border-input bg-background hover:bg-muted transition-colors"
           >
@@ -221,14 +221,14 @@ function StudentsDirectoryContent() {
               </div>
               <div className="flex items-center gap-2">
                 <a
-                  href="/templates/PlaceFlow_Student_Upload_Template.xlsx"
+                  href="/api/templates/download?type=students&format=xlsx"
                   download="PlaceFlow_Student_Upload_Template.xlsx"
                   className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> Download Template (.xlsx)
                 </a>
                 <a
-                  href="/templates/PlaceFlow_Student_Upload_Template.csv"
+                  href="/api/templates/download?type=students&format=csv"
                   download="PlaceFlow_Student_Upload_Template.csv"
                   className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border border-border bg-background hover:bg-muted transition-colors text-muted-foreground"
                 >

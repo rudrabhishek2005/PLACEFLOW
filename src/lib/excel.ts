@@ -87,7 +87,7 @@ export function saveWorkbookAsXlsx(workbook: XLSX.WorkBook, filename: string) {
 export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") {
   try {
     const anchor = document.createElement("a");
-    anchor.href = "/templates/PlaceFlow_Student_Upload_Template.xlsx";
+    anchor.href = "/api/templates/download?type=students&format=xlsx";
     anchor.download = "PlaceFlow_Student_Upload_Template.xlsx";
     document.body.appendChild(anchor);
     anchor.click();

@@ -96,3 +96,67 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+// PATCH /api/drives - Update drive details
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const { id, ...updates } = body;
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Drive ID is required" }, { status: 400 });
+    }
+
+    const drive = await prisma.drive.update({
+      where: { id },
+      data: {
+        companyName: updates.companyName || undefined,
+        roleTitle: updates.roleTitle || undefined,
+        jobDescription: updates.jobDescription || undefined,
+        location: updates.location || undefined,
+        ctcLpa: updates.ctcLpa !== undefined ? parseFloat(updates.ctcLpa) : undefined,
+        stipendPerMonth: updates.stipendPerMonth !== undefined ? parseInt(updates.stipendPerMonth) : undefined,
+        minCgpa: updates.minCgpa !== undefined ? parseFloat(updates.minCgpa) : undefined,
+        maxBacklogs: updates.maxBacklogs !== undefined ? parseInt(updates.maxBacklogs) : undefined,
+        eligibleBranches: updates.eligibleBranches || undefined,
+        status: updates.status || undefined,
+        deadline: updates.deadline ? new Date(updates.deadline) : undefined,
+      },
+      include: { rounds: true },
+    });
+
+    return NextResponse.json({ success: true, data: drive });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE /api/drives?id=... - Delete drive and cascading applications/rounds
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    let id = searchParams.get("id");
+
+    if (!id) {
+      try {
+        const body = await request.json();
+        id = body.id;
+      } catch {
+        // no body
+      }
+    }
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Drive ID is required" }, { status: 400 });
+    }
+
+    await prisma.application.deleteMany({ where: { driveId: id } });
+    await prisma.driveRound.deleteMany({ where: { driveId: id } });
+    await prisma.drive.delete({ where: { id } });
+
+    return NextResponse.json({ success: true, message: "Drive deleted successfully" });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+

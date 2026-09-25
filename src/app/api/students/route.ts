@@ -119,3 +119,87 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+// PATCH /api/students - Update student user details & profile
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const {
+      studentId,
+      name,
+      rollNo,
+      branch,
+      batch,
+      gender,
+      cgpa,
+      activeBacklogs,
+      historyOfBacklogs,
+      tenthPercentage,
+      twelfthPercentage,
+      skills,
+      resumeName,
+      resumeUrl,
+      linkedInUrl,
+      githubUrl,
+      portfolioUrl,
+    } = body;
+
+    if (!studentId) {
+      return NextResponse.json(
+        { success: false, error: "studentId is required" },
+        { status: 400 }
+      );
+    }
+
+    if (name) {
+      await prisma.user.update({
+        where: { id: studentId },
+        data: { name },
+      });
+    }
+
+    const updatedProfile = await prisma.studentProfile.upsert({
+      where: { userId: studentId },
+      update: {
+        rollNo: rollNo !== undefined ? rollNo : undefined,
+        branch: branch !== undefined ? branch : undefined,
+        batch: batch !== undefined ? parseInt(batch) : undefined,
+        gender: gender !== undefined ? gender : undefined,
+        cgpa: cgpa !== undefined ? parseFloat(cgpa) : undefined,
+        activeBacklogs: activeBacklogs !== undefined ? parseInt(activeBacklogs) : undefined,
+        historyOfBacklogs: historyOfBacklogs !== undefined ? parseInt(historyOfBacklogs) : undefined,
+        tenthPercentage: tenthPercentage !== undefined ? parseFloat(tenthPercentage) : undefined,
+        twelfthPercentage: twelfthPercentage !== undefined ? parseFloat(twelfthPercentage) : undefined,
+        skills: skills !== undefined ? (Array.isArray(skills) ? skills : [skills]) : undefined,
+        resumeName: resumeName !== undefined ? resumeName : undefined,
+        resumeUrl: resumeUrl !== undefined ? resumeUrl : undefined,
+        linkedInUrl: linkedInUrl !== undefined ? linkedInUrl : undefined,
+        githubUrl: githubUrl !== undefined ? githubUrl : undefined,
+        portfolioUrl: portfolioUrl !== undefined ? portfolioUrl : undefined,
+      },
+      create: {
+        userId: studentId,
+        rollNo: rollNo || "NOT_SET",
+        branch: branch || "GENERAL",
+        batch: batch ? parseInt(batch) : 2025,
+        gender: gender || "Any",
+        cgpa: cgpa ? parseFloat(cgpa) : 0.0,
+        activeBacklogs: activeBacklogs ? parseInt(activeBacklogs) : 0,
+        tenthPercentage: tenthPercentage ? parseFloat(tenthPercentage) : undefined,
+        twelfthPercentage: twelfthPercentage ? parseFloat(twelfthPercentage) : undefined,
+        skills: skills ? (Array.isArray(skills) ? skills : [skills]) : [],
+        resumeName,
+        resumeUrl,
+        linkedInUrl,
+        githubUrl,
+        portfolioUrl,
+      },
+    });
+
+    return NextResponse.json({ success: true, profile: updatedProfile });
+  } catch (error: any) {
+    console.error("Update Student Profile Error:", error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+

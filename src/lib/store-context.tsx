@@ -324,20 +324,37 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateDrive = async (driveId: string, updates: Partial<DriveData>) => {
-    await refreshData();
+    try {
+      await fetch("/api/drives", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: driveId, ...updates }),
+      });
+      await refreshData();
+    } catch (e) {
+      console.error("Failed to update drive:", e);
+    }
   };
 
   const deleteDrive = async (driveId: string) => {
-    await refreshData();
+    try {
+      await fetch(`/api/drives?id=${driveId}`, { method: "DELETE" });
+      await refreshData();
+    } catch (e) {
+      console.error("Failed to delete drive:", e);
+    }
   };
 
   const updateStudentProfile = async (studentId: string, updates: Partial<StudentData>) => {
     try {
-      setStudents((prev) =>
-        prev.map((s) => (s.id === studentId ? { ...s, ...updates } : s))
-      );
+      await fetch("/api/students", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId, ...updates }),
+      });
+      await refreshData();
     } catch (e) {
-      console.error(e);
+      console.error("Failed to update student profile in PostgreSQL:", e);
     }
   };
 
