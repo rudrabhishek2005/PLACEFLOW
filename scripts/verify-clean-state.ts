@@ -38,7 +38,7 @@ async function main() {
 
   const noticesRes = await (await noticesRoute.GET(new Request("http://localhost:3000/api/notices"))).json();
   const calendarRes = await (await calendarRoute.GET(new Request("http://localhost:3000/api/calendar"))).json();
-  const policiesRes = await (await policiesRoute.GET(new Request("http://localhost:3000/api/policies"))).json();
+  const policiesRes = await (await policiesRoute.GET()).json();
   const surveysRes = await (await surveysRoute.GET(new Request("http://localhost:3000/api/surveys"))).json();
   const companiesRes = await (await companiesRoute.GET(new Request("http://localhost:3000/api/companies?tenantId=default"))).json();
 
