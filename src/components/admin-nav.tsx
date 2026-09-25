@@ -15,6 +15,7 @@ import {
   ExternalLink,
   PlusCircle,
   GraduationCap,
+  Building2,
 } from "lucide-react";
 
 export function AdminNav() {
@@ -27,6 +28,7 @@ export function AdminNav() {
   const navItems = [
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
     { href: "/admin/drives", label: "Placement Drives", icon: Briefcase },
+    { href: "/admin/companies", label: "Companies", icon: Building2 },
     { href: "/admin/students", label: "Students Directory", icon: Users },
     { href: "/admin/cgpa-requests", label: "CGPA Requests", icon: GraduationCap },
     { href: "/admin/analytics", label: "NAAC & Reports", icon: BarChart3 },

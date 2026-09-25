@@ -55,12 +55,53 @@ export async function POST(request: Request) {
       rounds,
     } = body;
 
+    // Auto-sync company to campus directory (Feature 4)
+    let companyRecord = await prisma.company.findFirst({
+      where: {
+        tenantId,
+        name: { equals: companyName.trim(), mode: "insensitive" },
+      },
+    });
+
+    if (!companyRecord) {
+      companyRecord = await prisma.company.create({
+        data: {
+          tenantId,
+          name: companyName.trim(),
+          logoUrl: companyLogo || null,
+          website: companyWebsite || null,
+          sector: sector || "IT_PRODUCT",
+          location: location || null,
+        },
+      });
+
+      // Notify Campus Admins of this new company synced to campus
+      const tenant = await prisma.tenant.findUnique({
+        where: { id: tenantId },
+        include: { users: { where: { role: "COLLEGE_ADMIN", status: "ACTIVE" } } },
+      });
+      if (tenant) {
+        const { sendEmail } = await import("@/lib/email");
+        for (const admin of tenant.users) {
+          await sendEmail({
+            to: admin.email,
+            userId: admin.id,
+            tenantId,
+            subject: `New Company Added to Campus: ${companyRecord.name}`,
+            text: `Hello ${admin.name},\n\nA new recruiting company (${companyRecord.name}) has been registered and auto-synced to your campus directory.\n\nSector: ${companyRecord.sector}\nWebsite: ${companyRecord.website || "N/A"}`,
+            notificationType: "DRIVE",
+          });
+        }
+      }
+    }
+
     const drive = await prisma.drive.create({
       data: {
         tenantId,
+        companyId: companyRecord.id,
         companyName,
-        companyLogo,
-        companyWebsite,
+        companyLogo: companyLogo || companyRecord.logoUrl,
+        companyWebsite: companyWebsite || companyRecord.website,
         roleTitle,
         jobDescription,
         location,
