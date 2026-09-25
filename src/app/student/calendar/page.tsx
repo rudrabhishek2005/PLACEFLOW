@@ -46,6 +46,8 @@ export default function StudentCalendarPage() {
   const [currentView, setCurrentView] = useState<"MONTH" | "AGENDA">("AGENDA");
   const [filterType, setFilterType] = useState<string>("ALL");
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Dynamic sample placement events synchronized with active drives
   const sampleEvents: CalendarEvent[] = [
@@ -106,7 +108,21 @@ export default function StudentCalendarPage() {
     },
   ];
 
-  const filteredEvents = sampleEvents.filter((ev) => {
+  React.useEffect(() => {
+    fetch("/api/calendar")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setEvents(json.data);
+        }
+      })
+      .catch((e) => console.error("Could not fetch calendar:", e))
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  const activeEventsList = events.length > 0 ? events : sampleEvents;
+
+  const filteredEvents = activeEventsList.filter((ev) => {
     if (filterType === "ALL") return true;
     return ev.type === filterType;
   });

@@ -18,8 +18,8 @@ export interface NoticeItem {
   targetBatch?: number;
 }
 
-// Built-in institutional announcements for rich campus portal experience
-const defaultNotices: NoticeItem[] = [
+// In-memory notice state initialized with institutional notices
+let noticesStore: NoticeItem[] = [
   {
     id: "notif_1",
     title: "Google Software Engineering 2027 Campus Drive Announced",
@@ -80,7 +80,7 @@ export async function GET(request: Request) {
     const category = searchParams.get("category");
     const query = searchParams.get("q")?.toLowerCase();
 
-    let items = [...defaultNotices];
+    let items = [...noticesStore];
 
     // Fetch tenant-specific notifications if available
     try {
@@ -99,15 +99,14 @@ export async function GET(request: Request) {
         priority: n.type === "WARNING" ? "HIGH" : "NORMAL",
       }));
 
-      // Combine default notices and DB notifications
-      const existingIds = new Set(items.map((i) => i.title));
+      const existingTitles = new Set(items.map((i) => i.title));
       for (const cn of convertedNotifs) {
-        if (!existingIds.has(cn.title)) {
+        if (!existingTitles.has(cn.title)) {
           items.push(cn);
         }
       }
     } catch {
-      // Fallback to static notices if DB connection fails
+      // Fallback to in-memory store
     }
 
     if (category && category !== "ALL") {
@@ -129,11 +128,22 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/notices - Create and broadcast new announcement
+// POST /api/notices - Placement Officer adds a new announcement
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { title, content, category, priority, isPinned, tenantId } = body;
+    const {
+      title,
+      content,
+      category = "GENERAL",
+      priority = "NORMAL",
+      isPinned = false,
+      publishedBy = "Campus Placement Officer",
+      companyName,
+      driveTitle,
+      targetBatch,
+      tenantId,
+    } = body;
 
     if (!title || !content) {
       return NextResponse.json(
@@ -142,8 +152,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const newNotice: NoticeItem = {
+      id: `notice_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      title,
+      content,
+      category,
+      priority,
+      isPinned,
+      publishedBy,
+      companyName,
+      driveTitle,
+      targetBatch: targetBatch ? parseInt(targetBatch) : undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Prepend to top of store
+    noticesStore.unshift(newNotice);
+
     // Persist as notification for tenant students
-    let createdCount = 0;
+    let notifiedStudents = 0;
     try {
       const students = await prisma.user.findMany({
         where: { role: "STUDENT", tenantId: tenantId || undefined },
@@ -160,15 +187,82 @@ export async function POST(request: Request) {
             type: category === "JOB" ? "DRIVE" : "INFO",
           })),
         });
-        createdCount = students.length;
+        notifiedStudents = students.length;
       }
-    } catch (e) {
-      console.warn("Could not batch persist notifications:", e);
+    } catch {
+      // In-memory fallback
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Notice posted successfully! Notified ${notifiedStudents} candidates.`,
+        data: newNotice,
+      },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// PATCH /api/notices - Placement Officer edits an existing announcement
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const { id, title, content, category, priority, isPinned } = body;
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Notice ID is required." }, { status: 400 });
+    }
+
+    const index = noticesStore.findIndex((n) => n.id === id);
+    if (index === -1) {
+      return NextResponse.json({ success: false, error: "Notice not found." }, { status: 404 });
+    }
+
+    noticesStore[index] = {
+      ...noticesStore[index],
+      ...(title !== undefined && { title }),
+      ...(content !== undefined && { content }),
+      ...(category !== undefined && { category }),
+      ...(priority !== undefined && { priority }),
+      ...(isPinned !== undefined && { isPinned }),
+    };
+
+    return NextResponse.json({
+      success: true,
+      message: "Notice updated successfully.",
+      data: noticesStore[index],
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE /api/notices - Placement Officer deletes an announcement
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Notice ID is required." }, { status: 400 });
+    }
+
+    const initialLength = noticesStore.length;
+    noticesStore = noticesStore.filter((n) => n.id !== id);
+
+    // Also attempt deleting from DB if it corresponds to a notification
+    try {
+      await prisma.notification.deleteMany({ where: { id } });
+    } catch {
+      // ignore
     }
 
     return NextResponse.json({
       success: true,
-      message: `Announcement broadcast successfully to ${createdCount} candidates!`,
+      message: `Notice deleted successfully. Remaining: ${noticesStore.length}`,
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

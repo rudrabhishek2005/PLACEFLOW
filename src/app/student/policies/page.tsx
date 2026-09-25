@@ -20,8 +20,13 @@ import { Button } from "@/components/ui/button";
 export default function StudentPoliciesPage() {
   const { activeTenant } = useAppState();
   const [activeTab, setActiveTab] = useState<"TIERS" | "DREAM" | "ELIGIBILITY" | "CONDUCT">("TIERS");
+  const [tiers, setTiers] = useState<any[]>([]);
+  const [rules, setRules] = useState<any>({
+    maxOffersAllowed: 2,
+    dreamUpgradeMultiplierPercent: 200,
+  });
 
-  const policyTiers = [
+  const defaultPolicyTiers = [
     {
       tier: "Tier 1 · Super Dream",
       ctcRange: "Above ₹15.00 LPA",
@@ -47,6 +52,20 @@ export default function StudentPoliciesPage() {
       color: "border-emerald-500/30 bg-emerald-500/5 text-emerald-600",
     },
   ];
+
+  React.useEffect(() => {
+    fetch("/api/policies")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          if (json.data.tiers?.length > 0) setTiers(json.data.tiers);
+          if (json.data.rules) setRules(json.data.rules);
+        }
+      })
+      .catch((e) => console.error("Could not load policies:", e));
+  }, []);
+
+  const activePolicyTiers = tiers.length > 0 ? tiers : defaultPolicyTiers;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
@@ -102,7 +121,7 @@ export default function StudentPoliciesPage() {
       {activeTab === "TIERS" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {policyTiers.map((p, idx) => (
+            {activePolicyTiers.map((p, idx) => (
               <Card key={idx} className={`rounded-2xl border ${p.color} shadow-xs`}>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">

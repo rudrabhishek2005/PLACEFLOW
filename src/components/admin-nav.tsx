@@ -16,6 +16,10 @@ import {
   PlusCircle,
   GraduationCap,
   Building2,
+  Calendar,
+  ShieldCheck,
+  ClipboardCheck,
+  QrCode,
 } from "lucide-react";
 
 export function AdminNav() {
@@ -27,12 +31,17 @@ export function AdminNav() {
 
   const navItems = [
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
-    { href: "/admin/drives", label: "Placement Drives", icon: Briefcase },
+    { href: "/admin/drives", label: "Drives", icon: Briefcase },
     { href: "/admin/companies", label: "Companies", icon: Building2 },
-    { href: "/admin/students", label: "Students Directory", icon: Users },
-    { href: "/admin/cgpa-requests", label: "CGPA Requests", icon: GraduationCap },
-    { href: "/admin/analytics", label: "NAAC & Reports", icon: BarChart3 },
-    { href: "/admin/settings", label: "College Settings", icon: Settings },
+    { href: "/admin/students", label: "Students", icon: Users },
+    { href: "/admin/notices", label: "Notices", icon: Bell },
+    { href: "/admin/calendar", label: "Calendar", icon: Calendar },
+    { href: "/admin/attendance", label: "Attendance & QR", icon: QrCode },
+    { href: "/admin/policies", label: "Policies", icon: ShieldCheck },
+    { href: "/admin/surveys", label: "Surveys", icon: ClipboardCheck },
+    { href: "/admin/cgpa-requests", label: "CGPA", icon: GraduationCap },
+    { href: "/admin/analytics", label: "NAAC", icon: BarChart3 },
+    { href: "/admin/settings", label: "Settings", icon: Settings },
   ];
 
   return (
@@ -58,7 +67,7 @@ export function AdminNav() {
           </Link>
 
           {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-border">
+          <nav className="hidden lg:flex items-center gap-0.5 pl-3 border-l border-border overflow-x-auto max-w-4xl scrollbar-none">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href || (item.href !== "/admin" && pathname?.startsWith(item.href));
@@ -66,13 +75,13 @@ export function AdminNav() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
                     isActive
                       ? "bg-secondary text-foreground font-semibold shadow-xs"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" />
                   {item.label}
                 </Link>
               );

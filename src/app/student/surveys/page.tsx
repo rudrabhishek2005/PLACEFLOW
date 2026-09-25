@@ -43,18 +43,19 @@ export default function StudentSurveysPage() {
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSurvey, setActiveSurvey] = useState<SurveyItem | null>(null);
+  const [surveys, setSurveys] = useState<SurveyItem[]>([]);
 
   // Survey responses form state
   const [ratings, setRatings] = useState<Record<number, number>>({ 1: 5, 2: 4, 3: 5 });
   const [feedbackText, setFeedbackText] = useState("");
   const [submittedSurveys, setSubmittedSurveys] = useState<Record<string, boolean>>({});
 
-  const surveysList: SurveyItem[] = [
+  const defaultSurveysList: SurveyItem[] = [
     {
       id: "surv-1",
       title: "Placement Season 2026-27 Student Preparation Survey",
       category: "MANDATORY",
-      status: submittedSurveys["surv-1"] ? "COMPLETED" : "PENDING",
+      status: "PENDING",
       deadline: "30 Oct 2026",
       questionsCount: 5,
       description: "Mandatory institutional audit survey assessing student domain readiness, preferred sectors (Product vs Core), and mock interview feedback.",
@@ -64,7 +65,7 @@ export default function StudentSurveysPage() {
       title: "Google Campus Drive Interview Experience & Test Feedback",
       companyName: "Google",
       category: "DRIVE_FEEDBACK",
-      status: submittedSurveys["surv-2"] ? "COMPLETED" : "PENDING",
+      status: "PENDING",
       deadline: "20 Oct 2026",
       questionsCount: 4,
       description: "Confidential feedback regarding HackerEarth assessment difficulty, interviewer punctuality, and venue infrastructure.",
@@ -73,14 +74,39 @@ export default function StudentSurveysPage() {
       id: "surv-3",
       title: "Campus Wi-Fi & Online Assessment Labs Infrastructure Rating",
       category: "INSTITUTIONAL",
-      status: submittedSurveys["surv-3"] ? "COMPLETED" : "PENDING",
+      status: "PENDING",
       deadline: "15 Nov 2026",
       questionsCount: 3,
       description: "Feedback on placement computer lab terminal speeds, webcam proctoring reliability, and network stability during live test windows.",
     },
   ];
 
-  const filteredSurveys = surveysList.filter((s) => {
+  const fetchSurveys = () => {
+    fetch("/api/surveys")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setSurveys(
+            json.data.map((s: any) => ({
+              ...s,
+              status: (submittedSurveys[s.id] ? "COMPLETED" : "PENDING") as "PENDING" | "COMPLETED",
+            }))
+          );
+        }
+      })
+      .catch((e) => console.error("Could not fetch surveys:", e));
+  };
+
+  React.useEffect(() => {
+    fetchSurveys();
+  }, [submittedSurveys]);
+
+  const activeSurveysList: SurveyItem[] = (surveys.length > 0 ? surveys : defaultSurveysList).map((s) => ({
+    ...s,
+    status: (submittedSurveys[s.id] ? "COMPLETED" : "PENDING") as "PENDING" | "COMPLETED",
+  }));
+
+  const filteredSurveys = activeSurveysList.filter((s) => {
     const matchesFilter =
       filterStatus === "ALL" ||
       (filterStatus === "MANDATORY" && s.category === "MANDATORY") ||
@@ -100,9 +126,27 @@ export default function StudentSurveysPage() {
     setRatings((prev) => ({ ...prev, [qIndex]: starValue }));
   };
 
-  const handleSubmitSurvey = (e: React.FormEvent) => {
+  const handleSubmitSurvey = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSurvey) return;
+
+    try {
+      await fetch("/api/surveys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "SUBMIT_RESPONSE",
+          surveyId: activeSurvey.id,
+          studentName: activeStudent.name,
+          studentRollNo: activeStudent.rollNo,
+          ratings,
+          feedback: feedbackText,
+        }),
+      });
+    } catch {
+      // Continue even if network error
+    }
+
     setSubmittedSurveys((prev) => ({ ...prev, [activeSurvey.id]: true }));
     setActiveSurvey(null);
     setFeedbackText("");
