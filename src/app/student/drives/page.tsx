@@ -56,6 +56,10 @@ export default function StudentDrivesPage() {
     reasons: string[];
   } | null>(null);
 
+  // Haveloc Criteria & Questions Modals
+  const [criteriaModalDrive, setCriteriaModalDrive] = useState<DriveData | null>(null);
+  const [questionsModalDrive, setQuestionsModalDrive] = useState<DriveData | null>(null);
+
   const studentAppliedDriveIds = applications
     .filter((a) => a.studentId === activeStudent.id)
     .map((a) => a.driveId);
@@ -672,6 +676,134 @@ export default function StudentDrivesPage() {
         </div>
       )}
 
+      {/* Haveloc Full Criteria Breakdown Modal */}
+      {criteriaModalDrive && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
+                  <Info className="w-5 h-5 text-indigo-600" />
+                  Eligibility Criteria Breakdown
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {criteriaModalDrive.companyName} — {criteriaModalDrive.roleTitle}
+                </p>
+              </div>
+              <button
+                onClick={() => setCriteriaModalDrive(null)}
+                className="text-muted-foreground hover:text-foreground font-bold p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-muted/40 border border-border">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Min CGPA</span>
+                  <span className="font-black text-sm text-foreground">{criteriaModalDrive.minCgpa || 6.0} CGPA</span>
+                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.cgpa.toFixed(2)}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Max Backlogs</span>
+                  <span className="font-black text-sm text-foreground">{criteriaModalDrive.maxBacklogs || 0} Arrears</span>
+                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.activeBacklogs}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">10th Standard %</span>
+                  <span className="font-black text-sm text-foreground">60.0% Minimum</span>
+                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.tenthPercentage || 85}%</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">12th / Diploma %</span>
+                  <span className="font-black text-sm text-foreground">60.0% Minimum</span>
+                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.twelfthPercentage || 88}%</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground block">Eligible Branches</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(criteriaModalDrive.eligibleBranches || ["CSE", "ECE", "AI&DS"]).map((b) => (
+                    <span key={b} className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-mono text-[11px] font-semibold">
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground block">Targeted Batch</span>
+                <span className="font-semibold text-foreground">
+                  {(criteriaModalDrive.eligibleBatches || [2027]).join(", ")} Passing Out Batch
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-border">
+              <Button size="sm" onClick={() => setCriteriaModalDrive(null)}>
+                Got it
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Haveloc Additional Employer Questions Modal */}
+      {questionsModalDrive && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
+                  <HelpCircle className="w-5 h-5 text-indigo-600" />
+                  Employer Application Questions
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {questionsModalDrive.companyName} — Custom Candidate Questionnaire
+                </p>
+              </div>
+              <button
+                onClick={() => setQuestionsModalDrive(null)}
+                className="text-muted-foreground hover:text-foreground font-bold p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
+                <span className="font-bold text-foreground block">
+                  1. Are you willing to relocate to {questionsModalDrive.location || "Bangalore"}?
+                </span>
+                <span className="text-muted-foreground">Single select (Yes / No). Mandatory for joining consideration.</span>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
+                <span className="font-bold text-foreground block">
+                  2. Primary programming languages & frameworks:
+                </span>
+                <span className="text-muted-foreground">Candidate selects top 3 proficiencies (e.g. Java, Python, TypeScript, React).</span>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
+                <span className="font-bold text-foreground block">
+                  3. Earliest availability / Internship start timeline:
+                </span>
+                <span className="text-muted-foreground">Full-time start June 2027 or immediate 6-month spring internship.</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-border">
+              <Button size="sm" onClick={() => setQuestionsModalDrive(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Drives Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredDrives.map((drive) => {
@@ -822,8 +954,28 @@ export default function StudentDrivesPage() {
                   )}
                 </div>
 
+                {/* Haveloc Criteria & Questions Buttons */}
+                <div className="flex items-center gap-2 pt-2" onClick={(e) => e.stopPropagation()}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setCriteriaModalDrive(drive)}
+                    className="flex-1 text-[11px] h-8 gap-1 border-border"
+                  >
+                    <Info className="w-3.5 h-3.5 text-primary" /> Criteria
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setQuestionsModalDrive(drive)}
+                    className="flex-1 text-[11px] h-8 gap-1 border-border"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-primary" /> Questions
+                  </Button>
+                </div>
+
                 {/* Apply Button */}
-                <div className="pt-2" onClick={(e) => e.stopPropagation()}>
+                <div className="pt-1.5" onClick={(e) => e.stopPropagation()}>
                   {hasApplied ? (
                     <Button disabled variant="outline" className="w-full text-xs font-semibold bg-muted">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-1.5" /> Applied (In Review)

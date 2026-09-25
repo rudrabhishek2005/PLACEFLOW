@@ -19,6 +19,7 @@ import {
   Calendar,
   Megaphone,
   ShieldCheck,
+  ClipboardCheck,
 } from "lucide-react";
 
 export function StudentNav() {
@@ -36,6 +37,7 @@ export function StudentNav() {
     { href: "/student/calendar", label: "Calendar", icon: Calendar },
     { href: "/student/notices", label: "Notices", icon: Megaphone },
     { href: "/student/policies", label: "Policies", icon: ShieldCheck },
+    { href: "/student/surveys", label: "Surveys", icon: ClipboardCheck },
     { href: "/student/profile", label: "Profile", icon: User },
   ];
 
