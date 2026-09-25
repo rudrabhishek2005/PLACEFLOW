@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,22 @@ import {
   AlertCircle,
   ExternalLink,
   ChevronRight,
+  Upload,
+  FileText,
+  Loader2,
+  Check,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 
 export default function StudentApplicationsPage() {
-  const { activeStudent, drives, applications } = useAppState();
+  const { activeStudent, drives, applications, uploadOfferLetter } = useAppState();
+
+  const [uploadingAppId, setUploadingAppId] = useState<string | null>(null);
+  const [uploadFeedback, setUploadFeedback] = useState<{
+    appId: string;
+    success: boolean;
+    message: string;
+  } | null>(null);
 
   const studentApps = applications.filter((a) => a.studentId === activeStudent.id);
   const selectedApp = studentApps.find((a) => a.status === "SELECTED");
@@ -34,6 +45,55 @@ export default function StudentApplicationsPage() {
       });
     }
   }, [selectedApp]);
+
+  const handleFileUpload = async (applicationId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Reset input so same file can be reselected if needed
+    event.target.value = "";
+
+    // File validation: PDF/DOCX only, max 5MB
+    const validExtensions = [".pdf", ".docx", ".doc"];
+    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (!validExtensions.includes(ext)) {
+      setUploadFeedback({
+        appId: applicationId,
+        success: false,
+        message: "Invalid file type. Only PDF and DOCX files are allowed.",
+      });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadFeedback({
+        appId: applicationId,
+        success: false,
+        message: "File exceeds the 5MB size limit. Please upload a smaller file.",
+      });
+      return;
+    }
+
+    setUploadingAppId(applicationId);
+    setUploadFeedback(null);
+
+    const res = await uploadOfferLetter(applicationId, file);
+    setUploadingAppId(null);
+
+    if (res.success) {
+      setUploadFeedback({
+        appId: applicationId,
+        success: true,
+        message: "Offer letter uploaded successfully! Your Campus Admin has been notified.",
+      });
+    } else {
+      setUploadFeedback({
+        appId: applicationId,
+        success: false,
+        message: res.error || "Failed to upload offer letter.",
+      });
+    }
+  };
 
   const downloadOfferLetter = (companyName: string) => {
     const content = `OFFICIAL CAMPUS PLACEMENT OFFER LETTER
@@ -90,14 +150,25 @@ Verified by PlaceFlow Campus Portal.`;
               </div>
             </div>
 
-            <Button
-              onClick={() =>
-                downloadOfferLetter(drives.find((d) => d.id === selectedApp.driveId)?.companyName || "Company")
-              }
-              className="bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-2 shadow-sm"
-            >
-              <Download className="w-4 h-4" /> Download Offer Letter
-            </Button>
+            {selectedApp.offerLetterUrl ? (
+              <a
+                href={selectedApp.offerLetterUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-md shadow-sm text-sm transition-colors"
+              >
+                <Download className="w-4 h-4" /> Download Official Offer Letter
+              </a>
+            ) : (
+              <Button
+                onClick={() =>
+                  downloadOfferLetter(drives.find((d) => d.id === selectedApp.driveId)?.companyName || "Company")
+                }
+                className="bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-2 shadow-sm"
+              >
+                <Download className="w-4 h-4" /> Download Confirmation
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}
@@ -189,6 +260,108 @@ Verified by PlaceFlow Campus Portal.`;
                       })}
                     </div>
                   </div>
+
+                  {/* Feature 8: Offer Letter Upload Section for Placed Candidates */}
+                  {app.status === "SELECTED" && (
+                    <div className="pt-3 border-t border-border space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <FileText className="w-5 h-5" />
+                          </div>
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="text-xs font-bold text-foreground">
+                                Official Company Offer Letter
+                              </h4>
+                              {app.offerLetterUrl ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                                  <Check className="w-3 h-3" /> Uploaded &amp; Verified
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
+                                  Action Required: Upload Letter
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                              {app.offerLetterUrl
+                                ? "Your official offer letter is on file. Campus placement coordinators have been notified."
+                                : "Please upload your official signed offer letter (PDF or DOCX, max 5MB). Your campus admin will be notified automatically."}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Upload / Download Actions */}
+                        <div className="flex items-center gap-2 shrink-0">
+                          {app.offerLetterUrl && (
+                            <a
+                              href={app.offerLetterUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/80 font-bold text-xs border border-border transition-colors shadow-2xs"
+                            >
+                              <Download className="w-3.5 h-3.5 text-primary" />
+                              <span>View / Download</span>
+                            </a>
+                          )}
+
+                          <label className="relative cursor-pointer">
+                            <input
+                              type="file"
+                              accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                              className="hidden"
+                              onChange={(e) => handleFileUpload(app.id, e)}
+                              disabled={uploadingAppId === app.id}
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={app.offerLetterUrl ? "outline" : "default"}
+                              disabled={uploadingAppId === app.id}
+                              className={`text-xs gap-1.5 pointer-events-none ${
+                                !app.offerLetterUrl
+                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  : ""
+                              }`}
+                            >
+                              {uploadingAppId === app.id ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Uploading...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>
+                                    {app.offerLetterUrl ? "Replace Document" : "Upload Offer Letter"}
+                                  </span>
+                                </>
+                              )}
+                            </Button>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Upload status feedback */}
+                      {uploadFeedback && uploadFeedback.appId === app.id && (
+                        <div
+                          className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
+                            uploadFeedback.success
+                              ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30"
+                              : "bg-red-500/10 text-red-600 border border-red-500/30"
+                          }`}
+                        >
+                          {uploadFeedback.success ? (
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{uploadFeedback.message}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );

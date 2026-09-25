@@ -91,6 +91,7 @@ interface AppStateContextType {
   bulkAddStudents: (tenantId: string, newStudents: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
   applyToDrive: (driveId: string, studentId: string) => Promise<{ success: boolean; message: string }>;
   updateApplicationStatus: (applicationId: string, status: ApplicationData["status"], currentRound?: number) => Promise<void>;
+  uploadOfferLetter: (applicationId: string, file: File) => Promise<{ success: boolean; offerLetterUrl?: string; error?: string }>;
   markNotificationAsRead: (notificationId: string) => void;
   markAllNotificationsAsRead: () => void;
 }
@@ -413,6 +414,27 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const uploadOfferLetter = async (applicationId: string, file: File) => {
+    try {
+      const formData = new FormData();
+      formData.append("applicationId", applicationId);
+      formData.append("file", file);
+
+      const res = await fetch("/api/applications/offer-letter", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshData();
+        return { success: true, offerLetterUrl: data.offerLetterUrl };
+      }
+      return { success: false, error: data.error || "Failed to upload offer letter." };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Network error" };
+    }
+  };
+
   const markNotificationAsRead = (notificationId: string) => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
@@ -452,6 +474,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         bulkAddStudents,
         applyToDrive,
         updateApplicationStatus,
+        uploadOfferLetter,
         markNotificationAsRead,
         markAllNotificationsAsRead,
       }}

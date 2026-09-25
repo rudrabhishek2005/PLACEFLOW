@@ -33,7 +33,7 @@ function StudentsDirectoryContent() {
   const searchParams = useSearchParams();
   const action = searchParams.get("action");
 
-  const { activeTenant, students, bulkAddStudents } = useAppState();
+  const { activeTenant, students, applications, bulkAddStudents } = useAppState();
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(action === "import");
   const [searchTerm, setSearchTerm] = useState("");
@@ -486,9 +486,31 @@ function StudentsDirectoryContent() {
                     </td>
                     <td className="p-3.5">
                       {student.isPlaced ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                          <CheckCircle2 className="w-3 h-3" /> Placed: {student.placedCompany} (₹{student.placedPackageLpa} LPA)
-                        </span>
+                        <div className="space-y-1">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <CheckCircle2 className="w-3 h-3" /> Placed: {student.placedCompany} (₹{student.placedPackageLpa} LPA)
+                          </span>
+                          {(() => {
+                            const placedApp = applications.find(
+                              (a) => a.studentId === student.id && a.status === "SELECTED" && a.offerLetterUrl
+                            );
+                            if (placedApp?.offerLetterUrl) {
+                              return (
+                                <div>
+                                  <a
+                                    href={placedApp.offerLetterUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
+                                  >
+                                    <Download className="w-2.5 h-2.5" /> View Offer Letter
+                                  </a>
+                                </div>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
                           Available

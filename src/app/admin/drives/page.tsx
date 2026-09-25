@@ -931,9 +931,26 @@ function DrivesContent() {
                                   </Button>
                                 </>
                               ) : app.status === "SELECTED" ? (
-                                <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
-                                </span>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
+                                  </span>
+                                  {app.offerLetterUrl ? (
+                                    <a
+                                      href={app.offerLetterUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1 rounded-md border border-emerald-500/30 transition-colors shadow-2xs"
+                                    >
+                                      <Download className="w-3.5 h-3.5 text-emerald-600" />
+                                      <span>Offer Letter</span>
+                                    </a>
+                                  ) : (
+                                    <span className="text-[11px] text-muted-foreground italic px-1">
+                                      No offer letter uploaded yet
+                                    </span>
+                                  )}
+                                </div>
                               ) : (
                                 <span className="flex items-center gap-1 text-xs font-bold text-red-500 bg-red-500/10 px-2.5 py-1 rounded-full border border-red-500/20">
                                   <XCircle className="w-3.5 h-3.5" /> Rejected
