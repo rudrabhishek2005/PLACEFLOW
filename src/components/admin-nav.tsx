@@ -41,12 +41,7 @@ export function AdminNav() {
         {/* Left: College Brand */}
         <div className="flex items-center gap-6">
           <Link href="/admin" className="flex items-center gap-3 group">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-md transition-transform group-hover:scale-105"
-              style={{ backgroundColor: activeTenant.primaryColor || "#4f46e5" }}
-            >
-              {activeTenant.name.charAt(0)}
-            </div>
+            <img src="/logo.png" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md transition-transform group-hover:scale-105" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base leading-tight tracking-tight">

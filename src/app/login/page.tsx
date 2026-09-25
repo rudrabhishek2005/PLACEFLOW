@@ -95,9 +95,7 @@ export default function LoginPage() {
         {/* Brand */}
         <div className="text-center space-y-1">
           <Link href="/" className="inline-flex items-center gap-2 font-black text-2xl">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-base">
-              P
-            </div>
+            <img src="/logo.png" alt="PlaceFlow Logo" className="w-10 h-10 rounded-xl object-cover shadow-md" />
             PlaceFlow
           </Link>
           <p className="text-xs text-muted-foreground">Campus Placement Management Platform</p>
