@@ -22,10 +22,11 @@ import {
   Info,
   ShieldAlert,
   HelpCircle,
+  Lock,
 } from "lucide-react";
 
 export default function StudentDrivesPage() {
-  const { activeStudent, drives, applications, applyToDrive } = useAppState();
+  const { activeStudent, activeTenant, drives, applications, applyToDrive } = useAppState();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSector, setSelectedSector] = useState("ALL");
@@ -42,6 +43,13 @@ export default function StudentDrivesPage() {
   const studentAppliedDriveIds = applications
     .filter((a) => a.studentId === activeStudent.id)
     .map((a) => a.driveId);
+
+  // Offer policy evaluation
+  const studentSelectedCount = applications.filter(
+    (a) => a.studentId === activeStudent.id && a.status === "SELECTED"
+  ).length;
+  const maxOffers = activeTenant?.maxOffersAllowed || 2;
+  const isOfferLimitReached = studentSelectedCount >= maxOffers;
 
   // Auto-eligibility evaluator function powered by central engine
   const checkDriveEligibility = (drive: DriveData) => {
@@ -87,6 +95,21 @@ export default function StudentDrivesPage() {
           </p>
         </div>
       </div>
+
+      {/* Placement Policy Limit Banner */}
+      {isOfferLimitReached && (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 shadow-xs">
+          <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+              Campus Placement Policy Notice: Offer Quota Reached ({studentSelectedCount}/{maxOffers} Offers)
+            </h4>
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5 leading-relaxed">
+              Congratulations on securing {studentSelectedCount} offer(s)! Under {activeTenant?.name || "campus"} placement policy, your profile is locked from further general placement drives to ensure equitable opportunities for classmates. You remain eligible to apply for designated <strong>Dream Offers</strong>.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Search & Filter Bar */}
       <Card className="shadow-2xs">
@@ -272,6 +295,7 @@ export default function StudentDrivesPage() {
         {filteredDrives.map((drive) => {
           const hasApplied = studentAppliedDriveIds.includes(drive.id);
           const { isEligible, reasons } = checkDriveEligibility(drive);
+          const isPolicyLocked = isOfferLimitReached && !drive.isDreamOffer;
 
           return (
             <Card
@@ -282,7 +306,9 @@ export default function StudentDrivesPage() {
                 }
               }}
               className={`shadow-xs transition-all flex flex-col justify-between ${
-                isEligible
+                isPolicyLocked
+                  ? "opacity-75 border-amber-500/30 bg-muted/10"
+                  : isEligible
                   ? "hover:border-primary/50"
                   : "opacity-90 hover:border-destructive/40 cursor-pointer"
               }`}
@@ -303,7 +329,11 @@ export default function StudentDrivesPage() {
                           </span>
                         )}
                         {/* Clear Eligibility Badges */}
-                        {isEligible ? (
+                        {isPolicyLocked ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 flex items-center gap-1">
+                            <Lock className="w-3 h-3" /> Quota Reached
+                          </span>
+                        ) : isEligible ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" /> Eligible
                           </span>
@@ -382,6 +412,16 @@ export default function StudentDrivesPage() {
                     <Button disabled variant="outline" className="w-full text-xs font-semibold bg-muted">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-1.5" /> Applied (In Review)
                     </Button>
+                  ) : isPolicyLocked ? (
+                    <div title="Placement Policy Restriction: You have reached the campus placement offer quota. You can only apply to Dream Offers.">
+                      <Button
+                        disabled
+                        variant="outline"
+                        className="w-full text-xs font-semibold bg-muted text-muted-foreground opacity-60 cursor-not-allowed flex items-center justify-center gap-1.5"
+                      >
+                        <Lock className="w-3.5 h-3.5" /> Quota Reached (Policy Locked)
+                      </Button>
+                    </div>
                   ) : (
                     <div
                       title={

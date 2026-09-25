@@ -52,8 +52,11 @@ export async function POST(request: Request) {
       );
     }
 
-    // Backend Eligibility Engine Validation
-    const drive = await prisma.drive.findUnique({ where: { id: driveId } });
+    // Backend Eligibility Engine Validation & Placement Policy
+    const drive = await prisma.drive.findUnique({
+      where: { id: driveId },
+      include: { tenant: true },
+    });
     if (!drive) {
       return NextResponse.json({ success: false, error: "Drive not found." }, { status: 404 });
     }
@@ -64,6 +67,24 @@ export async function POST(request: Request) {
     });
     if (!student || !student.studentProfile) {
       return NextResponse.json({ success: false, error: "Student profile not found." }, { status: 404 });
+    }
+
+    // Policy Check: Check if candidate reached maximum campus offers
+    const existingOffersCount = await prisma.application.count({
+      where: {
+        studentId: student.id,
+        status: "SELECTED",
+      },
+    });
+    const maxAllowed = drive.tenant?.maxOffersAllowed ?? 2;
+    if (existingOffersCount >= maxAllowed && !drive.isDreamOffer) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Placement Policy Restriction: You have reached the campus offer limit (${existingOffersCount}/${maxAllowed}). You are only permitted to apply for designated Dream Offers.`,
+        },
+        { status: 403 }
+      );
     }
 
     const { evaluateEligibility } = await import("@/lib/eligibility");
@@ -126,10 +147,15 @@ export async function PATCH(request: Request) {
         currentRound: currentRound !== undefined ? currentRound : undefined,
         notes: notes || undefined,
       },
-      include: { drive: true, student: { include: { studentProfile: true } } },
+      include: {
+        drive: { include: { tenant: true } },
+        student: { include: { studentProfile: true } },
+      },
     });
 
-    // If candidate selected, mark student profile as placed in PostgreSQL
+    const { sendEmail } = await import("@/lib/email");
+
+    // If candidate selected, mark student profile as placed in PostgreSQL & check policy limit
     if (status === "SELECTED") {
       await prisma.studentProfile.updateMany({
         where: { userId: updated.studentId },
@@ -138,6 +164,46 @@ export async function PATCH(request: Request) {
           placedCompany: updated.drive.companyName,
           placedPackageLpa: updated.drive.ctcLpa || undefined,
         },
+      });
+
+      // 1. Notify student of offer selection
+      await sendEmail({
+        to: updated.student.email,
+        userId: updated.student.id,
+        tenantId: updated.drive.tenantId,
+        subject: `Offer Received: Selected at ${updated.drive.companyName}!`,
+        text: `Congratulations ${updated.student.name}!\n\nYou have been selected for the role of ${updated.drive.roleTitle} at ${updated.drive.companyName}!\nPackage: ₹${updated.drive.ctcLpa || "Competitive"} LPA.`,
+        notificationType: "STATUS",
+      });
+
+      // 2. Check if student hit the campus placement offer limit
+      const totalSelectedOffers = await prisma.application.count({
+        where: {
+          studentId: updated.studentId,
+          status: "SELECTED",
+        },
+      });
+      const maxAllowed = updated.drive.tenant?.maxOffersAllowed ?? 2;
+
+      if (totalSelectedOffers >= maxAllowed) {
+        await sendEmail({
+          to: updated.student.email,
+          userId: updated.student.id,
+          tenantId: updated.drive.tenantId,
+          subject: `Placement Policy Notice: Offer Limit Reached (${totalSelectedOffers}/${maxAllowed})`,
+          text: `Hello ${updated.student.name},\n\nWith your selection at ${updated.drive.companyName}, you have secured ${totalSelectedOffers} offer(s) and reached your campus placement quota (${maxAllowed} max offers).\n\nPer campus placement policy, your profile is now locked from further regular placement drives. You remain eligible only for designated Dream Offers.`,
+          notificationType: "STATUS",
+        });
+      }
+    } else if (status) {
+      // General status update notification (e.g. SHORTLISTED, REJECTED)
+      await sendEmail({
+        to: updated.student.email,
+        userId: updated.student.id,
+        tenantId: updated.drive.tenantId,
+        subject: `Application Update: ${updated.drive.companyName} (${status})`,
+        text: `Hello ${updated.student.name},\n\nYour application status for ${updated.drive.companyName} (${updated.drive.roleTitle}) has been updated to: ${status}.\n\nPlease check your student dashboard for next steps.`,
+        notificationType: "STATUS",
       });
     }
 

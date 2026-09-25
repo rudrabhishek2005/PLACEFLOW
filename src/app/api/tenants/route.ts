@@ -144,6 +144,30 @@ export async function PATCH(request: Request) {
       },
     });
 
+    // If placement policy (offer quota) is changed, notify all active students
+    if (maxOffersAllowed !== undefined) {
+      const students = await prisma.user.findMany({
+        where: {
+          tenantId: id,
+          role: "STUDENT",
+          status: "ACTIVE",
+        },
+      });
+
+      const { sendEmail } = await import("@/lib/email");
+      const parsedOffers = parseInt(maxOffersAllowed);
+      for (const student of students) {
+        await sendEmail({
+          to: student.email,
+          userId: student.id,
+          tenantId: id,
+          subject: `Placement Policy Updated: ${parsedOffers} Offer(s) Allowed`,
+          text: `Hello ${student.name},\n\nThe campus placement policy for ${updated.name} has been updated.\n\nMaximum Offers Allowed: ${parsedOffers} offer(s) per student.\n\nOnce a student secures ${parsedOffers} offer(s), they will be restricted from participating in further regular placement drives to ensure equitable placement opportunities across the batch.`,
+          notificationType: "STATUS",
+        });
+      }
+    }
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
