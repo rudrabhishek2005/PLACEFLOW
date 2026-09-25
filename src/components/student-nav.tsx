@@ -14,6 +14,11 @@ import {
   Sparkles,
   School,
   ShieldAlert,
+  ListChecks,
+  Building2,
+  Calendar,
+  Megaphone,
+  ShieldCheck,
 } from "lucide-react";
 
 export function StudentNav() {
@@ -25,9 +30,13 @@ export function StudentNav() {
 
   const navItems = [
     { href: "/student", label: "Dashboard", icon: Compass },
-    { href: "/student/drives", label: "Explore Drives", icon: Briefcase },
-    { href: "/student/applications", label: "My Applications", icon: FileCheck },
-    { href: "/student/profile", label: "My Profile & Resume", icon: User },
+    { href: "/student/drives", label: "Drives", icon: Briefcase },
+    { href: "/student/tracker", label: "Tracker", icon: ListChecks },
+    { href: "/student/companies", label: "Companies", icon: Building2 },
+    { href: "/student/calendar", label: "Calendar", icon: Calendar },
+    { href: "/student/notices", label: "Notices", icon: Megaphone },
+    { href: "/student/policies", label: "Policies", icon: ShieldCheck },
+    { href: "/student/profile", label: "Profile", icon: User },
   ];
 
   return (
@@ -67,13 +76,13 @@ export function StudentNav() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                       isActive
-                        ? "bg-secondary text-foreground font-semibold shadow-2xs"
+                        ? "bg-secondary text-foreground font-bold shadow-2xs"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted"
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-3.5 h-3.5" />
                     {item.label}
                   </Link>
                 );

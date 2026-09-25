@@ -25,6 +25,7 @@ import {
   XCircle,
   Loader2,
   ExternalLink,
+  Download,
 } from "lucide-react";
 
 export default function StudentProfilePage() {
@@ -38,6 +39,29 @@ export default function StudentProfilePage() {
   const [githubUrl, setGithubUrl] = useState(activeStudent.githubUrl || "");
   const [resumeName, setResumeName] = useState(activeStudent.resumeName || "");
   const [isSaved, setIsSaved] = useState(false);
+
+  // Multi-resume state matching Haveloc multi-resume manager
+  interface StudentResumeItem {
+    id: string;
+    name: string;
+    isDefault: boolean;
+    uploadedAt: string;
+  }
+
+  const [resumes, setResumes] = useState<StudentResumeItem[]>([
+    {
+      id: "res_1",
+      name: activeStudent.resumeName || "Palisetty_Rudrabhishek_Software_Resume.pdf",
+      isDefault: true,
+      uploadedAt: "Uploaded 3 days ago",
+    },
+    {
+      id: "res_2",
+      name: "Palisetty_Rudrabhishek_AI_DataScience_Resume.pdf",
+      isDefault: false,
+      uploadedAt: "Uploaded 1 week ago",
+    },
+  ]);
 
   // CGPA Update Request states
   const [cgpaRequests, setCgpaRequests] = useState<any[]>([]);
@@ -93,10 +117,31 @@ export default function StudentProfilePage() {
     setTimeout(() => setIsSaved(false), 2000);
   };
 
-  const handleResumeSimulatedUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleResumeAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setResumeName(e.target.files[0].name);
+      const file = e.target.files[0];
+      const newRes: StudentResumeItem = {
+        id: `res_${Date.now()}`,
+        name: file.name,
+        isDefault: resumes.length === 0,
+        uploadedAt: "Just now",
+      };
+      setResumes((prev) => [...prev, newRes]);
+      setResumeName(file.name);
     }
+  };
+
+  const handleSetDefaultResume = (id: string) => {
+    setResumes((prev) =>
+      prev.map((r) => ({ ...r, isDefault: r.id === id }))
+    );
+    const chosen = resumes.find((r) => r.id === id);
+    if (chosen) setResumeName(chosen.name);
+  };
+
+  const handleDeleteResume = (id: string) => {
+    if (resumes.length <= 1) return;
+    setResumes((prev) => prev.filter((r) => r.id !== id));
   };
 
   const handleCgpaRequestSubmit = async (e: React.FormEvent) => {
@@ -333,43 +378,89 @@ export default function StudentProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Resume Management */}
+        {/* Resume Management - Multi-Resume Library */}
         <Card className="shadow-xs">
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-emerald-600" />
-              <CardTitle className="text-base">Verified Placement Resume (PDF)</CardTitle>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-emerald-600" />
+                <CardTitle className="text-base">Placement Resumes Library</CardTitle>
+              </div>
+              <label className="cursor-pointer">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-all shadow-xs">
+                  <Plus className="w-3.5 h-3.5" /> Upload PDF Resume
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleResumeAdd}
+                  className="hidden"
+                />
+              </label>
             </div>
             <CardDescription className="text-xs">
-              This document is automatically attached whenever you submit a 1-click drive application.
+              Manage tailored resumes. Your marked default resume is automatically attached during 1-click campus applications.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="p-4 rounded-xl bg-muted/40 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center font-bold text-xs shrink-0 border border-red-500/20">
-                  PDF
+          <CardContent className="space-y-3">
+            {resumes.map((res) => (
+              <div
+                key={res.id}
+                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                  res.isDefault
+                    ? "bg-emerald-500/5 border-emerald-500/30"
+                    : "bg-muted/30 border-border"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center font-bold text-xs shrink-0 border border-red-500/20">
+                    PDF
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-foreground">{res.name}</span>
+                      {res.isDefault && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">{res.uploadedAt}</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="font-semibold text-sm text-foreground">{resumeName || "resume.pdf"}</div>
-                  <div className="text-xs text-muted-foreground">Standard Placement Tech Resume</div>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <label className="cursor-pointer">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-background hover:bg-muted text-xs font-medium transition-colors shadow-2xs">
-                    <Upload className="w-3.5 h-3.5 text-primary" /> Replace Resume PDF
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleResumeSimulatedUpload}
-                    className="hidden"
-                  />
-                </label>
+                <div className="flex items-center gap-2">
+                  {!res.isDefault && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleSetDefaultResume(res.id)}
+                      className="text-xs h-8"
+                    >
+                      Make Default
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => window.open(activeStudent.resumeUrl || "#", "_blank")}
+                    className="text-xs h-8 gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download
+                  </Button>
+                  {resumes.length > 1 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleDeleteResume(res.id)}
+                      className="text-xs h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            ))}
           </CardContent>
         </Card>
 

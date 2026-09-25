@@ -159,6 +159,20 @@ export async function POST(request: Request) {
         tenantId: user.tenantId,
         subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
         text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        notificationType: "INFO",
+      });
+    }
+
+    // If Super Admin is created, trigger credentials email
+    if (role === "SUPER_ADMIN") {
+      const { sendEmail } = await import("@/lib/email");
+      await sendEmail({
+        to: user.email,
+        userId: user.id,
+        subject: `PlaceFlow — Super Administrator Access Granted`,
+        text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
         notificationType: "INFO",
       });
     }
