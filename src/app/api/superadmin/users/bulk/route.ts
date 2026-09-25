@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { BCRYPT_SALT_ROUNDS } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
         effectivePassword = effectivePassword || cleanEmail;
       }
 
-      const passwordHash = await bcrypt.hash(effectivePassword, 10);
+      const passwordHash = await bcrypt.hash(effectivePassword, BCRYPT_SALT_ROUNDS);
 
       const user = await prisma.user.upsert({
         where: { email: cleanEmail },

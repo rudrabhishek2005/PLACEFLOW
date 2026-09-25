@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
+import { issueAuthTokens } from "@/lib/jwt";
+import { logSecurityEvent } from "@/lib/security-logger";
+import { sanitizeUser } from "@/lib/security";
+import { getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/google - Authenticate & activate Campus Admin via Google / Gmail OAuth
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request);
+  const userAgent = request.headers.get("user-agent");
+
   try {
     const { email } = await request.json();
 
@@ -81,22 +88,48 @@ export async function POST(request: Request) {
       }
     }
 
-    // 5. Establish authenticated session cookie
+    // 5. Issue secure JWT access and refresh token pair
+    const { accessToken, refreshToken } = issueAuthTokens({
+      id: activeUser.id,
+      email: activeUser.email,
+      role: activeUser.role,
+      tenantId: activeUser.tenantId,
+    });
+
+    logSecurityEvent({
+      event: "AUTH_LOGIN_SUCCESS",
+      userId: activeUser.id,
+      email: activeUser.email,
+      ip: clientIp,
+      userAgent,
+      status: "SUCCESS",
+      details: { provider: "google", wasPending },
+    });
+
+    const isProduction = process.env.NODE_ENV === "production";
     const response = NextResponse.json({
       success: true,
       message: wasPending
         ? "Registration completed successfully! Your Campus Admin account is now ACTIVE."
         : "Signed in successfully via Google.",
-      user: {
-        id: activeUser.id,
-        name: activeUser.name,
-        email: activeUser.email,
-        role: activeUser.role,
-        status: activeUser.status,
-        tenantId: activeUser.tenantId,
-        tenant: activeUser.tenant,
-      },
+      user: sanitizeUser(activeUser),
       redirectUrl: "/admin",
+    });
+
+    response.cookies.set("placeflow_access_token", accessToken, {
+      path: "/",
+      maxAge: 15 * 60,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "strict",
+    });
+
+    response.cookies.set("placeflow_refresh_token", refreshToken, {
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "strict",
     });
 
     response.cookies.set("placeflow_user", JSON.stringify({
@@ -107,8 +140,10 @@ export async function POST(request: Request) {
       tenantId: activeUser.tenantId,
     }), {
       path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 7 * 24 * 60 * 60,
       httpOnly: false,
+      secure: isProduction,
+      sameSite: "strict",
     });
 
     return response;

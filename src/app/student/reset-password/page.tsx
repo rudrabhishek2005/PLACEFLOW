@@ -32,8 +32,8 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // Criteria checks
-  const hasMinLength = newPassword.length >= 8;
+  // Criteria checks (NIST SP 800-63B standard: min 12 characters)
+  const hasMinLength = newPassword.length >= 12;
   const hasUppercase = /[A-Z]/.test(newPassword);
   const hasLowercase = /[a-z]/.test(newPassword);
   const hasNumber = /[0-9]/.test(newPassword);
@@ -224,7 +224,7 @@ export default function ResetPasswordPage() {
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}
                 <span className={hasMinLength ? "text-foreground font-medium" : "text-muted-foreground"}>
-                  At least 8 characters
+                  At least 12 characters
                 </span>
               </div>
               <div className="flex items-center gap-1.5">

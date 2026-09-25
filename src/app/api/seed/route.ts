@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { BCRYPT_SALT_ROUNDS } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function POST() {
       },
     });
 
-    const defaultPassword = await bcrypt.hash("Password@123", 10);
+    const defaultPassword = await bcrypt.hash("Password@123", BCRYPT_SALT_ROUNDS);
 
     // 2. Create Super Admin User
     await prisma.user.upsert({

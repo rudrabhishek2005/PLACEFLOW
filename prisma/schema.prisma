@@ -98,6 +98,13 @@ model User {
   name           String
   avatar         String?
   
+  // Security & 2FA / MFA
+  twoFactorEnabled     Boolean     @default(false)
+  twoFactorSecret      String?
+  twoFactorBackupCodes String[]    @default([])
+  passwordResetToken   String?
+  passwordResetExpires DateTime?
+  
   tenantId       String?
   tenant         Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   

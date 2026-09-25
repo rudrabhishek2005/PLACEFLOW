@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { BCRYPT_SALT_ROUNDS } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
       for (const item of students) {
         const studentEmail = item.email.toLowerCase().trim();
         const tempPassword = item.password?.trim() || generateTempPassword();
-        const studentPasswordHash = await bcrypt.hash(tempPassword, 10);
+        const studentPasswordHash = await bcrypt.hash(tempPassword, BCRYPT_SALT_ROUNDS);
 
         const user = await prisma.user.upsert({
           where: { email: studentEmail },
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
     if (singleStudent) {
       const studentEmail = singleStudent.email.toLowerCase().trim();
       const tempPassword = singleStudent.password?.trim() || generateTempPassword();
-      const studentPasswordHash = await bcrypt.hash(tempPassword, 10);
+      const studentPasswordHash = await bcrypt.hash(tempPassword, BCRYPT_SALT_ROUNDS);
 
       const user = await prisma.user.create({
         data: {

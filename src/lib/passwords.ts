@@ -1,5 +1,10 @@
 import crypto from "crypto";
+import { validateStrongPassword } from "./security";
 
+/**
+ * Generates a cryptographically strong temporary password conforming to the 12+ character policy.
+ * Example format: PF#kR9!xL4$mQ2@ (15 characters)
+ */
 export function generateTempPassword(): string {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const lower = "abcdefghjkmnpqrstuvwxyz";
@@ -12,10 +17,10 @@ export function generateTempPassword(): string {
   const n = numbers[crypto.randomInt(0, numbers.length)];
   const s = specials[crypto.randomInt(0, specials.length)];
 
-  // Fill up to 10 characters with mixed random characters
+  // Fill 8 more characters with mixed random characters (total 12 chars + prefix = 15 chars)
   const allChars = upper + lower + numbers + specials;
   let remaining = "";
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     remaining += allChars[crypto.randomInt(0, allChars.length)];
   }
 
@@ -29,21 +34,12 @@ export function generateTempPassword(): string {
   return "PF#" + combined.join("");
 }
 
-export function validatePasswordStrength(password: string): { valid: boolean; error?: string } {
-  if (!password || password.length < 8) {
-    return { valid: false, error: "Password must be at least 8 characters long." };
-  }
-  if (!/[A-Z]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one uppercase letter (A-Z)." };
-  }
-  if (!/[a-z]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one lowercase letter (a-z)." };
-  }
-  if (!/[0-9]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one number (0-9)." };
-  }
-  if (!/[!@#$%^&*(),.?":{}|<>_~-]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one special character (!@#$%^&* etc.)." };
-  }
-  return { valid: true };
+/**
+ * Validates password strength according to industry standards:
+ * - Minimum 12 characters
+ * - Uppercase, lowercase, numeric digit, and special character
+ * - Checked against HaveIBeenPwned API and common breached password blacklist
+ */
+export async function validatePasswordStrength(password: string): Promise<{ valid: boolean; error?: string }> {
+  return validateStrongPassword(password);
 }
