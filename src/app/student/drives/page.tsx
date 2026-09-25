@@ -23,6 +23,7 @@ import {
   ShieldAlert,
   HelpCircle,
   Lock,
+  Download,
 } from "lucide-react";
 
 export default function StudentDrivesPage() {
@@ -354,13 +355,31 @@ export default function StudentDrivesPage() {
               </CardHeader>
 
               <CardContent className="space-y-4 pt-1">
-                {/* Location & Deadline */}
+                {/* Location & Days Left Countdown */}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" /> {drive.location}
                   </span>
+                  <span className="flex items-center gap-1 font-semibold text-amber-600">
+                    <Clock className="w-3.5 h-3.5" />
+                    {(() => {
+                      const days = Math.ceil((new Date(drive.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                      if (days > 1) return `${days} Days Left`;
+                      if (days === 1) return "1 Day Left";
+                      if (days === 0) return "Closes Today";
+                      return "Application Closed";
+                    })()}
+                  </span>
+                </div>
+
+                {/* Posted Date & Job Type (Feature 6) */}
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-amber-500" /> Deadline: {new Date(drive.deadline).toLocaleDateString()}
+                    <Calendar className="w-3 h-3" />
+                    {drive.createdAt ? `Posted on ${new Date(drive.createdAt).toLocaleDateString()}` : "Active Drive"}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px]">
+                    {drive.offerTypes?.join(", ") || "FULL_TIME"}
                   </span>
                 </div>
 
@@ -368,6 +387,22 @@ export default function StudentDrivesPage() {
                 <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                   {drive.jobDescription}
                 </p>
+
+                {/* JD Document Attachment Link (Feature 6) */}
+                {drive.attachmentUrl && (
+                  <div className="pt-0.5">
+                    <a
+                      href={drive.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1.5 text-xs text-emerald-600 font-bold hover:underline"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Job Description: {drive.attachmentName || "Download Attachment"}</span>
+                    </a>
+                  </div>
+                )}
 
                 {/* Eligibility Pill */}
                 <div className="pt-2 border-t border-border">

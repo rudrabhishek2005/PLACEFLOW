@@ -50,6 +50,11 @@ export interface DriveData {
   status: "DRAFT" | "PUBLISHED" | "ONGOING" | "CLOSED" | "ARCHIVED";
   rounds: DriveRoundData[];
   totalApplicants?: number;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  companyId?: string | null;
+  company?: any;
+  createdAt?: string;
 }
 
 export interface StudentData {

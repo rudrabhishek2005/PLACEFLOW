@@ -16,6 +16,7 @@ export async function GET(request: Request) {
       where: whereClause,
       include: {
         rounds: { orderBy: { roundNumber: "asc" } },
+        company: true,
         _count: { select: { applications: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
       roleTitle,
       jobDescription,
       location,
+      attachmentUrl,
+      attachmentName,
       ctcLpa,
       stipendPerMonth,
       isCtcConfidential,
@@ -105,6 +108,8 @@ export async function POST(request: Request) {
         roleTitle,
         jobDescription,
         location,
+        attachmentUrl: attachmentUrl || null,
+        attachmentName: attachmentName || null,
         ctcLpa: ctcLpa ? parseFloat(ctcLpa) : null,
         stipendPerMonth: stipendPerMonth ? parseInt(stipendPerMonth) : null,
         isCtcConfidential: Boolean(isCtcConfidential),
@@ -129,8 +134,49 @@ export async function POST(request: Request) {
           })),
         } : undefined,
       },
-      include: { rounds: true },
+      include: { rounds: true, company: true },
     });
+
+    // Notify eligible students in the campus of this new job opportunity (Feature 6)
+    const activeStudents = await prisma.user.findMany({
+      where: {
+        tenantId,
+        role: "STUDENT",
+        status: "ACTIVE",
+      },
+      include: { studentProfile: true },
+    });
+
+    const { evaluateEligibility } = await import("@/lib/eligibility");
+    const { sendEmail } = await import("@/lib/email");
+    const deadlineFormatted = new Date(drive.deadline).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+    for (const st of activeStudents) {
+      if (!st.studentProfile) continue;
+      const evaluation = evaluateEligibility(
+        {
+          ...st.studentProfile,
+          name: st.name,
+          email: st.email,
+        },
+        drive
+      );
+
+      if (evaluation.isEligible) {
+        await sendEmail({
+          to: st.email,
+          userId: st.id,
+          tenantId,
+          subject: `New Job Opportunity: ${drive.companyName} (${drive.roleTitle}) - Apply Now!`,
+          text: `Hello ${st.name},\n\nA new placement opportunity matching your profile has been announced!\n\nCompany: ${drive.companyName}\nRole: ${drive.roleTitle}\nPackage: ₹${drive.ctcLpa || "Competitive"} LPA\nLocation: ${drive.location}\nDeadline: ${deadlineFormatted}\n\nReview the detailed hiring rounds and apply directly from your portal: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/student/drives`,
+          notificationType: "DRIVE",
+        });
+      }
+    }
 
     return NextResponse.json({ success: true, data: drive }, { status: 201 });
   } catch (error: any) {

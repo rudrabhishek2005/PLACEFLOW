@@ -159,6 +159,8 @@ model Drive {
   roleTitle        String
   jobDescription   String
   location         String          // e.g., "Bangalore (Hybrid)", "Remote"
+  attachmentUrl    String?
+  attachmentName   String?
   
   ctcLpa           Float?          // CTC in Lakhs Per Annum
   stipendPerMonth  Int?            // Monthly stipend in INR

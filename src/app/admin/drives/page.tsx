@@ -28,6 +28,10 @@ import {
   Send,
   Loader2,
   AlertCircle,
+  Paperclip,
+  FileUp,
+  FileText,
+  Clock,
 } from "lucide-react";
 import { evaluateEligibility } from "@/lib/eligibility";
 
@@ -71,6 +75,39 @@ function DrivesContent() {
     { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
     { roundNumber: 3, name: "HR & Leadership Fit", mode: "OFFLINE", venue: "Placement Cell" },
   ]);
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
+  const [isUploadingJd, setIsUploadingJd] = useState(false);
+  const [eligibleBatches, setEligibleBatches] = useState<number[]>([2025, 2026]);
+
+  const handleJdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploadingJd(true);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "job_descriptions");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setAttachmentUrl(json.url);
+        setAttachmentName(json.filename || file.name);
+      } else {
+        alert(json.error || "Failed to upload JD document.");
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to upload file.");
+    } finally {
+      setIsUploadingJd(false);
+    }
+  };
 
   const selectedDrive = drives.find((d) => d.id === selectedDriveId) || drives[0];
 
@@ -161,9 +198,11 @@ function DrivesContent() {
       eligibleBranches: selectedBranches,
       minCgpa: parseFloat(minCgpa) || 0,
       maxBacklogs: parseInt(maxBacklogs) || 0,
-      eligibleBatches: [2025],
+      eligibleBatches: eligibleBatches.length > 0 ? eligibleBatches : [2025, 2026],
       deadline: `${deadline}T23:59:59Z`,
       driveDate: deadline,
+      attachmentUrl: attachmentUrl || undefined,
+      attachmentName: attachmentName || undefined,
       status: "PUBLISHED",
       rounds,
     });
@@ -384,6 +423,69 @@ function DrivesContent() {
                     />
                   </div>
                 </div>
+
+                {/* Eligible Batches (Feature 6) */}
+                <div className="space-y-2 pt-2">
+                  <Label className="font-semibold text-xs">Eligible Graduation Batches</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {[2024, 2025, 2026, 2027].map((b) => {
+                      const isSel = eligibleBatches.includes(b);
+                      return (
+                        <button
+                          type="button"
+                          key={b}
+                          onClick={() => {
+                            setEligibleBatches((prev) =>
+                              isSel ? prev.filter((x) => x !== b) : [...prev, b]
+                            );
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                            isSel
+                              ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                              : "bg-background text-muted-foreground border-border hover:bg-muted"
+                          }`}
+                        >
+                          Class of {b}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* JD Document Attachment (Feature 6) */}
+                <div className="space-y-1.5 border border-dashed border-border rounded-xl p-4 bg-muted/20">
+                  <Label className="font-semibold text-xs flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-primary" /> Official Job Description (JD Attachment)
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    Upload official company recruitment brochure, eligibility guidelines, or JD PDF.
+                  </p>
+                  <div className="flex items-center gap-3 pt-1">
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        onChange={handleJdUpload}
+                        className="hidden"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploadingJd}
+                        className="text-xs gap-1.5 pointer-events-none"
+                      >
+                        <FileUp className="w-3.5 h-3.5" />
+                        {isUploadingJd ? "Uploading..." : "Upload JD Attachment"}
+                      </Button>
+                    </label>
+                    {attachmentUrl && (
+                      <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-4 h-4" /> {attachmentName || "Attached"}
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* Hiring Rounds Configurator */}
@@ -588,6 +690,88 @@ function DrivesContent() {
                     <div className="text-lg font-extrabold text-amber-600">{totalNotApplied}</div>
                     <div className="text-[10px] text-muted-foreground">Pending application</div>
                   </div>
+                </div>
+
+                {/* Job Posting Full Detail Overview (Feature 6) */}
+                <div className="p-3.5 rounded-xl bg-muted/20 border border-border space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold bg-secondary px-2.5 py-0.5 rounded-full text-foreground flex items-center gap-1 text-[11px]">
+                        <Clock className="w-3 h-3 text-amber-500" />
+                        {(() => {
+                          const diff = Math.ceil(
+                            (new Date(selectedDrive.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+                          );
+                          if (diff > 1) return `${diff} Days Left`;
+                          if (diff === 1) return "1 Day Left";
+                          if (diff === 0) return "Closes Today";
+                          return "Expired / Closed";
+                        })()}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {selectedDrive.createdAt ? `Posted on ${new Date(selectedDrive.createdAt).toLocaleDateString()}` : "Active"}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-primary/10 text-primary font-bold">
+                        {selectedDrive.offerTypes?.join(", ") || "FULL_TIME"}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Location: <strong>{selectedDrive.location || "Pan-India"}</strong>
+                      </span>
+                    </div>
+
+                    {selectedDrive.attachmentUrl && (
+                      <a
+                        href={selectedDrive.attachmentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 font-bold text-[11px] hover:bg-emerald-500/20 transition-colors"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>JD: {selectedDrive.attachmentName || "View Document"}</span>
+                      </a>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="font-bold text-foreground block mb-0.5">About the Job:</span>
+                    <p className="text-muted-foreground leading-relaxed line-clamp-2">
+                      {selectedDrive.jobDescription}
+                    </p>
+                  </div>
+
+                  {/* Structured Hiring Process Stages */}
+                  {selectedDrive.rounds && selectedDrive.rounds.length > 0 && (
+                    <div className="pt-2 border-t border-border/60">
+                      <span className="font-bold text-foreground block mb-1.5">
+                        Hiring Process &amp; Stages ({selectedDrive.rounds.length} Rounds):
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {selectedDrive.rounds.map((rnd) => (
+                          <div
+                            key={rnd.roundNumber}
+                            className="p-2 rounded-lg bg-card border border-border text-[11px] space-y-0.5"
+                          >
+                            <div className="font-bold text-foreground truncate">
+                              Round {rnd.roundNumber}: {rnd.name}
+                            </div>
+                            <div className="text-[10px] text-muted-foreground">
+                              Mode: {rnd.mode} {rnd.venue ? `• ${rnd.venue}` : ""}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Company Profile Link & Past Hiring Stats */}
+                  {selectedDrive.company && (
+                    <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>Recruiter: <strong className="text-foreground">{selectedDrive.company.name}</strong></span>
+                      <span>Last Year Hires: <strong className="text-primary">{selectedDrive.company.lastYearHires || 0}</strong></span>
+                      <span>Past Avg CTC: <strong className="text-foreground">{selectedDrive.company.lastYearAvgCtc ? `₹${selectedDrive.company.lastYearAvgCtc} LPA` : "N/A"}</strong></span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Reminder Feedback Banner */}
