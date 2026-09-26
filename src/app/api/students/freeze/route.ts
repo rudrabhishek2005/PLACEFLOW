@@ -52,23 +52,27 @@ export async function POST(request: Request) {
     });
 
     for (const user of users) {
-      const subject = freezeStatus
-        ? "⚠️ Important: Your Placement Portal Account has been Frozen"
-        : "✅ Placement Portal Account Unfrozen — Access Restored";
+      try {
+        const subject = freezeStatus
+          ? "⚠️ Important: Your Placement Portal Account has been Frozen"
+          : "✅ Placement Portal Account Unfrozen — Access Restored";
 
-      const messageText = freezeStatus
-        ? `Hello ${user.name},\n\nYour PlaceFlow placement drive access has been frozen by the Campus Placement Officer (TPO).\n\nReason: ${freezeReason}\n\nWhile your account is frozen, you will not be able to view or apply for ongoing and upcoming placement drives.\n\nPlease contact the Placement Cell immediately if you believe this is in error or to resolve any pending requirements.`
-        : `Hello ${user.name},\n\nYour PlaceFlow placement portal access has been successfully unfrozen and fully restored by the Placement Office.\n\nYou can now view and apply for all eligible upcoming campus placement drives.\n\nSign in at: ${process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com"}/student/drives`;
+        const messageText = freezeStatus
+          ? `Hello ${user.name},\n\nYour PlaceFlow placement drive access has been frozen by the Campus Placement Officer (TPO).\n\nReason: ${freezeReason}\n\nWhile your account is frozen, you will not be able to view or apply for ongoing and upcoming placement drives.\n\nPlease contact the Placement Cell immediately if you believe this is in error or to resolve any pending requirements.`
+          : `Hello ${user.name},\n\nYour PlaceFlow placement portal access has been successfully unfrozen and fully restored by the Placement Office.\n\nYou can now view and apply for all eligible upcoming campus placement drives.\n\nSign in at: ${process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com"}/student/drives`;
 
-      await sendEmail({
-        to: user.email,
-        userId: user.id,
-        tenantId: user.tenantId,
-        subject,
-        text: messageText,
-        link: "/student/drives",
-        notificationType: freezeStatus ? "WARNING" : "SUCCESS",
-      });
+        await sendEmail({
+          to: user.email,
+          userId: user.id,
+          tenantId: user.tenantId,
+          subject,
+          text: messageText,
+          link: "/student/drives",
+          notificationType: freezeStatus ? "WARNING" : "SUCCESS",
+        });
+      } catch (emailErr) {
+        console.warn("Failed to dispatch freeze notification email:", emailErr);
+      }
     }
 
     return NextResponse.json({
