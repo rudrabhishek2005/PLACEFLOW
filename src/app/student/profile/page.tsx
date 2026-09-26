@@ -26,7 +26,15 @@ import {
   Loader2,
   ExternalLink,
   Download,
+  KeyRound,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  Mail,
+  Send,
+  Sparkles,
 } from "lucide-react";
+import { secureFetch } from "@/lib/api-client";
 
 export default function StudentProfilePage() {
   const { activeStudent, updateStudentProfile, refreshData } = useAppState();
@@ -62,6 +70,107 @@ export default function StudentProfilePage() {
     return [];
   });
 
+
+  // Password Change & Forgot Password states
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  // Forgot Password email dispatch states
+  const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
+  const [resetEmailFeedback, setResetEmailFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
+
+  // Password criteria checks (NIST SP 800-63B standard: 12+ chars, uppercase, lowercase, digit, special)
+  const hasMinLength = newPassword.length >= 12;
+  const hasUppercase = /[A-Z]/.test(newPassword);
+  const hasLowercase = /[a-z]/.test(newPassword);
+  const hasNumber = /[0-9]/.test(newPassword);
+  const hasSpecial = /[!@#$%^&*(),.?":{}|<>_~-]/.test(newPassword);
+  const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
+
+  const isPasswordFormValid =
+    currentPassword.length > 0 &&
+    hasMinLength &&
+    hasUppercase &&
+    hasLowercase &&
+    hasNumber &&
+    hasSpecial &&
+    passwordsMatch;
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isPasswordFormValid || isUpdatingPassword) return;
+
+    setIsUpdatingPassword(true);
+    setPasswordFeedback(null);
+
+    try {
+      const res = await secureFetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          confirmPassword,
+          email: activeStudent.email,
+          userId: activeStudent.id,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update password.");
+      }
+
+      setPasswordFeedback({
+        text: "Your password has been changed successfully! All other active sessions across devices have been securely revoked.",
+        type: "success",
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setPasswordFeedback({ text: err.message || "Failed to update password.", type: "error" });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleSendForgotPasswordEmail = async () => {
+    if (isSendingResetEmail) return;
+    setIsSendingResetEmail(true);
+    setResetEmailFeedback(null);
+
+    try {
+      const res = await secureFetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: activeStudent.email,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to dispatch password reset email.");
+      }
+
+      setResetEmailFeedback({
+        text: `A password reset link has been dispatched to ${activeStudent.email}. Please check your inbox. The link is single-use and valid for 15 minutes.`,
+        type: "success",
+      });
+    } catch (err: any) {
+      setResetEmailFeedback({ text: err.message || "Failed to send reset link.", type: "error" });
+    } finally {
+      setIsSendingResetEmail(false);
+    }
+  };
 
   // CGPA Update Request states
   const [cgpaRequests, setCgpaRequests] = useState<any[]>([]);
@@ -523,6 +632,331 @@ export default function StudentProfilePage() {
           </Button>
         </div>
       </form>
+
+      {/* Account Security & Password Management Card */}
+      <Card className="shadow-xs border-border">
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-amber-500" />
+              <div>
+                <CardTitle className="text-base">Account Security & Password Management</CardTitle>
+                <CardDescription className="text-xs">
+                  Change your password or request a secure email reset link if you forgot your credentials.
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                <ShieldCheck className="w-3.5 h-3.5" /> Token Rotation Active
+              </span>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Password Feedback Alert */}
+          {passwordFeedback && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 animate-in fade-in ${
+                passwordFeedback.type === "success"
+                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                  : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
+              }`}
+            >
+              {passwordFeedback.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{passwordFeedback.text}</span>
+            </div>
+          )}
+
+          {/* Change Password Form */}
+          <form onSubmit={handlePasswordChange} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Current Password */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="currentPassword" className="text-xs font-semibold">
+                    Current Password
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetEmailFeedback(null);
+                      setShowForgotPasswordModal(true);
+                    }}
+                    className="text-[11px] font-semibold text-primary hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Input
+                    id="currentPassword"
+                    type={showCurrent ? "text" : "password"}
+                    placeholder="Enter current password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="pr-9 text-xs"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrent(!showCurrent)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground"
+                  >
+                    {showCurrent ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* New Password */}
+              <div className="space-y-1.5">
+                <Label htmlFor="newPassword" className="text-xs font-semibold">
+                  New Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="newPassword"
+                    type={showNew ? "text" : "password"}
+                    placeholder="Enter new 12+ char password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="pr-9 text-xs"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNew(!showNew)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground"
+                  >
+                    {showNew ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm New Password */}
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword" className="text-xs font-semibold">
+                  Confirm Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirm ? "text" : "password"}
+                    placeholder="Re-enter new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="pr-9 text-xs"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm(!showConfirm)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground"
+                  >
+                    {showConfirm ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Criteria Badges (NIST Standard) */}
+            <div className="p-3 bg-muted/40 rounded-xl border border-border/60 space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                NIST SP 800-63B Password Policy
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  {hasMinLength ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                  )}
+                  <span className={hasMinLength ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    Min 12 characters
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {hasUppercase ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                  )}
+                  <span className={hasUppercase ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    1 uppercase (A-Z)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {hasLowercase ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                  )}
+                  <span className={hasLowercase ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    1 lowercase (a-z)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {hasNumber ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                  )}
+                  <span className={hasNumber ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    1 digit (0-9)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {hasSpecial ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                  )}
+                  <span className={hasSpecial ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    1 special (!@#$...)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {passwordsMatch ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                  )}
+                  <span className={passwordsMatch ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    Passwords match
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Submit & Forgot Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Lock className="w-3 h-3 text-muted-foreground" />
+                Changing password immediately revokes all other active device sessions.
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setResetEmailFeedback(null);
+                    setShowForgotPasswordModal(true);
+                  }}
+                  className="text-xs h-8 gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5 text-primary" /> Reset via Email
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={!isPasswordFormValid || isUpdatingPassword}
+                  className="text-xs h-8 gap-1.5 bg-primary text-primary-foreground"
+                >
+                  {isUpdatingPassword ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Updating...
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound className="w-3.5 h-3.5" /> Update Password
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Forgot Password Reset Modal */}
+      {showForgotPasswordModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-foreground">Forgot Your Password?</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Request a single-use password reset link via college email
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowForgotPasswordModal(false)}
+                className="text-muted-foreground hover:text-foreground p-1 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            {resetEmailFeedback && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${
+                  resetEmailFeedback.type === "success"
+                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                    : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
+                }`}
+              >
+                {resetEmailFeedback.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>{resetEmailFeedback.text}</span>
+              </div>
+            )}
+
+            <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-2 text-xs text-muted-foreground">
+              <p>
+                A password reset token will be securely dispatched to your registered college email address:
+              </p>
+              <div className="font-mono font-bold text-sm text-foreground bg-background p-2 rounded-lg border border-border/80">
+                {activeStudent.email}
+              </div>
+              <p className="text-[11px] leading-relaxed pt-1">
+                For security reasons, the link will expire after <strong>15 minutes</strong> and can only be used once.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowForgotPasswordModal(false)}
+                disabled={isSendingResetEmail}
+              >
+                Close
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSendForgotPasswordEmail}
+                disabled={isSendingResetEmail}
+                className="bg-primary text-primary-foreground gap-1.5"
+              >
+                {isSendingResetEmail ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Dispatching Link...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-3.5 h-3.5" /> Dispatch Reset Link
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* CGPA Update Request Modal */}
       {showCgpaModal && (

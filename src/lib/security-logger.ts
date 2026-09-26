@@ -10,13 +10,14 @@ export type SecurityEventType =
   | "AUTH_PASSWORD_RESET_REQ"
   | "AUTH_PASSWORD_RESET_SUCCESS"
   | "AUTH_LOGOUT"
+  | "AUTH_TOKEN_THEFT_DETECTED"
   | "AUTH_RATE_LIMIT_EXCEEDED";
 
 export interface SecurityEventData {
   event: SecurityEventType;
   userId?: string;
   email?: string;
-  ip: string;
+  ip?: string;
   userAgent?: string | null;
   status: "SUCCESS" | "FAILURE" | "WARNING";
   details?: Record<string, any>;
@@ -25,7 +26,7 @@ export interface SecurityEventData {
 /**
  * Anonymizes/masks IP address for privacy compliance (GDPR/SOC2)
  */
-function maskIp(ip: string): string {
+function maskIp(ip?: string): string {
   if (!ip) return "unknown";
   if (ip.includes(":")) {
     // IPv6

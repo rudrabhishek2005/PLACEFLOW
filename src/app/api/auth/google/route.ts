@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { issueAuthTokens } from "@/lib/jwt";
+import { setAuthCookies } from "@/lib/auth-cookies";
+import { generateCsrfToken } from "@/lib/csrf";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { sanitizeUser } from "@/lib/security";
 import { getClientIp } from "@/lib/rate-limit";
@@ -25,7 +27,7 @@ export async function POST(request: Request) {
 
     const cleanEmail = String(email).toLowerCase().trim();
 
-    // 1. Check if user was pre-registered by Super Admin in Neon PostgreSQL
+    // 1. Check if user was pre-registered by Super Admin in PostgreSQL
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
       include: {
@@ -89,11 +91,12 @@ export async function POST(request: Request) {
     }
 
     // 5. Issue secure JWT access and refresh token pair
-    const { accessToken, refreshToken } = issueAuthTokens({
+    const { accessToken, refreshToken } = await issueAuthTokens({
       id: activeUser.id,
       email: activeUser.email,
       role: activeUser.role,
       tenantId: activeUser.tenantId,
+      tokenVersion: activeUser.tokenVersion ?? 0,
     });
 
     logSecurityEvent({
@@ -106,44 +109,31 @@ export async function POST(request: Request) {
       details: { provider: "google", wasPending },
     });
 
-    const isProduction = process.env.NODE_ENV === "production";
+    const csrfToken = generateCsrfToken();
     const response = NextResponse.json({
       success: true,
       message: wasPending
         ? "Registration completed successfully! Your Campus Admin account is now ACTIVE."
         : "Signed in successfully via Google.",
       user: sanitizeUser(activeUser),
+      csrfToken,
       redirectUrl: "/admin",
     });
 
-    response.cookies.set("placeflow_access_token", accessToken, {
-      path: "/",
-      maxAge: 15 * 60,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    response.cookies.set("placeflow_refresh_token", refreshToken, {
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    response.cookies.set("placeflow_user", JSON.stringify({
-      id: activeUser.id,
-      name: activeUser.name,
-      email: activeUser.email,
-      role: activeUser.role,
-      tenantId: activeUser.tenantId,
-    }), {
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-      httpOnly: false,
-      secure: isProduction,
-      sameSite: "strict",
+    setAuthCookies(response, {
+      accessToken,
+      refreshToken,
+      csrfToken,
+      user: {
+        id: activeUser.id,
+        name: activeUser.name,
+        email: activeUser.email,
+        role: activeUser.role,
+        status: activeUser.status,
+        mustChangePassword: activeUser.mustChangePassword,
+        tenantId: activeUser.tenantId,
+        twoFactorEnabled: activeUser.twoFactorEnabled,
+      },
     });
 
     return response;

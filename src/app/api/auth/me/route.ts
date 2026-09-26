@@ -1,24 +1,31 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { verifyJwt, issueAuthTokens, revokeToken } from "@/lib/jwt";
+import { verifyAccessToken, rotateRefreshToken } from "@/lib/jwt";
+import { setAuthCookies, AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { generateCsrfToken } from "@/lib/csrf";
 import { sanitizeUser } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * GET /api/auth/me
+ * Returns current authenticated user profile.
+ * If access token is expired, attempts seamless rotation via refresh token.
+ */
 export async function GET() {
   try {
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get("placeflow_access_token")?.value;
-    const refreshToken = cookieStore.get("placeflow_refresh_token")?.value;
-    const legacyUserCookie = cookieStore.get("placeflow_user")?.value;
+    const accessToken = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    const refreshToken = cookieStore.get(AUTH_COOKIE_NAMES.REFRESH_TOKEN)?.value;
+    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
 
     let targetUserId: string | null = null;
-    let shouldRotateTokens = false;
+    let rotationData: any = null;
 
     // 1. Verify primary JWT access token
     if (accessToken) {
-      const check = verifyJwt(accessToken);
+      const check = verifyAccessToken(accessToken);
       if (check.valid && check.payload) {
         targetUserId = check.payload.sub;
       }
@@ -26,19 +33,18 @@ export async function GET() {
 
     // 2. If access token expired but valid refresh token exists, rotate seamlessly
     if (!targetUserId && refreshToken) {
-      const refreshCheck = verifyJwt(refreshToken);
-      if (refreshCheck.valid && refreshCheck.payload && refreshCheck.payload.type === "refresh") {
-        targetUserId = refreshCheck.payload.sub;
-        shouldRotateTokens = true;
+      const rotateResult = await rotateRefreshToken(refreshToken);
+      if (rotateResult.success && rotateResult.user) {
+        targetUserId = rotateResult.user.id;
+        rotationData = rotateResult;
       }
     }
 
-    // 3. Fallback to legacy cookie if transitioning
+    // 3. Fallback to user cookie if available during transition
     if (!targetUserId && legacyUserCookie) {
       try {
         const u = JSON.parse(legacyUserCookie);
         targetUserId = u.id;
-        shouldRotateTokens = true;
       } catch {}
     }
 
@@ -64,33 +70,23 @@ export async function GET() {
       user: sanitized,
     });
 
-    // If we rotated or established fresh tokens
-    if (shouldRotateTokens) {
-      if (refreshToken) revokeToken(refreshToken);
-
-      const tokens = issueAuthTokens({
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        tenantId: user.tenantId,
-      });
-
-      const isProduction = process.env.NODE_ENV === "production";
-
-      response.cookies.set("placeflow_access_token", tokens.accessToken, {
-        path: "/",
-        maxAge: 15 * 60,
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: "strict",
-      });
-
-      response.cookies.set("placeflow_refresh_token", tokens.refreshToken, {
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60,
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: "strict",
+    // If tokens were rotated during this request, update the client cookies
+    if (rotationData) {
+      const csrfToken = generateCsrfToken();
+      setAuthCookies(response, {
+        accessToken: rotationData.accessToken,
+        refreshToken: rotationData.refreshToken,
+        csrfToken,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          mustChangePassword: user.mustChangePassword,
+          tenantId: user.tenantId,
+          twoFactorEnabled: user.twoFactorEnabled,
+        },
       });
     }
 

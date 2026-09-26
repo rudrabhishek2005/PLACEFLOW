@@ -1,34 +1,56 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { revokeToken, verifyJwt } from "@/lib/jwt";
+import { revokeToken, verifyAccessToken } from "@/lib/jwt";
+import { clearAuthCookies, AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * POST /api/auth/logout
+ *
+ * Secure Logout & Server-Side Session Revocation:
+ *
+ * Security Architecture & Flow:
+ * 1. Server-Side Token Revocation:
+ *    - Revokes the refresh token in PostgreSQL (`isRevoked = true`) and memory cache.
+ *    - This guarantees that even if a stolen copy of the refresh token exists elsewhere,
+ *      it can no longer be exchanged for a new access token.
+ * 2. Complete Client Cookie Invalidation:
+ *    - Sets expiration dates in the past (`expires: 1970-01-01`) for:
+ *      a) `placeflow_access_token` (path: `/`)
+ *      b) `placeflow_refresh_token` (path: `/api/auth/refresh`)
+ *      c) `placeflow_user` (path: `/`)
+ *      d) `placeflow_csrf_token` (path: `/`)
+ * 3. Audit Logging:
+ *    - Logs security audit trail with user ID, IP address, and timestamp.
+ */
 export async function POST(request: Request) {
   const clientIp = getClientIp(request);
   const userAgent = request.headers.get("user-agent");
 
   try {
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get("placeflow_access_token")?.value;
-    const refreshToken = cookieStore.get("placeflow_refresh_token")?.value;
+    const accessToken = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    const refreshToken = cookieStore.get(AUTH_COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
     let userId: string | undefined;
     let email: string | undefined;
 
     if (accessToken) {
-      const check = verifyJwt(accessToken);
+      const check = verifyAccessToken(accessToken);
       if (check.valid && check.payload) {
         userId = check.payload.sub;
         email = check.payload.email;
       }
-      revokeToken(accessToken);
+      // Revoke access token in-memory cache
+      await revokeToken(accessToken);
     }
 
+    // Revoke refresh token server-side in DB
     if (refreshToken) {
-      revokeToken(refreshToken);
+      await revokeToken(refreshToken);
     }
 
     logSecurityEvent({
@@ -40,39 +62,19 @@ export async function POST(request: Request) {
       status: "SUCCESS",
     });
 
-    const isProduction = process.env.NODE_ENV === "production";
-    const response = NextResponse.json({ success: true, message: "Logged out successfully" });
-
-    // Clear access token cookie
-    response.cookies.set("placeflow_access_token", "", {
-      path: "/",
-      expires: new Date(0),
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
+    const response = NextResponse.json({
+      success: true,
+      message: "You have been logged out successfully.",
     });
 
-    // Clear refresh token cookie
-    response.cookies.set("placeflow_refresh_token", "", {
-      path: "/",
-      expires: new Date(0),
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    // Clear user cookie
-    response.cookies.set("placeflow_user", "", {
-      path: "/",
-      expires: new Date(0),
-      httpOnly: false,
-      secure: isProduction,
-      sameSite: "strict",
-    });
+    // Clear all authentication cookies
+    clearAuthCookies(response);
 
     return response;
   } catch (error: any) {
     console.error("Logout API Error:", error);
-    return NextResponse.json({ success: true, message: "Logged out" });
+    const response = NextResponse.json({ success: true, message: "Logged out." });
+    clearAuthCookies(response);
+    return response;
   }
 }

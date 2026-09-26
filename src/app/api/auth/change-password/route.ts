@@ -3,7 +3,9 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { BCRYPT_SALT_ROUNDS, validateStrongPassword, sanitizeUser } from "@/lib/security";
-import { issueAuthTokens, revokeAllUserSessions, verifyJwt } from "@/lib/jwt";
+import { issueAuthTokens, revokeAllUserSessions, verifyAccessToken } from "@/lib/jwt";
+import { setAuthCookies, AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { generateCsrfToken } from "@/lib/csrf";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { getClientIp } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
@@ -23,11 +25,11 @@ export async function POST(request: Request) {
 
     // Check JWT access token or session cookie if userId / email not directly passed
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get("placeflow_access_token")?.value;
-    const sessionCookie = cookieStore.get("placeflow_user")?.value;
+    const accessToken = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    const sessionCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
 
     if (accessToken) {
-      const check = verifyJwt(accessToken);
+      const check = verifyAccessToken(accessToken);
       if (check.valid && check.payload) {
         targetUserId = check.payload.sub;
         targetEmail = check.payload.email;
@@ -127,18 +129,24 @@ export async function POST(request: Request) {
       },
     });
 
-    // 6. Invalidate all previous JWT sessions across devices
-    revokeAllUserSessions(user.id);
+    // 6. Invalidate all previous JWT sessions across devices by incrementing tokenVersion
+    await revokeAllUserSessions(user.id);
 
-    // 7. Issue fresh JWT access and refresh token pair
-    const tokens = issueAuthTokens({
+    // 7. Re-fetch user with updated tokenVersion
+    const refreshedUser = await prisma.user.findUnique({
+      where: { id: user.id },
+    });
+
+    // 8. Issue fresh JWT access and refresh token pair with new tokenVersion
+    const tokens = await issueAuthTokens({
       id: updatedUser.id,
       email: updatedUser.email,
       role: updatedUser.role,
       tenantId: updatedUser.tenantId,
+      tokenVersion: refreshedUser?.tokenVersion ?? 0,
     });
 
-    // 8. Log security event
+    // 9. Log security event
     logSecurityEvent({
       event: "AUTH_PASSWORD_CHANGE",
       userId: updatedUser.id,
@@ -148,7 +156,7 @@ export async function POST(request: Request) {
       status: "SUCCESS",
     });
 
-    // 9. Send confirmation email
+    // 10. Send confirmation email
     await sendEmail({
       to: updatedUser.email,
       userId: updatedUser.id,
@@ -158,34 +166,21 @@ export async function POST(request: Request) {
       notificationType: "SUCCESS",
     });
 
-    const isProduction = process.env.NODE_ENV === "production";
+    const csrfToken = generateCsrfToken();
     const response = NextResponse.json({
       success: true,
       message: "Your password has been changed successfully.",
       redirectUrl: updatedUser.role === "SUPER_ADMIN" ? "/superadmin" : updatedUser.role === "COLLEGE_ADMIN" ? "/admin" : "/student",
       user: sanitizeUser(updatedUser),
+      csrfToken,
     });
 
     // Set updated cookies with strict security flags
-    response.cookies.set("placeflow_access_token", tokens.accessToken, {
-      path: "/",
-      maxAge: 15 * 60,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    response.cookies.set("placeflow_refresh_token", tokens.refreshToken, {
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    response.cookies.set(
-      "placeflow_user",
-      JSON.stringify({
+    setAuthCookies(response, {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      csrfToken,
+      user: {
         id: updatedUser.id,
         name: updatedUser.name,
         email: updatedUser.email,
@@ -193,15 +188,9 @@ export async function POST(request: Request) {
         status: updatedUser.status,
         mustChangePassword: false,
         tenantId: updatedUser.tenantId,
-      }),
-      {
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60,
-        httpOnly: false,
-        secure: isProduction,
-        sameSite: "strict",
-      }
-    );
+        twoFactorEnabled: updatedUser.twoFactorEnabled,
+      },
+    });
 
     return response;
   } catch (error: any) {

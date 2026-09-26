@@ -1,70 +1,100 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { prisma } from "@/lib/prisma";
-import { verifyJwt, issueAuthTokens, revokeToken } from "@/lib/jwt";
+import { rotateRefreshToken } from "@/lib/jwt";
+import { setAuthCookies, clearAuthCookies, AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { generateCsrfToken } from "@/lib/csrf";
 import { sanitizeUser } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * POST /api/auth/refresh
+ *
+ * Refresh Token Rotation (RTR) & Reuse Detection Endpoint:
+ *
+ * Security Architecture & Flow:
+ * 1. Scoped Cookie Ingestion:
+ *    - Refresh token is exclusively extracted from the `placeflow_refresh_token` httpOnly cookie.
+ *    - Because this cookie's path is strictly scoped to `/api/auth/refresh`, it is NEVER sent with regular API calls.
+ * 2. Signature & Expiry Verification:
+ *    - Verified using the isolated `JWT_REFRESH_SECRET`.
+ * 3. Single-Use Invalidation & Rotation:
+ *    - Every valid refresh request immediately invalidates the presented refresh token in PostgreSQL.
+ *    - A brand new refresh token with a new JTI is issued and persisted.
+ * 4. Token Reuse Detection (Replay / Theft Mitigation):
+ *    - If an already-rotated/revoked refresh token is sent again, the system treats it as token theft.
+ *    - ALL active sessions for that user are immediately revoked server-side by incrementing `tokenVersion`.
+ *    - All auth cookies are cleared on the client.
+ * 5. Secure Cookie Refresh:
+ *    - Sets the new short-lived access token (15 min) and new long-lived refresh token (7 days).
+ *    - Issues a fresh cryptographically signed CSRF token.
+ */
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
-    const refreshToken = cookieStore.get("placeflow_refresh_token")?.value;
+    const refreshToken = cookieStore.get(AUTH_COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
     if (!refreshToken) {
-      return NextResponse.json({ success: false, error: "Refresh token missing." }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Refresh token is missing from request." },
+        { status: 401 }
+      );
     }
 
-    const check = verifyJwt(refreshToken);
-    if (!check.valid || !check.payload || check.payload.type !== "refresh") {
-      return NextResponse.json({ success: false, error: "Invalid or expired refresh token." }, { status: 401 });
+    // Perform atomic rotation with reuse detection
+    const rotationResult = await rotateRefreshToken(refreshToken);
+
+    // If reuse of an old/revoked token was detected, clear all client cookies and return 401
+    if (!rotationResult.success) {
+      const errorResponse = NextResponse.json(
+        {
+          success: false,
+          reuseDetected: rotationResult.reuseDetected ?? false,
+          error: rotationResult.error || "Failed to refresh authentication session.",
+        },
+        { status: 401 }
+      );
+
+      if (rotationResult.reuseDetected) {
+        clearAuthCookies(errorResponse);
+      }
+
+      return errorResponse;
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: check.payload.sub },
-      include: { tenant: true, studentProfile: true },
-    });
+    const { user, accessToken, refreshToken: newRefreshToken } = rotationResult;
+    const csrfToken = generateCsrfToken();
+    const sanitizedUserData = sanitizeUser(user);
 
-    if (!user || user.status === "SUSPENDED") {
-      return NextResponse.json({ success: false, error: "User account inactive." }, { status: 401 });
-    }
-
-    // Revoke old refresh token (Token Rotation!)
-    revokeToken(refreshToken);
-
-    // Issue fresh token pair
-    const tokens = issueAuthTokens({
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      tenantId: user.tenantId,
-    });
-
-    const isProduction = process.env.NODE_ENV === "production";
     const response = NextResponse.json({
       success: true,
-      user: sanitizeUser(user),
+      user: sanitizedUserData,
+      csrfToken,
     });
 
-    response.cookies.set("placeflow_access_token", tokens.accessToken, {
-      path: "/",
-      maxAge: 15 * 60, // 15 mins
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    response.cookies.set("placeflow_refresh_token", tokens.refreshToken, {
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
+    // Set rotated access and refresh cookies
+    setAuthCookies(response, {
+      accessToken: accessToken!,
+      refreshToken: newRefreshToken!,
+      csrfToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
+        tenantId: user.tenantId,
+        twoFactorEnabled: user.twoFactorEnabled,
+      },
     });
 
     return response;
   } catch (error: any) {
-    console.error("Token Refresh Error:", error);
-    return NextResponse.json({ success: false, error: "Failed to refresh token." }, { status: 500 });
+    console.error("Refresh Token Endpoint Error:", error);
+    return NextResponse.json(
+      { success: false, error: "An unexpected error occurred while refreshing session." },
+      { status: 500 }
+    );
   }
 }

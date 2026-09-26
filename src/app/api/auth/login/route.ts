@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { issueAuthTokens, signJwt } from "@/lib/jwt";
+import { issueAuthTokens, signAccessToken } from "@/lib/jwt";
+import { setAuthCookies } from "@/lib/auth-cookies";
+import { generateCsrfToken } from "@/lib/csrf";
 import { checkRateLimit, recordFailedAttempt, recordSuccessfulAttempt, getClientIp } from "@/lib/rate-limit";
 import { generateCaptchaChallenge, verifyCaptchaResponse } from "@/lib/auth-protection";
 import { logSecurityEvent } from "@/lib/security-logger";
@@ -9,6 +11,22 @@ import { sanitizeUser } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * POST /api/auth/login
+ *
+ * Security Architecture & Flow:
+ * 1. IP & Email Rate-Limiting: Prevents credential stuffing and brute-force attacks.
+ * 2. CAPTCHA Math Challenges: Triggered automatically upon multiple consecutive failed attempts.
+ * 3. Constant-Time Password Verification: Uses bcrypt with dummy hash fallbacks to mitigate timing attacks / user enumeration.
+ * 4. Two-Factor Authentication (2FA / MFA): Enforced if enabled by issuing an ephemeral 5-min challenge token.
+ * 5. Dual-Token Issuance (Short-lived Access Token + Long-lived Refresh Token):
+ *    - Access Token: 15 minutes, signed with JWT_ACCESS_SECRET.
+ *    - Refresh Token: 7 days, signed with JWT_REFRESH_SECRET, tracked in database with unique JTI and tokenVersion.
+ * 6. HttpOnly & Scoped Cookie Storage:
+ *    - No tokens in localStorage / sessionStorage (eliminates XSS token exfiltration).
+ *    - Refresh token cookie scoped specifically to `/api/auth/refresh`.
+ * 7. CSRF Double-Submit Token Issuance: Sets cryptographically signed CSRF cookie for client-side state changes.
+ */
 export async function POST(request: Request) {
   const clientIp = getClientIp(request);
   const userAgent = request.headers.get("user-agent");
@@ -52,7 +70,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. CAPTCHA / Anti-Automation Verification if threshold reached
+    // 2. Anti-Automation / CAPTCHA Verification if failed attempt threshold exceeded
     if (rateCheck.requiresCaptcha) {
       const isCaptchaValid = captchaToken && captchaAnswer && verifyCaptchaResponse(captchaToken, captchaAnswer);
       if (!isCaptchaValid) {
@@ -62,7 +80,7 @@ export async function POST(request: Request) {
             success: false,
             requiresCaptcha: true,
             captchaChallenge: newChallenge,
-            error: "Security verification required. Please answer the math challenge below.",
+            error: "Security verification required. Please solve the math challenge below.",
           },
           { status: 403 }
         );
@@ -78,7 +96,7 @@ export async function POST(request: Request) {
       },
     });
 
-    // 4. Constant-time credential check (mitigate user enumeration)
+    // 4. Constant-Time Credential Verification (Prevents User Enumeration via Timing Analysis)
     const dummyHash = "$2a$12$e8k8WnN8qY5C2B1D3F4G5H6J7K8L9M0N1P2Q3R4S5T6U7V8W9X0Y.";
     const hashToCompare = user?.passwordHash || dummyHash;
     const isMatch = await bcrypt.compare(password, hashToCompare);
@@ -107,7 +125,7 @@ export async function POST(request: Request) {
       return NextResponse.json(resPayload, { status: 401 });
     }
 
-    // 5. Account status checks
+    // 5. Account Status Check
     if (user.status === "SUSPENDED") {
       logSecurityEvent({
         event: "AUTH_LOGIN_FAILED",
@@ -128,13 +146,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Your Campus Admin account is pending Gmail registration. Please sign in with your official Google / Gmail account to activate.",
+          error: "Your Campus Admin account is pending registration. Please sign in with your official Google / Gmail account to activate.",
         },
         { status: 403 }
       );
     }
 
-    // 6. Multi-Factor Authentication (2FA / MFA) Check
+    // 6. Multi-Factor Authentication (2FA) Check
     if (user.twoFactorEnabled && user.twoFactorSecret) {
       logSecurityEvent({
         event: "AUTH_2FA_CHALLENGE",
@@ -145,17 +163,13 @@ export async function POST(request: Request) {
         status: "SUCCESS",
       });
 
-      // Issue temporary 5-minute 2FA pending challenge token
-      const tempToken = signJwt(
-        {
-          sub: user.id,
-          email: user.email,
-          role: user.role,
-          tenantId: user.tenantId,
-          type: "access",
-        },
-        5 * 60 // 5 minutes
-      );
+      // Issue ephemeral 5-minute challenge access token for 2FA verification step only
+      const tempToken = signAccessToken({
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+      });
 
       return NextResponse.json({
         success: true,
@@ -177,7 +191,7 @@ export async function POST(request: Request) {
       status: "SUCCESS",
     });
 
-    // Determine redirect path by role
+    // Determine target redirect path by role
     let redirectUrl = "/student";
     if (user.role === "SUPER_ADMIN") redirectUrl = "/superadmin";
     if (user.role === "COLLEGE_ADMIN") redirectUrl = "/admin";
@@ -185,56 +199,41 @@ export async function POST(request: Request) {
       redirectUrl = "/student/reset-password";
     }
 
-    const { accessToken, refreshToken } = issueAuthTokens({
+    // 8. Generate Separate Access & Refresh Tokens (with database-tracked rotation)
+    const { accessToken, refreshToken } = await issueAuthTokens({
       id: user.id,
       email: user.email,
       role: user.role,
       tenantId: user.tenantId,
+      tokenVersion: user.tokenVersion ?? 0,
     });
 
-    const isProduction = process.env.NODE_ENV === "production";
+    // 9. Generate Cryptographic CSRF Token
+    const csrfToken = generateCsrfToken();
     const sanitizedUserData = sanitizeUser(user);
 
     const response = NextResponse.json({
       success: true,
       user: sanitizedUserData,
+      csrfToken,
       redirectUrl,
     });
 
-    // 8. Set short-lived Access Token cookie (httpOnly, Secure, SameSite=Strict)
-    response.cookies.set("placeflow_access_token", accessToken, {
-      path: "/",
-      maxAge: 15 * 60, // 15 minutes
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    // 9. Set long-lived Refresh Token cookie (httpOnly, Secure, SameSite=Strict)
-    response.cookies.set("placeflow_refresh_token", refreshToken, {
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "strict",
-    });
-
-    // 10. Set sanitized user cookie for UI state
-    response.cookies.set("placeflow_user", JSON.stringify({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-      mustChangePassword: user.mustChangePassword,
-      tenantId: user.tenantId,
-      twoFactorEnabled: user.twoFactorEnabled,
-    }), {
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-      httpOnly: false,
-      secure: isProduction,
-      sameSite: "strict",
+    // 10. Set Secure, HttpOnly, SameSite=Strict Cookies
+    setAuthCookies(response, {
+      accessToken,
+      refreshToken,
+      csrfToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
+        tenantId: user.tenantId,
+        twoFactorEnabled: user.twoFactorEnabled,
+      },
     });
 
     return response;

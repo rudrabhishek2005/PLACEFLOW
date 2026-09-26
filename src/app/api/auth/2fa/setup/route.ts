@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { verifyJwt } from "@/lib/jwt";
+import { verifyAccessToken } from "@/lib/jwt";
 import { generateTotpSecret, generateOtpAuthUri, generateBackupCodes } from "@/lib/totp";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     let userEmail: string | null = null;
 
     if (accessToken) {
-      const verifyRes = verifyJwt(accessToken);
+      const verifyRes = verifyAccessToken(accessToken);
       if (verifyRes.valid && verifyRes.payload) {
         userId = verifyRes.payload.sub;
         userEmail = verifyRes.payload.email;

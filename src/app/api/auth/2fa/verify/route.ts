@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { verifyJwt, issueAuthTokens } from "@/lib/jwt";
+import { verifyAccessToken, issueAuthTokens } from "@/lib/jwt";
+import { setAuthCookies, AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { generateCsrfToken } from "@/lib/csrf";
 import { verifyTotp, verifyBackupCode } from "@/lib/totp";
 import { logSecurityEvent } from "@/lib/security-logger";
 import { getClientIp } from "@/lib/rate-limit";
@@ -15,11 +17,11 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { token, backupCode, tempToken, action } = body;
+    const { token, backupCode, tempToken } = body;
 
     // Mode A: Completing 2FA Login Challenge (tempToken provided)
     if (tempToken) {
-      const jwtCheck = verifyJwt(tempToken);
+      const jwtCheck = verifyAccessToken(tempToken);
       if (!jwtCheck.valid || !jwtCheck.payload) {
         return NextResponse.json({ success: false, error: "2FA session expired. Please sign in again." }, { status: 401 });
       }
@@ -78,11 +80,12 @@ export async function POST(request: Request) {
         status: "SUCCESS",
       });
 
-      const { accessToken, refreshToken } = issueAuthTokens({
+      const { accessToken, refreshToken } = await issueAuthTokens({
         id: user.id,
         email: user.email,
         role: user.role,
         tenantId: user.tenantId,
+        tokenVersion: user.tokenVersion ?? 0,
       });
 
       let redirectUrl = "/student";
@@ -92,44 +95,28 @@ export async function POST(request: Request) {
         redirectUrl = "/student/reset-password";
       }
 
-      const isProduction = process.env.NODE_ENV === "production";
+      const csrfToken = generateCsrfToken();
       const response = NextResponse.json({
         success: true,
         user: sanitizeUser(user),
+        csrfToken,
         redirectUrl,
       });
 
-      response.cookies.set("placeflow_access_token", accessToken, {
-        path: "/",
-        maxAge: 15 * 60,
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: "strict",
-      });
-
-      response.cookies.set("placeflow_refresh_token", refreshToken, {
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60,
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: "strict",
-      });
-
-      response.cookies.set("placeflow_user", JSON.stringify({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        mustChangePassword: user.mustChangePassword,
-        tenantId: user.tenantId,
-        twoFactorEnabled: true,
-      }), {
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60,
-        httpOnly: false,
-        secure: isProduction,
-        sameSite: "strict",
+      setAuthCookies(response, {
+        accessToken,
+        refreshToken,
+        csrfToken,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          mustChangePassword: user.mustChangePassword,
+          tenantId: user.tenantId,
+          twoFactorEnabled: true,
+        },
       });
 
       return response;
@@ -137,12 +124,12 @@ export async function POST(request: Request) {
 
     // Mode B: Enabling 2FA on Authenticated Session
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get("placeflow_access_token")?.value;
-    const userCookie = cookieStore.get("placeflow_user")?.value;
+    const accessToken = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    const userCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
 
     let userId: string | null = null;
     if (accessToken) {
-      const check = verifyJwt(accessToken);
+      const check = verifyAccessToken(accessToken);
       if (check.valid && check.payload) userId = check.payload.sub;
     }
     if (!userId && userCookie) {

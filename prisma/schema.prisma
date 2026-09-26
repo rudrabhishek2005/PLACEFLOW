@@ -104,6 +104,7 @@ model User {
   twoFactorBackupCodes String[]    @default([])
   passwordResetToken   String?
   passwordResetExpires DateTime?
+  tokenVersion         Int         @default(0)
   
   tenantId       String?
   tenant         Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -112,9 +113,25 @@ model User {
   applications   Application[]
   notifications  Notification[]
   cgpaRequests   CgpaUpdateRequest[]
+  refreshTokens  RefreshToken[]
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String    @unique
+  tokenVersion Int       @default(0)
+  isRevoked    Boolean   @default(false)
+  replacedBy   String?
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 model StudentProfile {
