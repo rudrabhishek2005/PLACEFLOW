@@ -82,6 +82,7 @@ export async function POST(request: Request) {
       tenantId: user.tenantId,
       subject: "PlaceFlow Account: Password Reset Request",
       text: `Hello ${user.name},\n\nWe received a request to reset your PlaceFlow password.\n\nClick the link below to set a new password. This link is single-use and will expire in 15 minutes:\n\n${resetUrl}\n\nIf you did not request this, please disregard this email and your password will remain unchanged.\n\nPlacement Cell Security Team`,
+      link: resetUrl,
       notificationType: "WARNING",
     });
 

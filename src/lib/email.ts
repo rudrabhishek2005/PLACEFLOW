@@ -22,6 +22,9 @@ function createTransporter() {
     port: Number(SMTP_PORT || 465),
     secure: SMTP_SECURE === "true",
     auth: { user: SMTP_USER, pass: SMTP_PASS },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
   });
 }
 
@@ -64,31 +67,41 @@ export async function sendEmail(
   const transporter = createTransporter();
   if (transporter) {
     try {
+      const formattedHtml =
+        html ||
+        `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#1e293b;background:#f8fafc;padding:24px 12px">
+          <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:28px 32px;border-radius:16px 16px 0 0;text-align:center">
+            <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px">PlaceFlow</h1>
+            <p style="color:#e0e7ff;margin:6px 0 0;font-size:13px;font-weight:500">Official Campus Placement Management Platform</p>
+          </div>
+          <div style="background:#ffffff;padding:36px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05)">
+            <h2 style="margin:0 0 18px;color:#0f172a;font-size:18px;font-weight:700">${subject}</h2>
+            <div style="color:#334155;line-height:1.7;font-size:14px;white-space:pre-line">${bodyText}</div>
+            ${
+              link
+                ? `<div style="margin-top:28px;text-align:center">
+                    <a href="${link}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 2px 4px rgba(79,70,229,0.3)">
+                      Access PlaceFlow Portal →
+                    </a>
+                  </div>`
+                : ""
+            }
+            <div style="margin-top:32px;padding-top:20px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b">
+              <p style="margin:0"><strong>Security Notice:</strong> If you did not expect this communication or have questions regarding your campus credentials, please contact your university placement coordinator.</p>
+            </div>
+          </div>
+          <p style="text-align:center;color:#94a3b8;font-size:11px;margin:20px 0 0">
+            © 2026 PlaceFlow Inc. · Automated Dispatch System · Do not reply directly to this email.
+          </p>
+        </div>`;
+
       const info = await transporter.sendMail({
         from: fromAddress,
         replyTo: cleanFromEmail,
         to,
         subject,
         text: bodyText,
-        html:
-          html ||
-          `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#1e293b">
-            <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:28px 32px;border-radius:16px 16px 0 0;text-align:center">
-              <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px">PlaceFlow</h1>
-              <p style="color:#e0e7ff;margin:6px 0 0;font-size:13px;font-weight:500">Official Campus Placement Management Platform</p>
-            </div>
-            <div style="background:#ffffff;padding:36px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05)">
-              <h2 style="margin:0 0 18px;color:#0f172a;font-size:18px;font-weight:700">${subject}</h2>
-              <div style="color:#334155;line-height:1.65;font-size:14px;white-space:pre-line">${bodyText}</div>
-              ${link ? `<div style="margin-top:28px;text-align:center"><a href="${link}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 2px 4px rgba(79,70,229,0.3)">Open PlaceFlow Portal →</a></div>` : ""}
-              <div style="margin-top:32px;padding-top:20px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b">
-                <p style="margin:0"><strong>Security Notice:</strong> If you did not expect this communication or have questions regarding your campus access, please contact your university placement coordinator.</p>
-              </div>
-            </div>
-            <p style="text-align:center;color:#94a3b8;font-size:11px;margin:20px 0 0">
-              © 2026 PlaceFlow Inc. · Automated Dispatch System · Do not reply directly to this email.
-            </p>
-          </div>`,
+        html: formattedHtml,
       });
       console.log(`   ✅ Email delivered via SMTP — MessageId: ${info.messageId}`);
     } catch (smtpErr) {

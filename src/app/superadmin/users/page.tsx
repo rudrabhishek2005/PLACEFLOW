@@ -723,12 +723,28 @@ export default function SuperAdminUsersPage() {
                       <Input
                         id="batch"
                         type="number"
-                        placeholder="2026"
+                        placeholder="e.g. 2026"
                         value={batch}
                         onChange={(e) => setBatch(e.target.value)}
-                        className="h-8 text-xs font-semibold"
+                        className="h-8 text-xs font-semibold font-mono"
                         required
                       />
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {[2024, 2025, 2026, 2027, 2028, 2029].map((yr) => (
+                          <button
+                            type="button"
+                            key={yr}
+                            onClick={() => setBatch(yr.toString())}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+                              batch === yr.toString()
+                                ? "bg-primary text-primary-foreground border-primary font-bold"
+                                : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
+                            }`}
+                          >
+                            {yr}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="cg" className="text-xs">CGPA</Label>

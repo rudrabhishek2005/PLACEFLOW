@@ -93,6 +93,7 @@ export async function POST(request: Request) {
         tenantId: drive.tenantId,
         subject: `Reminder: Drive for ${drive.companyName} closes on ${deadlineStr}. You are eligible — apply now!`,
         text: `Hello ${student.name},\n\nReminder: Drive for ${drive.companyName} closes on ${deadlineStr}. You are eligible — apply now!\n\nRole: ${drive.roleTitle}\nPackage: ₹${drive.ctcLpa || "Competitive"} LPA\nLocation: ${drive.location}\n\nPlease visit the student placement portal to submit your 1-click application before the deadline: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/student/drives`,
+        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/student/drives`,
         notificationType: "DRIVE",
       });
       sentCount++;

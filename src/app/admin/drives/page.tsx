@@ -82,6 +82,21 @@ function DrivesContent() {
   const [attachmentName, setAttachmentName] = useState("");
   const [isUploadingJd, setIsUploadingJd] = useState(false);
   const [eligibleBatches, setEligibleBatches] = useState<number[]>([new Date().getFullYear()]);
+  const [customBatchInput, setCustomBatchInput] = useState("");
+  const [availableBatchOptions, setAvailableBatchOptions] = useState<number[]>([2024, 2025, 2026, 2027, 2028, 2029, 2030]);
+
+  const handleAddCustomBatch = () => {
+    const val = parseInt(customBatchInput.trim(), 10);
+    if (val && val >= 2000 && val <= 2100) {
+      if (!availableBatchOptions.includes(val)) {
+        setAvailableBatchOptions((prev) => [...prev, val].sort((a, b) => a - b));
+      }
+      if (!eligibleBatches.includes(val)) {
+        setEligibleBatches((prev) => [...prev, val].sort((a, b) => a - b));
+      }
+      setCustomBatchInput("");
+    }
+  };
 
   const handleJdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -437,9 +452,15 @@ function DrivesContent() {
 
                 {/* Eligible Batches (Feature 6) */}
                 <div className="space-y-2 pt-2">
-                  <Label className="font-semibold text-xs">Eligible Graduation Batches</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {[2024, 2025, 2026, 2027].map((b) => {
+                  <div className="flex items-center justify-between">
+                    <Label className="font-semibold text-xs">Eligible Graduation Batches</Label>
+                    <span className="text-[11px] text-muted-foreground">
+                      Selected: {eligibleBatches.length > 0 ? eligibleBatches.map(b => `Class of ${b}`).join(", ") : "All Batches"}
+                    </span>
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center gap-2">
+                    {availableBatchOptions.map((b) => {
                       const isSel = eligibleBatches.includes(b);
                       return (
                         <button
@@ -447,12 +468,12 @@ function DrivesContent() {
                           key={b}
                           onClick={() => {
                             setEligibleBatches((prev) =>
-                              isSel ? prev.filter((x) => x !== b) : [...prev, b]
+                              isSel ? prev.filter((x) => x !== b) : [...prev, b].sort((x, y) => x - y)
                             );
                           }}
                           className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all ${
                             isSel
-                              ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                              ? "bg-primary text-primary-foreground border-primary shadow-2xs ring-1 ring-primary/40"
                               : "bg-background text-muted-foreground border-border hover:bg-muted"
                           }`}
                         >
@@ -460,6 +481,33 @@ function DrivesContent() {
                         </button>
                       );
                     })}
+                  </div>
+
+                  {/* Add Custom Batch Manually */}
+                  <div className="flex items-center gap-2 pt-1 max-w-xs">
+                    <Input
+                      type="number"
+                      placeholder="Add custom batch (e.g. 2028)"
+                      value={customBatchInput}
+                      onChange={(e) => setCustomBatchInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddCustomBatch();
+                        }
+                      }}
+                      className="h-8 text-xs font-mono"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddCustomBatch}
+                      disabled={!customBatchInput.trim()}
+                      className="h-8 text-xs shrink-0 font-medium"
+                    >
+                      + Add Batch
+                    </Button>
                   </div>
                 </div>
 

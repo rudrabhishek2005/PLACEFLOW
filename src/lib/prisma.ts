@@ -15,10 +15,9 @@ function createPrismaClient(): PrismaClient {
   const pool = new Pool({
     connectionString: cleanConnectionString,
     ssl: { rejectUnauthorized: false },
-    max: 5,
+    max: 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 30000,
-    allowExitOnIdle: true,
   });
 
   pool.on("error", (err) => {
