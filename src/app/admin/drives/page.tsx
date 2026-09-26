@@ -98,9 +98,17 @@ function DrivesContent() {
         body: formData,
       });
 
-      const json = await res.json();
+      const text = await res.text();
+      let json: any;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error("Server returned an invalid response. Please verify your connection or file format.");
+      }
+
       if (res.ok && json.success) {
-        setAttachmentUrl(json.url);
+        const uploadedUrl = json.fileUrl || json.url || "";
+        setAttachmentUrl(uploadedUrl);
         setAttachmentName(json.filename || file.name);
       } else {
         alert(json.error || "Failed to upload JD document.");

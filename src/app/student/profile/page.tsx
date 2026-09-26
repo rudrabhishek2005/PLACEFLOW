@@ -281,9 +281,16 @@ export default function StudentProfilePage() {
         method: "POST",
         body: formData,
       });
-      const uploadData = await uploadRes.json();
+      const uploadText = await uploadRes.text();
+      let uploadData: any;
+      try {
+        uploadData = JSON.parse(uploadText);
+      } catch {
+        throw new Error("Server returned an invalid response during proof upload.");
+      }
 
-      if (!uploadRes.ok || !uploadData.success || !uploadData.fileUrl) {
+      const proofUrl = uploadData.fileUrl || uploadData.url;
+      if (!uploadRes.ok || !uploadData.success || !proofUrl) {
         throw new Error(uploadData.error || "Failed to upload proof document.");
       }
 
