@@ -21,6 +21,7 @@ import {
   Check,
 } from "lucide-react";
 import confetti from "canvas-confetti";
+import { downloadFile } from "@/lib/download";
 
 export default function StudentApplicationsPage() {
   const { activeStudent, drives, applications, uploadOfferLetter } = useAppState();
@@ -295,15 +296,16 @@ Verified by PlaceFlow Campus Portal.`;
                         {/* Upload / Download Actions */}
                         <div className="flex items-center gap-2 shrink-0">
                           {app.offerLetterUrl && (
-                            <a
-                              href={app.offerLetterUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/80 font-bold text-xs border border-border transition-colors shadow-2xs"
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => downloadFile(app.offerLetterUrl, `Offer_Letter_${drive?.companyName || "Company"}_${activeStudent.rollNo}.pdf`)}
+                              className="inline-flex items-center gap-1.5 font-bold text-xs shadow-2xs"
                             >
                               <Download className="w-3.5 h-3.5 text-primary" />
                               <span>View / Download</span>
-                            </a>
+                            </Button>
                           )}
 
                           <label className="relative cursor-pointer">

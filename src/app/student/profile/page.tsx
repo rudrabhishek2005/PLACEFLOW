@@ -35,6 +35,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { secureFetch } from "@/lib/api-client";
+import { downloadFile } from "@/lib/download";
 
 export default function StudentProfilePage() {
   const { activeStudent, updateStudentProfile, refreshData } = useAppState();
@@ -47,11 +48,13 @@ export default function StudentProfilePage() {
   const [githubUrl, setGithubUrl] = useState(activeStudent.githubUrl || "");
   const [resumeName, setResumeName] = useState(activeStudent.resumeName || "");
   const [isSaved, setIsSaved] = useState(false);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
 
   // Multi-resume state matching Haveloc multi-resume manager
   interface StudentResumeItem {
     id: string;
     name: string;
+    url?: string;
     isDefault: boolean;
     uploadedAt: string;
   }
@@ -62,6 +65,7 @@ export default function StudentProfilePage() {
         {
           id: "res_1",
           name: activeStudent.resumeName,
+          url: activeStudent.resumeUrl || undefined,
           isDefault: true,
           uploadedAt: "Default Resume",
         },
@@ -226,26 +230,69 @@ export default function StudentProfilePage() {
     setTimeout(() => setIsSaved(false), 2000);
   };
 
-  const handleResumeAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleResumeAdd = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const newRes: StudentResumeItem = {
-        id: `res_${Date.now()}`,
-        name: file.name,
-        isDefault: resumes.length === 0,
-        uploadedAt: "Just now",
+      setIsUploadingResume(true);
+
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const dataUri = event.target?.result as string;
+
+        const newRes: StudentResumeItem = {
+          id: `res_${Date.now()}`,
+          name: file.name,
+          url: dataUri,
+          isDefault: true,
+          uploadedAt: "Just now",
+        };
+
+        setResumes((prev) => [newRes, ...prev.map((r) => ({ ...r, isDefault: false }))]);
+        setResumeName(file.name);
+
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("folder", "resumes");
+
+          const res = await fetch("/api/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+          const effectiveUrl = data.success && data.url ? data.url : dataUri;
+
+          await updateStudentProfile(activeStudent.id, {
+            resumeName: file.name,
+            resumeUrl: effectiveUrl,
+          });
+        } catch (err) {
+          console.warn("Using local Data URI fallback for resume:", err);
+          await updateStudentProfile(activeStudent.id, {
+            resumeName: file.name,
+            resumeUrl: dataUri,
+          });
+        } finally {
+          setIsUploadingResume(false);
+        }
       };
-      setResumes((prev) => [...prev, newRes]);
-      setResumeName(file.name);
+
+      reader.readAsDataURL(file);
     }
   };
 
-  const handleSetDefaultResume = (id: string) => {
+  const handleSetDefaultResume = async (id: string) => {
     setResumes((prev) =>
       prev.map((r) => ({ ...r, isDefault: r.id === id }))
     );
     const chosen = resumes.find((r) => r.id === id);
-    if (chosen) setResumeName(chosen.name);
+    if (chosen) {
+      setResumeName(chosen.name);
+      await updateStudentProfile(activeStudent.id, {
+        resumeName: chosen.name,
+        resumeUrl: chosen.url || activeStudent.resumeUrl,
+      });
+    }
   };
 
   const handleDeleteResume = (id: string) => {
@@ -577,9 +624,9 @@ export default function StudentProfilePage() {
                     )}
                     <Button
                       size="sm"
-                      variant="ghost"
-                      onClick={() => window.open(activeStudent.resumeUrl || "#", "_blank")}
-                      className="text-xs h-8 gap-1"
+                      variant="outline"
+                      onClick={() => downloadFile(res.url || activeStudent.resumeUrl, res.name || `${activeStudent.name}_Resume.pdf`)}
+                      className="text-xs h-8 gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
                     >
                       <Download className="w-3.5 h-3.5" /> Download
                     </Button>

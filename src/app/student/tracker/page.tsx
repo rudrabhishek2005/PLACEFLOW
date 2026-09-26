@@ -34,6 +34,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { downloadFile } from "@/lib/download";
 
 interface DriveRoundItem {
   number: number;
@@ -446,25 +447,29 @@ export default function StudentTrackerPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="text-xs gap-1"
+                        className="text-xs gap-1.5 font-semibold"
                         onClick={() =>
-                          window.open(activeStudent?.resumeUrl || "#", "_blank")
+                          downloadFile(
+                            activeStudent?.resumeUrl,
+                            activeStudent?.resumeName || `${activeStudent?.name || "Candidate"}_Resume.pdf`
+                          )
                         }
                       >
-                        <Download className="w-3.5 h-3.5" /> Download Resume
+                        <Download className="w-3.5 h-3.5 text-emerald-600" /> Download Resume
                       </Button>
 
                       {selectedApp.status === "SELECTED" && selectedApp.offerLetterUrl && (
                         <Button
                           size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shadow-sm shadow-emerald-600/20"
                           onClick={() => {
-                            if (selectedApp.offerLetterUrl) {
-                              window.open(selectedApp.offerLetterUrl, "_blank");
-                            }
+                            downloadFile(
+                              selectedApp.offerLetterUrl,
+                              `${selectedApp.companyName}_Offer_Letter.pdf`
+                            );
                           }}
                         >
-                          <Sparkles className="w-3.5 h-3.5" /> View Offer Letter
+                          <Sparkles className="w-3.5 h-3.5" /> Download Offer Letter
                         </Button>
                       )}
                     </div>
