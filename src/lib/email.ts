@@ -19,24 +19,39 @@ function createTransporter() {
   if (cachedTransporter) return cachedTransporter;
 
   const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.warn("⚠️ SMTP credentials incomplete. Email dispatch running in fallback mode.");
+  if (!SMTP_USER || !SMTP_PASS) {
+    console.warn("⚠️ SMTP credentials incomplete (SMTP_USER/SMTP_PASS missing). Email dispatch running in fallback mode.");
     return null;
   }
 
   try {
-    cachedTransporter = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port: Number(SMTP_PORT || 465),
-      secure: SMTP_SECURE === "true" || SMTP_PORT === "465",
-      auth: { user: SMTP_USER, pass: SMTP_PASS },
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 20000,
-      tls: {
-        rejectUnauthorized: false,
-      },
-    });
+    const isGmail = !SMTP_HOST || SMTP_HOST.includes("gmail") || SMTP_USER.endsWith("@gmail.com");
+
+    if (isGmail) {
+      cachedTransporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: SMTP_USER,
+          pass: SMTP_PASS,
+        },
+        tls: {
+          rejectUnauthorized: false,
+        },
+      });
+    } else {
+      cachedTransporter = nodemailer.createTransport({
+        host: SMTP_HOST,
+        port: Number(SMTP_PORT || 587),
+        secure: SMTP_SECURE === "true",
+        auth: { user: SMTP_USER, pass: SMTP_PASS },
+        connectionTimeout: 15000,
+        greetingTimeout: 15000,
+        socketTimeout: 20000,
+        tls: {
+          rejectUnauthorized: false,
+        },
+      });
+    }
     return cachedTransporter;
   } catch (err) {
     console.error("❌ Failed to initialize SMTP transporter:", err);
