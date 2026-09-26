@@ -325,18 +325,89 @@ export default function StudentDrivesPage() {
         )}
       </div>
 
-      {/* Combinable Filters Bar */}
-      <Card className="shadow-2xs border-border/80">
-        <CardContent className="p-4 space-y-3">
+      {/* Combinable Filters Bar & Quick Chips */}
+      <Card className="shadow-xs border-border/80 rounded-2xl bg-card/90 backdrop-blur-md">
+        <CardContent className="p-4 sm:p-5 space-y-3.5">
+          {/* Quick Filter Segment Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            <button
+              onClick={() => {
+                setSelectedJobType("ALL");
+                setSelectedSalaryRange("ALL");
+                setFilterEligibility("ALL");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
+                selectedJobType === "ALL" && selectedSalaryRange === "ALL" && filterEligibility === "ALL"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              🎯 All Active ({drives.length})
+            </button>
+
+            <button
+              onClick={() => {
+                setSelectedSalaryRange("GT_20");
+                setSelectedJobType("DREAM");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                selectedSalaryRange === "GT_20" || selectedJobType === "DREAM"
+                  ? "bg-amber-500 text-white shadow-sm shadow-amber-500/25"
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" /> ✨ Dream Tier (≥ 15 LPA)
+            </button>
+
+            <button
+              onClick={() => {
+                setSelectedJobType("FULL_TIME");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
+                selectedJobType === "FULL_TIME"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20"
+              }`}
+            >
+              💼 Full Time (FTE)
+            </button>
+
+            <button
+              onClick={() => {
+                setSelectedJobType("INTERNSHIP");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
+                selectedJobType === "INTERNSHIP"
+                  ? "bg-purple-600 text-white shadow-sm"
+                  : "bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20"
+              }`}
+            >
+              🚀 Internships / PPO
+            </button>
+
+            <button
+              onClick={() => {
+                setFilterEligibility("ELIGIBLE");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                filterEligibility === "ELIGIBLE"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" /> ✓ 100% Eligible
+            </button>
+          </div>
+
           {/* Top Search and Reset */}
           <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search by company, role title, skills, location, or JD keywords..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-xs"
+                className="pl-9 h-9 text-xs rounded-xl"
               />
             </div>
             {isAnyFilterActive && (
@@ -344,7 +415,7 @@ export default function StudentDrivesPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleResetFilters}
-                className="gap-1.5 text-xs h-9 text-muted-foreground hover:text-foreground shrink-0"
+                className="gap-1.5 text-xs h-9 text-muted-foreground hover:text-foreground shrink-0 rounded-xl"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
               </Button>
@@ -357,7 +428,7 @@ export default function StudentDrivesPage() {
             <select
               value={selectedCompany}
               onChange={(e) => setSelectedCompany(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+              className="h-8.5 rounded-xl border border-input bg-background px-2.5 text-xs shadow-xs"
             >
               <option value="ALL">All Companies</option>
               {uniqueCompanies.map((c) => (
@@ -369,7 +440,7 @@ export default function StudentDrivesPage() {
             <select
               value={selectedJobType}
               onChange={(e) => setSelectedJobType(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+              className="h-8.5 rounded-xl border border-input bg-background px-2.5 text-xs shadow-xs"
             >
               <option value="ALL">All Offer Types</option>
               <option value="FULL_TIME">Full Time (FTE)</option>
@@ -381,7 +452,7 @@ export default function StudentDrivesPage() {
             <select
               value={selectedSalaryRange}
               onChange={(e) => setSelectedSalaryRange(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+              className="h-8.5 rounded-xl border border-input bg-background px-2.5 text-xs shadow-xs"
             >
               <option value="ALL">All Package Ranges</option>
               <option value="LT_6">&lt; 6 LPA</option>
@@ -394,7 +465,7 @@ export default function StudentDrivesPage() {
             <select
               value={selectedDeadline}
               onChange={(e) => setSelectedDeadline(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs font-semibold"
+              className="h-8.5 rounded-xl border border-input bg-background px-2.5 text-xs shadow-xs font-semibold"
             >
               <option value="ACTIVE">🟢 Active Deadlines</option>
               <option value="EXPIRED">🔴 Closed / Expired</option>
@@ -405,7 +476,7 @@ export default function StudentDrivesPage() {
             <select
               value={selectedAppStatus}
               onChange={(e) => setSelectedAppStatus(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+              className="h-8.5 rounded-xl border border-input bg-background px-2.5 text-xs shadow-xs"
             >
               <option value="ALL">All Applications</option>
               <option value="APPLIED">Applied Drives</option>
@@ -416,7 +487,7 @@ export default function StudentDrivesPage() {
             <select
               value={filterEligibility}
               onChange={(e) => setFilterEligibility(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs font-semibold text-primary"
+              className="h-8.5 rounded-xl border border-input bg-background px-2.5 text-xs shadow-xs font-semibold text-primary"
             >
               <option value="ALL">All Eligibility</option>
               <option value="ELIGIBLE">✓ Eligible Only</option>
@@ -448,14 +519,14 @@ export default function StudentDrivesPage() {
             <Card
               key={drive.id}
               onClick={() => setApplyingDrive(drive)}
-              className={`glow-card border-border/80 hover:border-primary/50 shadow-xs flex flex-col justify-between rounded-2xl bg-card cursor-pointer transition-all duration-200 hover:scale-[1.01] ${
-                hasApplied ? "border-emerald-500/40" : ""
-              }`}
+              className={`glow-card border-border/80 hover:border-primary/60 shadow-xs hover:shadow-lg flex flex-col justify-between rounded-3xl bg-card cursor-pointer transition-all duration-300 hover:-translate-y-1 overflow-hidden relative ${
+                drive.isDreamOffer ? "border-t-4 border-t-amber-500" : "border-t-4 border-t-primary"
+              } ${hasApplied ? "ring-2 ring-emerald-500/30" : ""}`}
             >
               <CardHeader className="p-5 pb-2">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-muted/60 p-2 flex items-center justify-center border border-border shrink-0 shadow-2xs">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-muted/70 p-2 flex items-center justify-center border border-border shrink-0 shadow-md ring-1 ring-border/40">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={drive.companyLogo || "/placeholder.svg"}
@@ -465,28 +536,20 @@ export default function StudentDrivesPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-sm text-foreground truncate">
+                        <span className="font-extrabold text-base text-foreground tracking-tight truncate">
                           {drive.companyName}
                         </span>
-                        {hasApplied ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Applied
-                          </span>
-                        ) : isEligible ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Eligible
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 border border-rose-500/30 flex items-center gap-1">
-                            <XCircle className="w-3 h-3" /> Not Eligible
+                        {drive.isDreamOffer && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 border border-amber-500/30 flex items-center gap-1">
+                            ✨ Dream
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-muted-foreground font-medium truncate">{drive.roleTitle}</div>
+                      <div className="text-xs text-muted-foreground font-semibold truncate mt-0.5">{drive.roleTitle}</div>
                     </div>
                   </div>
 
-                  <span className="text-xs font-bold text-foreground bg-secondary px-2.5 py-1 rounded-full shrink-0">
+                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full shrink-0 shadow-2xs">
                     ₹{drive.ctcLpa || "12"} LPA
                   </span>
                 </div>
@@ -498,7 +561,7 @@ export default function StudentDrivesPage() {
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" /> {drive.location}
                   </span>
-                  <span className={`flex items-center gap-1 font-semibold ${isDeadlinePassed ? "text-rose-600 dark:text-rose-400" : "text-amber-600"}`}>
+                  <span className={`flex items-center gap-1 font-bold ${isDeadlinePassed ? "text-rose-600 dark:text-rose-400" : "text-amber-600"}`}>
                     <Clock className="w-3.5 h-3.5" />
                     {(() => {
                       if (isDeadlinePassed) return "Deadline Passed";
@@ -515,9 +578,9 @@ export default function StudentDrivesPage() {
                 </div>
 
                 {/* Deadline Exact Date & Time */}
-                <div className="p-2 rounded-lg bg-muted/40 border border-border/80 text-[11px] flex items-center justify-between">
-                  <span className="text-muted-foreground">Deadline:</span>
-                  <span className={`font-semibold ${isDeadlinePassed ? "text-rose-600 line-through" : "text-foreground"}`}>
+                <div className="p-2.5 rounded-xl bg-muted/40 border border-border/80 text-[11px] flex items-center justify-between">
+                  <span className="text-muted-foreground">Application Cutoff:</span>
+                  <span className={`font-bold ${isDeadlinePassed ? "text-rose-600 line-through" : "text-foreground"}`}>
                     {formattedDeadline}
                   </span>
                 </div>
@@ -528,7 +591,7 @@ export default function StudentDrivesPage() {
                     <Calendar className="w-3 h-3" />
                     {drive.createdAt ? `Posted on ${new Date(drive.createdAt).toLocaleDateString()}` : "Active Drive"}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-extrabold text-[10px] border border-primary/20">
                     {drive.offerTypes?.join(", ") || "FULL_TIME"}
                   </span>
                 </div>
@@ -539,16 +602,16 @@ export default function StudentDrivesPage() {
                 </p>
 
                 {/* Eligibility Breakdown Pill */}
-                <div className="pt-2 border-t border-border">
+                <div className="pt-2 border-t border-border/70">
                   {isDeadlinePassed ? (
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20">
                       <Clock className="w-4 h-4 shrink-0" />
                       <span>Applications closed on {formattedDeadline}.</span>
                     </div>
                   ) : isEligible ? (
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Criteria Met: CGPA ≥ {drive.minCgpa}, Backlogs ≤ {drive.maxBacklogs}</span>
+                      <span>Criteria Met • CGPA ≥ {drive.minCgpa}, Backlogs ≤ {drive.maxBacklogs}</span>
                     </div>
                   ) : (
                     <div className="text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20 space-y-1">
@@ -573,18 +636,18 @@ export default function StudentDrivesPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => setAtsModalDrive(drive)}
-                    className="flex-1 text-[11px] h-8 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-semibold"
+                    className="flex-1 text-[11px] h-8.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold rounded-xl"
                   >
                     <Sparkles className="w-3.5 h-3.5" /> AI ATS Match
                   </Button>
                   <Button
                     size="sm"
                     onClick={() => setApplyingDrive(drive)}
-                    className={`flex-1 text-[11px] h-8 font-bold ${
+                    className={`flex-1 text-[11px] h-8.5 font-extrabold rounded-xl shadow-sm ${
                       hasApplied
                         ? "bg-muted text-muted-foreground cursor-default"
                         : isEligible
-                        ? "bg-primary hover:bg-primary/90 text-primary-foreground"
+                        ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/25"
                         : "bg-secondary text-secondary-foreground"
                     }`}
                   >
