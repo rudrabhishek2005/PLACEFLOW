@@ -815,6 +815,16 @@ export default function StudentDrivesPage() {
           const hasApplied = studentAppliedDriveIds.includes(drive.id);
           const { isEligible, reasons } = checkDriveEligibility(drive);
           const isPolicyLocked = isOfferLimitReached && !drive.isDreamOffer;
+          const isDeadlinePassed = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
+          const formattedDeadline = drive.deadline
+            ? new Date(drive.deadline).toLocaleString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "No Deadline Set";
 
           return (
             <Card
@@ -825,7 +835,9 @@ export default function StudentDrivesPage() {
                 }
               }}
               className={`shadow-xs transition-all flex flex-col justify-between ${
-                isPolicyLocked
+                isDeadlinePassed
+                  ? "opacity-70 border-border/60 bg-muted/10"
+                  : isPolicyLocked
                   ? "opacity-75 border-amber-500/30 bg-muted/10"
                   : isEligible
                   ? "hover:border-primary/50"
@@ -847,8 +859,12 @@ export default function StudentDrivesPage() {
                             ✨ Dream
                           </span>
                         )}
-                        {/* Clear Eligibility Badges */}
-                        {isPolicyLocked ? (
+                        {/* Clear Eligibility & Deadline Badges */}
+                        {isDeadlinePassed ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 border border-rose-500/30 flex items-center gap-1">
+                            <Clock className="w-3 h-3" /> Closed
+                          </span>
+                        ) : isPolicyLocked ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 flex items-center gap-1">
                             <Lock className="w-3 h-3" /> Quota Reached
                           </span>
@@ -873,20 +889,32 @@ export default function StudentDrivesPage() {
               </CardHeader>
 
               <CardContent className="space-y-4 pt-1">
-                {/* Location & Days Left Countdown */}
+                {/* Location & Precise Deadline Countdown */}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" /> {drive.location}
                   </span>
-                  <span className="flex items-center gap-1 font-semibold text-amber-600">
+                  <span className={`flex items-center gap-1 font-semibold ${isDeadlinePassed ? "text-rose-600 dark:text-rose-400" : "text-amber-600"}`}>
                     <Clock className="w-3.5 h-3.5" />
                     {(() => {
-                      const days = Math.ceil((new Date(drive.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-                      if (days > 1) return `${days} Days Left`;
-                      if (days === 1) return "1 Day Left";
-                      if (days === 0) return "Closes Today";
-                      return "Application Closed";
+                      if (isDeadlinePassed) return "Deadline Passed";
+                      const diffMs = new Date(drive.deadline).getTime() - Date.now();
+                      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                      const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                      if (days > 1) return `${days}d ${hours}h left`;
+                      if (days === 1) return `1d ${hours}h left`;
+                      if (hours > 0) return `${hours}h left`;
+                      const mins = Math.max(1, Math.floor(diffMs / (1000 * 60)));
+                      return `${mins}m left`;
                     })()}
+                  </span>
+                </div>
+
+                {/* Deadline Exact Date & Time */}
+                <div className="p-2 rounded-lg bg-muted/40 border border-border/80 text-[11px] flex items-center justify-between">
+                  <span className="text-muted-foreground">Deadline:</span>
+                  <span className={`font-semibold ${isDeadlinePassed ? "text-rose-600 line-through" : "text-foreground"}`}>
+                    {formattedDeadline}
                   </span>
                 </div>
 
@@ -924,7 +952,12 @@ export default function StudentDrivesPage() {
 
                 {/* Eligibility Pill */}
                 <div className="pt-2 border-t border-border">
-                  {isEligible ? (
+                  {isDeadlinePassed ? (
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20">
+                      <Clock className="w-4 h-4 shrink-0" />
+                      <span>Applications for this drive closed on {formattedDeadline}.</span>
+                    </div>
+                  ) : isEligible ? (
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>You meet all academic criteria! (CGPA &gt;= {drive.minCgpa})</span>
@@ -993,6 +1026,16 @@ export default function StudentDrivesPage() {
                     <Button disabled variant="outline" className="w-full text-xs font-semibold bg-muted">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-1.5" /> Applied (In Review)
                     </Button>
+                  ) : isDeadlinePassed ? (
+                    <div title={`Applications closed on ${formattedDeadline}`}>
+                      <Button
+                        disabled
+                        variant="outline"
+                        className="w-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 opacity-90 cursor-not-allowed flex items-center justify-center gap-1.5"
+                      >
+                        <Clock className="w-3.5 h-3.5" /> Application Closed (Deadline Passed)
+                      </Button>
+                    </div>
                   ) : isPolicyLocked ? (
                     <div title="Placement Policy Restriction: You have reached the campus placement offer quota. You can only apply to Dream Offers.">
                       <Button

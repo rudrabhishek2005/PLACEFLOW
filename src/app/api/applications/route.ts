@@ -61,6 +61,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Drive not found." }, { status: 404 });
     }
 
+    // Deadline Check: Block applications if deadline timestamp has passed
+    if (drive.deadline && new Date(drive.deadline).getTime() < Date.now()) {
+      const formattedDeadline = new Date(drive.deadline).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Applications for this placement drive have closed. The deadline was ${formattedDeadline}.`,
+        },
+        { status: 400 }
+      );
+    }
+
     const student = await prisma.user.findUnique({
       where: { id: studentId },
       include: { studentProfile: true },

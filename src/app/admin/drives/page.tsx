@@ -77,6 +77,9 @@ function DrivesContent() {
     d.setDate(d.getDate() + 14);
     return d.toISOString().split("T")[0];
   });
+  const [deadlineTime, setDeadlineTime] = useState("23:59");
+  const [isSubmittingDrive, setIsSubmittingDrive] = useState(false);
+  const [driveFeedback, setDriveFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [rounds, setRounds] = useState<DriveRoundData[]>([
     { roundNumber: 1, name: "Online Assessment", mode: "ONLINE" },
     { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
@@ -206,37 +209,70 @@ function DrivesContent() {
     setRounds((prev) => prev.filter((_, i) => i !== idx).map((r, i) => ({ ...r, roundNumber: i + 1 })));
   };
 
-  const handleCreateDriveSubmit = (e: React.FormEvent) => {
+  const handleCreateDriveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!companyName || !roleTitle) return;
+    if (!companyName || !roleTitle || !deadline) return;
 
-    addDrive({
-      tenantId: activeTenant.id,
-      companyName,
-      companyLogo: companyLogo || "https://upload.wikimedia.org/wikipedia/commons/e/ec/Zoho_Corporation_2019_logo.svg",
-      companyWebsite: companyWebsite || "https://example.com",
-      roleTitle,
-      jobDescription,
-      location,
-      ctcLpa: parseFloat(ctcLpa) || 10,
-      stipendPerMonth: parseInt(stipendPerMonth) || 0,
-      isCtcConfidential: false,
-      offerTypes: isDreamOffer ? ["FULL_TIME", "DREAM_OFFER"] : ["FULL_TIME"],
-      sector,
-      isDreamOffer,
-      eligibleBranches: selectedBranches,
-      minCgpa: parseFloat(minCgpa) || 0,
-      maxBacklogs: parseInt(maxBacklogs) || 0,
-      eligibleBatches: eligibleBatches.length > 0 ? eligibleBatches : [2025, 2026],
-      deadline: `${deadline}T23:59:59Z`,
-      driveDate: deadline,
-      attachmentUrl: attachmentUrl || undefined,
-      attachmentName: attachmentName || undefined,
-      status: "PUBLISHED",
-      rounds,
-    });
+    setIsSubmittingDrive(true);
+    setDriveFeedback(null);
 
-    setIsCreatingDrive(false);
+    try {
+      const combinedDeadline = `${deadline}T${deadlineTime || "23:59"}:00`;
+      const res = await addDrive({
+        tenantId: activeTenant.id,
+        companyName,
+        companyLogo: companyLogo || "https://upload.wikimedia.org/wikipedia/commons/e/ec/Zoho_Corporation_2019_logo.svg",
+        companyWebsite: companyWebsite || "https://example.com",
+        roleTitle,
+        jobDescription,
+        location,
+        ctcLpa: parseFloat(ctcLpa) || 10,
+        stipendPerMonth: parseInt(stipendPerMonth) || 0,
+        isCtcConfidential: false,
+        offerTypes: isDreamOffer ? ["FULL_TIME", "DREAM_OFFER"] : ["FULL_TIME"],
+        sector,
+        isDreamOffer,
+        eligibleBranches: selectedBranches.length > 0 ? selectedBranches : activeTenant.branches,
+        minCgpa: parseFloat(minCgpa) || 0,
+        maxBacklogs: parseInt(maxBacklogs) || 0,
+        eligibleBatches: eligibleBatches.length > 0 ? eligibleBatches : [2025, 2026],
+        deadline: new Date(combinedDeadline).toISOString(),
+        driveDate: deadline,
+        attachmentUrl: attachmentUrl || undefined,
+        attachmentName: attachmentName || undefined,
+        status: "PUBLISHED",
+        rounds,
+      });
+
+      if (res && !res.success) {
+        setDriveFeedback({ type: "error", message: res.error || "Failed to publish placement drive." });
+        setIsSubmittingDrive(false);
+        return;
+      }
+
+      setDriveFeedback({
+        type: "success",
+        message: `Placement Drive for ${companyName} (${roleTitle}) posted successfully! Eligible students are notified.`,
+      });
+
+      setTimeout(() => {
+        setIsCreatingDrive(false);
+        setDriveFeedback(null);
+        setCompanyName("");
+        setRoleTitle("");
+        setCompanyLogo("");
+        setCompanyWebsite("");
+        setJobDescription("");
+        setLocation("");
+        setCtcLpa("");
+        setStipendPerMonth("");
+        setSelectedBranches([]);
+      }, 1500);
+    } catch (err: any) {
+      setDriveFeedback({ type: "error", message: err.message || "An unexpected error occurred while posting drive." });
+    } finally {
+      setIsSubmittingDrive(false);
+    }
   };
 
   const exportApplicantsCsv = () => {
@@ -299,6 +335,23 @@ function DrivesContent() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
+            {driveFeedback && (
+              <div
+                className={`mb-6 p-4 rounded-xl border text-xs font-semibold flex items-center gap-2 animate-in fade-in ${
+                  driveFeedback.type === "success"
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                    : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                }`}
+              >
+                {driveFeedback.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>{driveFeedback.message}</span>
+              </div>
+            )}
+
             <form onSubmit={handleCreateDriveSubmit} className="space-y-6">
               {/* Basic Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -365,8 +418,8 @@ function DrivesContent() {
                 </div>
               </div>
 
-              {/* Sector & Dream Offer */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-muted/40 border border-border">
+              {/* Sector, Deadline & Dream Offer */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-muted/40 border border-border">
                 <div className="space-y-1.5">
                   <Label htmlFor="sector">Sector / Domain</Label>
                   <select
@@ -385,12 +438,28 @@ function DrivesContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="deadline">Application Deadline</Label>
+                  <Label htmlFor="deadline" className="flex items-center gap-1 font-semibold text-xs">
+                    <Calendar className="w-3.5 h-3.5 text-primary" /> Deadline Date *
+                  </Label>
                   <Input
                     id="deadline"
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="deadlineTime" className="flex items-center gap-1 font-semibold text-xs">
+                    <Clock className="w-3.5 h-3.5 text-primary" /> Deadline Time (Auto-Close) *
+                  </Label>
+                  <Input
+                    id="deadlineTime"
+                    type="time"
+                    value={deadlineTime}
+                    onChange={(e) => setDeadlineTime(e.target.value)}
+                    required
                   />
                 </div>
 
@@ -402,8 +471,8 @@ function DrivesContent() {
                     onChange={(e) => setIsDreamOffer(e.target.checked)}
                     className="w-4 h-4 text-primary rounded"
                   />
-                  <Label htmlFor="dreamOffer" className="font-semibold text-sm cursor-pointer">
-                    Mark as Dream Offer (Special Policy Exemption)
+                  <Label htmlFor="dreamOffer" className="font-semibold text-xs cursor-pointer">
+                    ✨ Dream Offer (Quota Exemption)
                   </Label>
                 </div>
               </div>
@@ -631,11 +700,20 @@ function DrivesContent() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={isSubmittingDrive}
                   onClick={() => setIsCreatingDrive(false)}
                 >
                   Cancel
                 </Button>
-                <Button type="submit">Publish Placement Drive</Button>
+                <Button type="submit" disabled={isSubmittingDrive} className="gap-2">
+                  {isSubmittingDrive ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" /> Publishing Drive...
+                    </>
+                  ) : (
+                    "Publish Placement Drive"
+                  )}
+                </Button>
               </div>
             </form>
           </CardContent>

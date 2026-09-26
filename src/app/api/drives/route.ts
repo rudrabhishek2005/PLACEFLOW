@@ -99,10 +99,19 @@ export async function POST(request: Request) {
       rounds,
     } = body;
 
+    let effectiveTenantId = tenantId;
+    if (!effectiveTenantId) {
+      const defaultTenant = await prisma.tenant.findFirst();
+      effectiveTenantId = defaultTenant?.id;
+    }
+    if (!effectiveTenantId) {
+      return NextResponse.json({ success: false, error: "No college tenant found to attach drive to." }, { status: 400 });
+    }
+
     // Auto-sync company to campus directory (Feature 4)
     let companyRecord = await prisma.company.findFirst({
       where: {
-        tenantId,
+        tenantId: effectiveTenantId,
         name: { equals: companyName.trim(), mode: "insensitive" },
       },
     });
@@ -110,7 +119,7 @@ export async function POST(request: Request) {
     if (!companyRecord) {
       companyRecord = await prisma.company.create({
         data: {
-          tenantId,
+          tenantId: effectiveTenantId,
           name: companyName.trim(),
           logoUrl: companyLogo || null,
           website: companyWebsite || null,
@@ -118,30 +127,18 @@ export async function POST(request: Request) {
           location: location || null,
         },
       });
+    }
 
-      // Notify Campus Admins of this new company synced to campus
-      const tenant = await prisma.tenant.findUnique({
-        where: { id: tenantId },
-        include: { users: { where: { role: "COLLEGE_ADMIN", status: "ACTIVE" } } },
-      });
-      if (tenant) {
-        const { sendEmail } = await import("@/lib/email");
-        for (const admin of tenant.users) {
-          await sendEmail({
-            to: admin.email,
-            userId: admin.id,
-            tenantId,
-            subject: `New Company Added to Campus: ${companyRecord.name}`,
-            text: `Hello ${admin.name},\n\nA new recruiting company (${companyRecord.name}) has been registered and auto-synced to your campus directory.\n\nSector: ${companyRecord.sector}\nWebsite: ${companyRecord.website || "N/A"}`,
-            notificationType: "DRIVE",
-          });
-        }
-      }
+    let parsedDeadline = new Date(deadline);
+    if (isNaN(parsedDeadline.getTime())) {
+      parsedDeadline = new Date();
+      parsedDeadline.setDate(parsedDeadline.getDate() + 14);
+      parsedDeadline.setHours(23, 59, 59, 999);
     }
 
     const drive = await prisma.drive.create({
       data: {
-        tenantId,
+        tenantId: effectiveTenantId,
         companyId: companyRecord.id,
         companyName,
         companyLogo: companyLogo || companyRecord.logoUrl,
@@ -163,7 +160,7 @@ export async function POST(request: Request) {
         eligibleBatches: eligibleBatches || [2025],
         genderPreference,
         customCriteria,
-        deadline: new Date(deadline),
+        deadline: parsedDeadline,
         status: "PUBLISHED",
         rounds: rounds && rounds.length > 0 ? {
           create: rounds.map((r: any, idx: number) => ({
@@ -178,49 +175,58 @@ export async function POST(request: Request) {
       include: { rounds: true, company: true },
     });
 
-    // Notify eligible students in the campus of this new job opportunity (Feature 6)
-    const activeStudents = await prisma.user.findMany({
-      where: {
-        tenantId,
-        role: "STUDENT",
-        status: "ACTIVE",
-      },
-      include: { studentProfile: true },
-    });
-
-    const { evaluateEligibility } = await import("@/lib/eligibility");
-    const { sendEmail } = await import("@/lib/email");
-    const deadlineFormatted = new Date(drive.deadline).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-
-    for (const st of activeStudents) {
-      if (!st.studentProfile) continue;
-      const evaluation = evaluateEligibility(
-        {
-          ...st.studentProfile,
-          name: st.name,
-          email: st.email,
-        },
-        drive
-      );
-
-      if (evaluation.isEligible) {
-        await sendEmail({
-          to: st.email,
-          userId: st.id,
-          tenantId,
-          subject: `New Job Opportunity: ${drive.companyName} (${drive.roleTitle}) - Apply Now!`,
-          text: `Hello ${st.name},\n\nA new placement opportunity matching your profile has been announced!\n\nCompany: ${drive.companyName}\nRole: ${drive.roleTitle}\nPackage: ₹${drive.ctcLpa || "Competitive"} LPA\nLocation: ${drive.location}\nDeadline: ${deadlineFormatted}\n\nReview the detailed hiring rounds and apply directly from your portal: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/student/drives`,
-          notificationType: "DRIVE",
+    // Notify eligible students in background without delaying response
+    (async () => {
+      try {
+        const activeStudents = await prisma.user.findMany({
+          where: {
+            tenantId: effectiveTenantId,
+            role: "STUDENT",
+            status: "ACTIVE",
+          },
+          include: { studentProfile: true },
         });
+
+        const { evaluateEligibility } = await import("@/lib/eligibility");
+        const { sendEmail } = await import("@/lib/email");
+        const deadlineFormatted = new Date(drive.deadline).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        for (const st of activeStudents) {
+          if (!st.studentProfile) continue;
+          const evaluation = evaluateEligibility(
+            {
+              ...st.studentProfile,
+              name: st.name,
+              email: st.email,
+            },
+            drive
+          );
+
+          if (evaluation.isEligible) {
+            await sendEmail({
+              to: st.email,
+              userId: st.id,
+              tenantId: effectiveTenantId,
+              subject: `New Job Opportunity: ${drive.companyName} (${drive.roleTitle}) - Apply Now!`,
+              text: `Hello ${st.name},\n\nA new placement opportunity matching your profile has been announced!\n\nCompany: ${drive.companyName}\nRole: ${drive.roleTitle}\nPackage: ₹${drive.ctcLpa || "Competitive"} LPA\nLocation: ${drive.location}\nDeadline: ${deadlineFormatted}\n\nReview the detailed hiring rounds and apply directly from your portal: ${process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com"}/student/drives`,
+              notificationType: "DRIVE",
+            });
+          }
+        }
+      } catch (notifyErr) {
+        console.error("Background student notification error:", notifyErr);
       }
-    }
+    })();
 
     return NextResponse.json({ success: true, data: drive }, { status: 201 });
   } catch (error: any) {
+    console.error("Failed to create drive:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
