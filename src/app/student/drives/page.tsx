@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useAppState } from "@/lib/store-context";
 import { DriveData } from "@/lib/mock-data";
 import { evaluateEligibility } from "@/lib/eligibility";
@@ -40,6 +41,7 @@ import {
   Award,
   AlertCircle,
   ExternalLink,
+  Calculator,
 } from "lucide-react";
 import { AtsScoreModal } from "@/components/ats-score-modal";
 
@@ -316,13 +318,22 @@ export default function StudentDrivesPage() {
           </p>
         </div>
 
-        {/* Global Policy Warning Badge */}
-        {isOfferLimitReached && (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">
-            <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Offer Limit Reached ({studentSelectedCount}/{maxOffers}). Regular drives locked.</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <Link href="/student/salary-calculator">
+            <Button variant="outline" size="sm" className="text-xs font-bold gap-1.5 rounded-xl border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 shadow-xs">
+              <Calculator className="w-3.5 h-3.5" />
+              <span>CTC &amp; In-Hand Calculator</span>
+            </Button>
+          </Link>
+
+          {/* Global Policy Warning Badge */}
+          {isOfferLimitReached && (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">
+              <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Offer Limit Reached ({studentSelectedCount}/{maxOffers}). Regular drives locked.</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Combinable Filters Bar & Quick Chips */}

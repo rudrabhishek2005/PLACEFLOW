@@ -24,6 +24,7 @@ import {
   X,
   LogOut,
   ChevronRight,
+  Calculator,
 } from "lucide-react";
 
 import { TenantLogo } from "@/components/tenant-logo";
@@ -44,6 +45,7 @@ export function StudentNav() {
     { href: "/student/calendar", label: "Calendar", icon: Calendar },
     { href: "/student/notices", label: "Notices", icon: Megaphone },
     { href: "/student/policies", label: "Policies", icon: ShieldCheck },
+    { href: "/student/salary-calculator", label: "CTC Analyzer", icon: Calculator },
     { href: "/student/surveys", label: "Surveys", icon: ClipboardCheck },
     { href: "/student/profile", label: "Profile", icon: User },
   ];

@@ -35,6 +35,7 @@ import {
   Star,
   Check,
   ListChecks,
+  Calculator,
 } from "lucide-react";
 
 export default function StudentDashboardPage() {
@@ -292,7 +293,7 @@ export default function StudentDashboardPage() {
           <h2 className="text-base font-extrabold tracking-tight text-foreground">Student Placement Toolkit</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           <Link href="/student/drives" className="group p-4 rounded-2xl border border-indigo-500/20 bg-card hover:bg-indigo-500/5 hover:border-indigo-500/50 shadow-2xs transition-all hover:scale-[1.02]">
             <div className="flex items-center justify-between mb-2">
               <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
@@ -300,8 +301,19 @@ export default function StudentDashboardPage() {
               </div>
               <ArrowRight className="w-4 h-4 text-indigo-500 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
             </div>
-            <div className="font-extrabold text-xs text-foreground">AI ATS Resume Matcher</div>
+            <div className="font-extrabold text-xs text-foreground">AI ATS Matcher</div>
             <div className="text-[11px] text-muted-foreground mt-0.5">Test resume compatibility with live JDs</div>
+          </Link>
+
+          <Link href="/student/salary-calculator" className="group p-4 rounded-2xl border border-teal-500/20 bg-card hover:bg-teal-500/5 hover:border-teal-500/50 shadow-2xs transition-all hover:scale-[1.02]">
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
+                <Calculator className="w-4.5 h-4.5" />
+              </div>
+              <ArrowRight className="w-4 h-4 text-teal-500 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
+            </div>
+            <div className="font-extrabold text-xs text-foreground">CTC &amp; In-Hand Analyzer</div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">Calculate real monthly take-home cash</div>
           </Link>
 
           <Link href="/student/tracker" className="group p-4 rounded-2xl border border-emerald-500/20 bg-card hover:bg-emerald-500/5 hover:border-emerald-500/50 shadow-2xs transition-all hover:scale-[1.02]">
