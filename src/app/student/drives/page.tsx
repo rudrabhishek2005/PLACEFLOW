@@ -29,7 +29,9 @@ import {
   X,
   DollarSign,
   GraduationCap,
+  Zap,
 } from "lucide-react";
+import { AtsScoreModal } from "@/components/ats-score-modal";
 
 export default function StudentDrivesPage() {
   const { activeStudent, activeTenant, drives, applications, applyToDrive } = useAppState();
@@ -49,6 +51,9 @@ export default function StudentDrivesPage() {
 
   const [applyingDrive, setApplyingDrive] = useState<DriveData | null>(null);
   const [applyFeedback, setApplyFeedback] = useState<{ success: boolean; message: string } | null>(null);
+
+  // ATS Resume Matcher Modal State
+  const [atsModalDrive, setAtsModalDrive] = useState<DriveData | null>(null);
 
   // Ineligibility breakdown modal
   const [ineligibleModalDrive, setIneligibleModalDrive] = useState<{
@@ -954,8 +959,8 @@ export default function StudentDrivesPage() {
                   )}
                 </div>
 
-                {/* Haveloc Criteria & Questions Buttons */}
-                <div className="flex items-center gap-2 pt-2" onClick={(e) => e.stopPropagation()}>
+                {/* Criteria, Questions & AI ATS Match Score Buttons */}
+                <div className="flex items-center gap-1.5 pt-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
                   <Button
                     size="sm"
                     variant="outline"
@@ -971,6 +976,14 @@ export default function StudentDrivesPage() {
                     className="flex-1 text-[11px] h-8 gap-1 border-border"
                   >
                     <HelpCircle className="w-3.5 h-3.5 text-primary" /> Questions
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAtsModalDrive(drive)}
+                    className="w-full sm:w-auto text-[11px] h-8 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-semibold shadow-2xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-primary" /> AI ATS Score
                   </Button>
                 </div>
 
@@ -1045,6 +1058,20 @@ export default function StudentDrivesPage() {
             )}
           </div>
         </div>
+      )}
+
+      {/* AI ATS Resume & JD Matcher Modal */}
+      {atsModalDrive && (
+        <AtsScoreModal
+          isOpen={!!atsModalDrive}
+          onClose={() => setAtsModalDrive(null)}
+          driveId={atsModalDrive.id}
+          studentId={activeStudent.id}
+          roleTitle={atsModalDrive.roleTitle}
+          companyName={atsModalDrive.companyName}
+          jobDescription={atsModalDrive.jobDescription}
+          studentSkills={activeStudent.skills || []}
+        />
       )}
     </div>
   );

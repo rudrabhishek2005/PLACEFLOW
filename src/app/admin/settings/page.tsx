@@ -20,6 +20,9 @@ import {
   Loader2,
   Image as ImageIcon,
   AlertTriangle,
+  Radio,
+  MessageSquare,
+  Send,
 } from "lucide-react";
 
 export default function CollegeSettingsPage() {
@@ -398,6 +401,50 @@ export default function CollegeSettingsPage() {
               <p className="text-[11px] text-muted-foreground">
                 Once a student reaches this offer count, new applications will be locked unless applying for Dream Offers.
               </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Broadcast Notification Channels (WhatsApp & Telegram) */}
+        <Card className="shadow-xs border-emerald-500/30">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Radio className="w-5 h-5 text-emerald-600" />
+              <CardTitle className="text-base">Instant Mobile Broadcast Channels</CardTitle>
+            </div>
+            <CardDescription className="text-xs">
+              Configure real-time push alerts to students for interview rounds, shortlists, and urgent drive deadlines.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-foreground flex items-center gap-1.5">
+                    <MessageSquare className="w-4 h-4 text-emerald-600" /> WhatsApp Business API
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                    Active
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Delivers instant 1-on-1 interview call letters, venue instructions, and deadline reminders to candidate phone numbers.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-foreground flex items-center gap-1.5">
+                    <Send className="w-4 h-4 text-sky-600" /> Telegram Batch Channel
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 border border-sky-500/20">
+                    Active
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Broadcasts new company drive postings and batch announcements directly to your college placement Telegram channel.
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>

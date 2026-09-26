@@ -32,8 +32,10 @@ import {
   FileUp,
   FileText,
   Clock,
+  Radio,
 } from "lucide-react";
 import { evaluateEligibility } from "@/lib/eligibility";
+import { BroadcastModal } from "@/components/broadcast-modal";
 
 function DrivesContent() {
   const searchParams = useSearchParams();
@@ -54,6 +56,7 @@ function DrivesContent() {
   const [isCreatingDrive, setIsCreatingDrive] = useState<boolean>(action === "new");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterBranch, setFilterBranch] = useState("ALL");
+  const [broadcastModalDrive, setBroadcastModalDrive] = useState<DriveData | null>(null);
 
   // New Drive Form State
   const [companyName, setCompanyName] = useState("");
@@ -715,14 +718,24 @@ function DrivesContent() {
                     Advance candidates through hiring rounds or mark final selections.
                   </CardDescription>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={exportApplicantsCsv}
-                  className="gap-1.5 text-xs shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5 text-emerald-600" /> Export CSV
-                </Button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setBroadcastModalDrive(selectedDrive)}
+                    className="gap-1.5 text-xs shadow-xs text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 font-semibold"
+                  >
+                    <Radio className="w-3.5 h-3.5 text-emerald-600" /> Broadcast Alert
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={exportApplicantsCsv}
+                    className="gap-1.5 text-xs shadow-xs"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-600" /> Export CSV
+                  </Button>
+                </div>
               </CardHeader>
 
               <CardContent className="p-4 space-y-4">
@@ -1095,6 +1108,18 @@ function DrivesContent() {
           )}
         </div>
       </div>
+
+      {/* Broadcast WhatsApp & Telegram Modal */}
+      {broadcastModalDrive && (
+        <BroadcastModal
+          isOpen={!!broadcastModalDrive}
+          onClose={() => setBroadcastModalDrive(null)}
+          companyName={broadcastModalDrive.companyName}
+          roleTitle={broadcastModalDrive.roleTitle}
+          deadline={new Date(broadcastModalDrive.deadline).toLocaleDateString()}
+          targetCount={applications.filter((a) => a.driveId === broadcastModalDrive.id).length || students.length}
+        />
+      )}
     </div>
   );
 }
