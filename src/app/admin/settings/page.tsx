@@ -327,7 +327,7 @@ export default function CollegeSettingsPage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1 max-h-40 overflow-y-auto pr-1">
               {domains.map((dom) => (
                 <span
                   key={dom}
@@ -371,7 +371,7 @@ export default function CollegeSettingsPage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1 max-h-40 overflow-y-auto pr-1">
               {branches.map((br) => (
                 <span
                   key={br}
