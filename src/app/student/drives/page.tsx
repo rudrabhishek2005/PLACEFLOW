@@ -30,11 +30,23 @@ import {
   DollarSign,
   GraduationCap,
   Zap,
+  Snowflake,
+  FileText,
+  CheckSquare,
+  ShieldCheck,
+  Layers,
+  Cpu,
+  BookOpen,
+  Award,
+  AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import { AtsScoreModal } from "@/components/ats-score-modal";
 
 export default function StudentDrivesPage() {
   const { activeStudent, activeTenant, drives, applications, applyToDrive } = useAppState();
+
+  const isStudentFrozen = Boolean(activeStudent.isFrozen);
 
   // Combinable Filter States (Feature 7)
   const [searchTerm, setSearchTerm] = useState("");
@@ -49,7 +61,10 @@ export default function StudentDrivesPage() {
   const [filterEligibility, setFilterEligibility] = useState("ALL"); // ALL, ELIGIBLE, INELIGIBLE
   const [selectedSector, setSelectedSector] = useState("ALL");
 
+  // Comprehensive Apply & Criteria Inspection Modal State
   const [applyingDrive, setApplyingDrive] = useState<DriveData | null>(null);
+  const [isApplicationConfirmed, setIsApplicationConfirmed] = useState(false);
+  const [isSubmittingApp, setIsSubmittingApp] = useState(false);
   const [applyFeedback, setApplyFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
   // ATS Resume Matcher Modal State
@@ -61,7 +76,7 @@ export default function StudentDrivesPage() {
     reasons: string[];
   } | null>(null);
 
-  // Haveloc Criteria & Questions Modals
+  // Criteria & Questions Modals
   const [criteriaModalDrive, setCriteriaModalDrive] = useState<DriveData | null>(null);
   const [questionsModalDrive, setQuestionsModalDrive] = useState<DriveData | null>(null);
 
@@ -198,8 +213,9 @@ export default function StudentDrivesPage() {
       (filterEligibility === "ELIGIBLE" && isEligible) ||
       (filterEligibility === "INELIGIBLE" && !isEligible);
 
-    // 11. Sector
-    const matchesSector = selectedSector === "ALL" || drive.sector === selectedSector;
+    // 11. Sector Filter (Feature 6)
+    const matchesSector =
+      selectedSector === "ALL" || (drive.sector && drive.sector === selectedSector);
 
     return (
       matchesSearch &&
@@ -216,608 +232,208 @@ export default function StudentDrivesPage() {
     );
   });
 
-  const handleConfirmApply = async () => {
-    if (!applyingDrive) return;
-    const res = await applyToDrive(applyingDrive.id, activeStudent.id);
-    setApplyFeedback(res);
-    setTimeout(() => {
-      setApplyingDrive(null);
-      setApplyFeedback(null);
-    }, 1500);
+  const handleExecuteApplication = async (drive: DriveData) => {
+    setIsSubmittingApp(true);
+    setApplyFeedback(null);
+    try {
+      const res = await applyToDrive(drive.id, activeStudent.id);
+      setApplyFeedback(res);
+      if (res.success) {
+        setTimeout(() => {
+          setApplyingDrive(null);
+          setApplyFeedback(null);
+          setIsApplicationConfirmed(false);
+        }, 1800);
+      }
+    } catch (err: any) {
+      setApplyFeedback({ success: false, message: err.message || "Failed to submit application." });
+    } finally {
+      setIsSubmittingApp(false);
+    }
   };
+
+  // IF STUDENT ACCOUNT IS FROZEN BY TPO: HIDE ALL DRIVES COMPLETELY
+  if (isStudentFrozen) {
+    return (
+      <div className="space-y-6">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <Briefcase className="w-6 h-6 text-primary" /> Campus Placement Drives
+            </h1>
+            <p className="text-xs text-muted-foreground mt-1">
+              Explore job descriptions, eligibility criteria, CTC packages, and apply with 1-click.
+            </p>
+          </div>
+        </div>
+
+        {/* Prominent Frozen Account Banner */}
+        <div className="p-8 sm:p-12 rounded-3xl bg-cyan-500/10 border-2 border-cyan-500/30 text-center space-y-5 max-w-3xl mx-auto my-6 shadow-xl backdrop-blur-md animate-in zoom-in-95">
+          <div className="w-20 h-20 rounded-3xl bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 mx-auto flex items-center justify-center shadow-inner">
+            <Snowflake className="w-10 h-10 animate-pulse" />
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 font-extrabold text-xs border border-cyan-500/30 uppercase tracking-wider">
+              ❄️ Placement Account Frozen
+            </div>
+            <h2 className="text-2xl font-extrabold text-foreground">Drive Visibility Temporarily Restricted</h2>
+            <p className="text-xs text-muted-foreground leading-relaxed max-w-xl mx-auto">
+              Your placement portal account has been temporarily frozen by the Campus Placement Officer (TPO).
+              During this period, active and upcoming company placement drives are hidden from your portal.
+            </p>
+
+            {activeStudent.frozenReason && (
+              <div className="p-4 rounded-2xl bg-card border border-border text-xs text-foreground font-semibold max-w-lg mx-auto shadow-xs text-left space-y-1">
+                <div className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider">Placement Cell Reason:</div>
+                <div className="text-cyan-700 dark:text-cyan-300">{activeStudent.frozenReason}</div>
+              </div>
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-cyan-500/20 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Info className="w-4 h-4 text-cyan-600 shrink-0" />
+              <span>Please contact or visit the Placement Cell (TPO) to restore drive access.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Campus Placement Drives</h1>
-          <p className="text-sm text-muted-foreground">
-            Explore verified company drives, check live criteria eligibility, and submit 1-click applications.
+          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Briefcase className="w-6 h-6 text-primary" /> Campus Placement Drives
+          </h1>
+          <p className="text-xs text-muted-foreground mt-1">
+            Explore live company job descriptions, verify eligibility criteria, and submit applications.
           </p>
         </div>
+
+        {/* Global Policy Warning Badge */}
+        {isOfferLimitReached && (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">
+            <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Offer Limit Reached ({studentSelectedCount}/{maxOffers}). Regular drives locked.</span>
+          </div>
+        )}
       </div>
 
-      {/* Placement Policy Limit Banner */}
-      {isOfferLimitReached && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 shadow-xs">
-          <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
-              Campus Placement Policy Notice: Offer Quota Reached ({studentSelectedCount}/{maxOffers} Offers)
-            </h4>
-            <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5 leading-relaxed">
-              Congratulations on securing {studentSelectedCount} offer(s)! Under {activeTenant?.name || "campus"} placement policy, your profile is locked from further general placement drives to ensure equitable opportunities for classmates. You remain eligible to apply for designated <strong>Dream Offers</strong>.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Combinable Filters Card (Feature 7) */}
-      <Card className="shadow-2xs border-border">
-        <CardContent className="p-4 space-y-3.5">
-          {/* Top Search & Actions Row */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative flex-1">
+      {/* Combinable Filters Bar */}
+      <Card className="shadow-2xs border-border/80">
+        <CardContent className="p-4 space-y-3">
+          {/* Top Search and Reset */}
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="relative flex-1 w-full">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search company, role title, skills, or location..."
+                placeholder="Search by company, role title, skills, location, or JD keywords..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-8 h-9 text-xs"
+                className="pl-9 h-9 text-xs"
               />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm("")}
-                  className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-muted-foreground font-medium px-2 py-1 bg-muted rounded-md border border-border">
-                {filteredDrives.length} of {drives.length} Drives
-              </span>
-
-              {isAnyFilterActive && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResetFilters}
-                  className="h-9 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset All</span>
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Grid of 9 Combinable Filter Selects */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
-            {/* 1. Company Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Company</label>
-              <select
-                value={selectedCompany}
-                onChange={(e) => setSelectedCompany(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Companies</option>
-                {uniqueCompanies.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 2. Job Type Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Job Type</label>
-              <select
-                value={selectedJobType}
-                onChange={(e) => setSelectedJobType(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Types</option>
-                <option value="FULL_TIME">Full-Time (FT)</option>
-                <option value="INTERNSHIP">Internship</option>
-                <option value="DREAM">✨ Dream Offer</option>
-              </select>
-            </div>
-
-            {/* 3. Location Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Location</label>
-              <select
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Locations</option>
-                {uniqueLocations.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 4. Salary Range Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Salary (CTC)</label>
-              <select
-                value={selectedSalaryRange}
-                onChange={(e) => setSelectedSalaryRange(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All CTCs</option>
-                <option value="LT_6">&lt; ₹6 LPA</option>
-                <option value="6_TO_12">₹6 - ₹12 LPA</option>
-                <option value="12_TO_20">₹12 - ₹20 LPA</option>
-                <option value="GT_20">&gt; ₹20 LPA</option>
-              </select>
-            </div>
-
-            {/* 5. Application Deadline Filter (Active vs Expired) */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Deadline</label>
-              <select
-                value={selectedDeadline}
-                onChange={(e) => setSelectedDeadline(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary font-medium"
-              >
-                <option value="ACTIVE">🟢 Active (Open)</option>
-                <option value="EXPIRED">🔴 Expired (Closed)</option>
-                <option value="ALL">All Deadlines</option>
-              </select>
-            </div>
-
-            {/* 6. Application Status Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">My Status</label>
-              <select
-                value={selectedAppStatus}
-                onChange={(e) => setSelectedAppStatus(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Applications</option>
-                <option value="APPLIED">Applied</option>
-                <option value="NOT_APPLIED">Not Applied</option>
-              </select>
-            </div>
-
-            {/* 7. Branch Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Branch</label>
-              <select
-                value={selectedBranch}
-                onChange={(e) => setSelectedBranch(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Branches</option>
-                {uniqueBranches.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 8. Batch Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Batch</label>
-              <select
-                value={selectedBatch}
-                onChange={(e) => setSelectedBatch(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Batches</option>
-                {uniqueBatches.map((b) => (
-                  <option key={b} value={b.toString()}>
-                    Class of {b}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 9. Eligibility Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Eligibility</label>
-              <select
-                value={filterEligibility}
-                onChange={(e) => setFilterEligibility(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All (Eligible &amp; Not)</option>
-                <option value="ELIGIBLE">Eligible Only</option>
-                <option value="INELIGIBLE">Ineligible Only</option>
-              </select>
-            </div>
-
-            {/* Sector / Domain Filter */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">Domain / Sector</label>
-              <select
-                value={selectedSector}
-                onChange={(e) => setSelectedSector(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:ring-1 focus:ring-primary"
-              >
-                <option value="ALL">All Sectors</option>
-                <option value="IT_PRODUCT">IT Product &amp; SaaS</option>
-                <option value="IT_SERVICES">IT Services</option>
-                <option value="CORE_ENGINEERING">Core Engineering</option>
-                <option value="ANALYTICS_DATA_SCIENCE">Analytics</option>
-                <option value="MANAGEMENT_CONSULTING">Consulting</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Active Filter Chips / Pills */}
-          {isAnyFilterActive && (
-            <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
-              <span className="text-muted-foreground font-semibold">Active Filters:</span>
-
-              {searchTerm && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                  Search: &quot;{searchTerm}&quot;
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSearchTerm("")} />
-                </span>
-              )}
-
-              {selectedCompany !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Company: {selectedCompany}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedCompany("ALL")} />
-                </span>
-              )}
-
-              {selectedJobType !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Job: {selectedJobType}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedJobType("ALL")} />
-                </span>
-              )}
-
-              {selectedLocation !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Loc: {selectedLocation}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedLocation("ALL")} />
-                </span>
-              )}
-
-              {selectedSalaryRange !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Salary: {selectedSalaryRange.replace("_", " ")}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedSalaryRange("ALL")} />
-                </span>
-              )}
-
-              {selectedDeadline !== "ACTIVE" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Deadline: {selectedDeadline}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedDeadline("ACTIVE")} />
-                </span>
-              )}
-
-              {selectedAppStatus !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Status: {selectedAppStatus}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedAppStatus("ALL")} />
-                </span>
-              )}
-
-              {selectedBranch !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Branch: {selectedBranch}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedBranch("ALL")} />
-                </span>
-              )}
-
-              {selectedBatch !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Batch: {selectedBatch}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedBatch("ALL")} />
-                </span>
-              )}
-
-              {filterEligibility !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Eligibility: {filterEligibility}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setFilterEligibility("ALL")} />
-                </span>
-              )}
-
-              {selectedSector !== "ALL" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">
-                  Sector: {selectedSector}
-                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedSector("ALL")} />
-                </span>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ONE-CLICK APPLY MODAL */}
-      {applyingDrive && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <Card className="w-full max-w-lg shadow-2xl border-primary/40">
-            <CardHeader className="bg-primary/5 border-b border-border">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                <CardTitle className="text-lg">Confirm Application to {applyingDrive.companyName}</CardTitle>
-              </div>
-              <CardDescription className="text-xs">
-                Review your profile details being submitted to the company recruiter.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              {applyFeedback ? (
-                <div
-                  className={`p-4 rounded-xl text-center font-bold text-sm flex items-center justify-center gap-2 ${
-                    applyFeedback.success
-                      ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30"
-                      : "bg-red-500/10 text-red-600 border border-red-500/30"
-                  }`}
-                >
-                  {applyFeedback.success ? <CheckCircle2 className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
-                  {applyFeedback.message}
-                </div>
-              ) : (
-                <>
-                  <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Applying for:</span>
-                      <strong className="text-foreground">{applyingDrive.roleTitle}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">CTC Package:</span>
-                      <strong className="text-foreground">₹{applyingDrive.ctcLpa || "Competitive"} LPA</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Candidate Name:</span>
-                      <strong className="text-foreground">{activeStudent.name}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Roll No / Branch:</span>
-                      <strong className="text-foreground">{activeStudent.rollNo} ({activeStudent.branch})</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Current CGPA:</span>
-                      <strong className="text-foreground">{activeStudent.cgpa.toFixed(2)}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Resume Attached:</span>
-                      <strong className="text-primary">{activeStudent.resumeName || "Default_Resume.pdf"}</strong>
-                    </div>
-                  </div>
-
-                  <p className="text-[11px] text-muted-foreground">
-                    By clicking Confirm, your academic records and resume will be submitted to {applyingDrive.companyName} for screening.
-                  </p>
-
-                  <div className="flex items-center justify-end gap-3 pt-2">
-                    <Button variant="outline" onClick={() => setApplyingDrive(null)}>
-                      Cancel
-                    </Button>
-                    <Button onClick={handleConfirmApply} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                      Confirm & Submit Application
-                    </Button>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Ineligibility Reason Detail Modal */}
-      {ineligibleModalDrive && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-card border border-destructive/30 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                  <ShieldAlert className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-foreground">
-                    Ineligibility Breakdown
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {ineligibleModalDrive.drive.companyName} — {ineligibleModalDrive.drive.roleTitle}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIneligibleModalDrive(null)}
-                className="text-muted-foreground hover:text-foreground font-bold p-1"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-4 rounded-xl bg-destructive/5 border border-destructive/20 space-y-2">
-              <div className="text-xs font-semibold text-destructive flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 shrink-0" /> Why You Cannot Apply:
-              </div>
-              <ul className="text-xs space-y-1.5 pt-1 text-foreground">
-                {ineligibleModalDrive.reasons.map((r, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="text-destructive font-bold">•</span>
-                    <span>{r}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Profile vs Required Quick Comparison */}
-            <div className="p-3 bg-muted/40 rounded-xl border border-border text-[11px] space-y-1.5">
-              <div className="font-bold text-muted-foreground uppercase tracking-wider text-[10px]">
-                Your Profile Details:
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-foreground">
-                <div>Branch: <strong className="font-mono">{activeStudent.branch}</strong></div>
-                <div>CGPA: <strong>{activeStudent.cgpa.toFixed(2)}</strong></div>
-                <div>Batch: <strong>{activeStudent.batch}</strong></div>
-                <div>Active Backlogs: <strong>{activeStudent.activeBacklogs}</strong></div>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
+            {isAnyFilterActive && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setIneligibleModalDrive(null)}
+                onClick={handleResetFilters}
+                className="gap-1.5 text-xs h-9 text-muted-foreground hover:text-foreground shrink-0"
               >
-                Close
+                <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
               </Button>
-            </div>
+            )}
           </div>
-        </div>
-      )}
 
-      {/* Haveloc Full Criteria Breakdown Modal */}
-      {criteriaModalDrive && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                  <Info className="w-5 h-5 text-indigo-600" />
-                  Eligibility Criteria Breakdown
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {criteriaModalDrive.companyName} — {criteriaModalDrive.roleTitle}
-                </p>
-              </div>
-              <button
-                onClick={() => setCriteriaModalDrive(null)}
-                className="text-muted-foreground hover:text-foreground font-bold p-1"
-              >
-                ✕
-              </button>
-            </div>
+          {/* Filter Dropdown Selectors */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
+            {/* 1. Company Filter */}
+            <select
+              value={selectedCompany}
+              onChange={(e) => setSelectedCompany(e.target.value)}
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+            >
+              <option value="ALL">All Companies</option>
+              {uniqueCompanies.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
 
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-muted/40 border border-border">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Min CGPA</span>
-                  <span className="font-black text-sm text-foreground">{criteriaModalDrive.minCgpa || 6.0} CGPA</span>
-                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.cgpa.toFixed(2)}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Max Backlogs</span>
-                  <span className="font-black text-sm text-foreground">{criteriaModalDrive.maxBacklogs || 0} Arrears</span>
-                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.activeBacklogs}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">10th Standard %</span>
-                  <span className="font-black text-sm text-foreground">60.0% Minimum</span>
-                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.tenthPercentage || 85}%</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">12th / Diploma %</span>
-                  <span className="font-black text-sm text-foreground">60.0% Minimum</span>
-                  <span className="text-[10px] text-muted-foreground block">Yours: {activeStudent.twelfthPercentage || 88}%</span>
-                </div>
-              </div>
+            {/* 2. Job / Offer Type */}
+            <select
+              value={selectedJobType}
+              onChange={(e) => setSelectedJobType(e.target.value)}
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+            >
+              <option value="ALL">All Offer Types</option>
+              <option value="FULL_TIME">Full Time (FTE)</option>
+              <option value="INTERNSHIP">Internship / PPO</option>
+              <option value="DREAM">✨ Dream Offers</option>
+            </select>
 
-              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">Eligible Branches</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(criteriaModalDrive.eligibleBranches || ["CSE", "ECE", "AI&DS"]).map((b) => (
-                    <span key={b} className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-mono text-[11px] font-semibold">
-                      {b}
-                    </span>
-                  ))}
-                </div>
-              </div>
+            {/* 3. CTC Salary Range */}
+            <select
+              value={selectedSalaryRange}
+              onChange={(e) => setSelectedSalaryRange(e.target.value)}
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+            >
+              <option value="ALL">All Package Ranges</option>
+              <option value="LT_6">&lt; 6 LPA</option>
+              <option value="6_TO_12">6 - 12 LPA</option>
+              <option value="12_TO_20">12 - 20 LPA</option>
+              <option value="GT_20">&gt; 20 LPA</option>
+            </select>
 
-              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">Targeted Batch</span>
-                <span className="font-semibold text-foreground">
-                  {(criteriaModalDrive.eligibleBatches || [2027]).join(", ")} Passing Out Batch
-                </span>
-              </div>
-            </div>
+            {/* 4. Deadline Status */}
+            <select
+              value={selectedDeadline}
+              onChange={(e) => setSelectedDeadline(e.target.value)}
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs font-semibold"
+            >
+              <option value="ACTIVE">🟢 Active Deadlines</option>
+              <option value="EXPIRED">🔴 Closed / Expired</option>
+              <option value="ALL">All Deadlines</option>
+            </select>
 
-            <div className="flex justify-end pt-2 border-t border-border">
-              <Button size="sm" onClick={() => setCriteriaModalDrive(null)}>
-                Got it
-              </Button>
-            </div>
+            {/* 5. Application Status */}
+            <select
+              value={selectedAppStatus}
+              onChange={(e) => setSelectedAppStatus(e.target.value)}
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
+            >
+              <option value="ALL">All Applications</option>
+              <option value="APPLIED">Applied Drives</option>
+              <option value="NOT_APPLIED">Not Applied</option>
+            </select>
+
+            {/* 6. Eligibility Filter */}
+            <select
+              value={filterEligibility}
+              onChange={(e) => setFilterEligibility(e.target.value)}
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs font-semibold text-primary"
+            >
+              <option value="ALL">All Eligibility</option>
+              <option value="ELIGIBLE">✓ Eligible Only</option>
+              <option value="INELIGIBLE">✗ Ineligible Only</option>
+            </select>
           </div>
-        </div>
-      )}
-
-      {/* Haveloc Additional Employer Questions Modal */}
-      {questionsModalDrive && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5 text-indigo-600" />
-                  Employer Application Questions
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {questionsModalDrive.companyName} — Custom Candidate Questionnaire
-                </p>
-              </div>
-              <button
-                onClick={() => setQuestionsModalDrive(null)}
-                className="text-muted-foreground hover:text-foreground font-bold p-1"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                <span className="font-bold text-foreground block">
-                  1. Are you willing to relocate to {questionsModalDrive.location || "Bangalore"}?
-                </span>
-                <span className="text-muted-foreground">Single select (Yes / No). Mandatory for joining consideration.</span>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                <span className="font-bold text-foreground block">
-                  2. Primary programming languages & frameworks:
-                </span>
-                <span className="text-muted-foreground">Candidate selects top 3 proficiencies (e.g. Java, Python, TypeScript, React).</span>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                <span className="font-bold text-foreground block">
-                  3. Earliest availability / Internship start timeline:
-                </span>
-                <span className="text-muted-foreground">Full-time start June 2027 or immediate 6-month spring internship.</span>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2 border-t border-border">
-              <Button size="sm" onClick={() => setQuestionsModalDrive(null)}>
-                Close
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+        </CardContent>
+      </Card>
 
       {/* Drives Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredDrives.map((drive) => {
-          const hasApplied = studentAppliedDriveIds.includes(drive.id);
           const { isEligible, reasons } = checkDriveEligibility(drive);
-          const isPolicyLocked = isOfferLimitReached && !drive.isDreamOffer;
+          const hasApplied = studentAppliedDriveIds.includes(drive.id);
           const isDeadlinePassed = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
           const formattedDeadline = drive.deadline
-            ? new Date(drive.deadline).toLocaleString("en-US", {
+            ? new Date(drive.deadline).toLocaleString([], {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
@@ -826,47 +442,35 @@ export default function StudentDrivesPage() {
               })
             : "No Deadline Set";
 
+          const isPolicyLocked = isOfferLimitReached && !drive.isDreamOffer;
+
           return (
             <Card
               key={drive.id}
-              onClick={() => {
-                if (!isEligible) {
-                  setIneligibleModalDrive({ drive, reasons });
-                }
-              }}
-              className={`shadow-xs transition-all flex flex-col justify-between ${
-                isDeadlinePassed
-                  ? "opacity-70 border-border/60 bg-muted/10"
-                  : isPolicyLocked
-                  ? "opacity-75 border-amber-500/30 bg-muted/10"
-                  : isEligible
-                  ? "hover:border-primary/50"
-                  : "opacity-90 hover:border-destructive/40 cursor-pointer"
+              onClick={() => setApplyingDrive(drive)}
+              className={`glow-card border-border/80 hover:border-primary/50 shadow-xs flex flex-col justify-between rounded-2xl bg-card cursor-pointer transition-all duration-200 hover:scale-[1.01] ${
+                hasApplied ? "border-emerald-500/40" : ""
               }`}
             >
-              <CardHeader className="pb-3">
+              <CardHeader className="p-5 pb-2">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-muted p-2 flex items-center justify-center border border-border shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-muted/60 p-2 flex items-center justify-center border border-border shrink-0 shadow-2xs">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
+                      <img
+                        src={drive.companyLogo || "/placeholder.svg"}
+                        alt={drive.companyName}
+                        className="w-full h-full object-contain"
+                      />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <CardTitle className="text-base font-bold">{drive.companyName}</CardTitle>
-                        {drive.isDreamOffer && (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
-                            ✨ Dream
-                          </span>
-                        )}
-                        {/* Clear Eligibility & Deadline Badges */}
-                        {isDeadlinePassed ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 border border-rose-500/30 flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> Closed
-                          </span>
-                        ) : isPolicyLocked ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 flex items-center gap-1">
-                            <Lock className="w-3 h-3" /> Quota Reached
+                        <span className="font-bold text-sm text-foreground truncate">
+                          {drive.companyName}
+                        </span>
+                        {hasApplied ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Applied
                           </span>
                         ) : isEligible ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
@@ -878,7 +482,7 @@ export default function StudentDrivesPage() {
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-muted-foreground font-medium">{drive.roleTitle}</div>
+                      <div className="text-xs text-muted-foreground font-medium truncate">{drive.roleTitle}</div>
                     </div>
                   </div>
 
@@ -888,7 +492,7 @@ export default function StudentDrivesPage() {
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-4 pt-1">
+              <CardContent className="space-y-4 pt-1 p-5">
                 {/* Location & Precise Deadline Countdown */}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
@@ -918,7 +522,7 @@ export default function StudentDrivesPage() {
                   </span>
                 </div>
 
-                {/* Posted Date & Job Type (Feature 6) */}
+                {/* Posted Date & Job Type */}
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
@@ -934,143 +538,58 @@ export default function StudentDrivesPage() {
                   {drive.jobDescription}
                 </p>
 
-                {/* JD Document Attachment Link (Feature 6) */}
-                {drive.attachmentUrl && (
-                  <div className="pt-0.5">
-                    <a
-                      href={drive.attachmentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 text-xs text-emerald-600 font-bold hover:underline"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Job Description: {drive.attachmentName || "Download Attachment"}</span>
-                    </a>
-                  </div>
-                )}
-
-                {/* Eligibility Pill */}
+                {/* Eligibility Breakdown Pill */}
                 <div className="pt-2 border-t border-border">
                   {isDeadlinePassed ? (
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20">
                       <Clock className="w-4 h-4 shrink-0" />
-                      <span>Applications for this drive closed on {formattedDeadline}.</span>
+                      <span>Applications closed on {formattedDeadline}.</span>
                     </div>
                   ) : isEligible ? (
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>You meet all academic criteria! (CGPA &gt;= {drive.minCgpa})</span>
+                      <span>Criteria Met: CGPA ≥ {drive.minCgpa}, Backlogs ≤ {drive.maxBacklogs}</span>
                     </div>
                   ) : (
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIneligibleModalDrive({ drive, reasons });
-                      }}
-                      className="text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20 space-y-1 cursor-pointer hover:bg-rose-500/15 transition-colors"
-                    >
+                    <div className="text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20 space-y-1">
                       <div className="flex items-center justify-between font-semibold">
                         <div className="flex items-center gap-1.5">
-                          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" /> Not Eligible to Apply
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" /> Criteria Not Met
                         </div>
-                        <span className="text-[10px] underline font-bold flex items-center gap-0.5">
-                          Why? <Info className="w-3 h-3" />
-                        </span>
+                        <span className="text-[10px] underline font-bold">Click card for details</span>
                       </div>
                       <ul className="text-[11px] list-disc list-inside space-y-0.5">
                         {reasons.slice(0, 2).map((r, i) => (
                           <li key={i}>{r}</li>
                         ))}
-                        {reasons.length > 2 && (
-                          <li className="list-none font-semibold text-[10px] pt-0.5">
-                            +{reasons.length - 2} more criteria not met (click to view)
-                          </li>
-                        )}
                       </ul>
                     </div>
                   )}
                 </div>
 
-                {/* Criteria, Questions & AI ATS Match Score Buttons */}
-                <div className="flex items-center gap-1.5 pt-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setCriteriaModalDrive(drive)}
-                    className="flex-1 text-[11px] h-8 gap-1 border-border"
-                  >
-                    <Info className="w-3.5 h-3.5 text-primary" /> Criteria
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setQuestionsModalDrive(drive)}
-                    className="flex-1 text-[11px] h-8 gap-1 border-border"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 text-primary" /> Questions
-                  </Button>
+                {/* Buttons Bar */}
+                <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setAtsModalDrive(drive)}
-                    className="w-full sm:w-auto text-[11px] h-8 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-semibold shadow-2xs"
+                    className="flex-1 text-[11px] h-8 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-semibold"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-primary" /> AI ATS Score
+                    <Sparkles className="w-3.5 h-3.5" /> AI ATS Match
                   </Button>
-                </div>
-
-                {/* Apply Button */}
-                <div className="pt-1.5" onClick={(e) => e.stopPropagation()}>
-                  {hasApplied ? (
-                    <Button disabled variant="outline" className="w-full text-xs font-semibold bg-muted">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-1.5" /> Applied (In Review)
-                    </Button>
-                  ) : isDeadlinePassed ? (
-                    <div title={`Applications closed on ${formattedDeadline}`}>
-                      <Button
-                        disabled
-                        variant="outline"
-                        className="w-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 opacity-90 cursor-not-allowed flex items-center justify-center gap-1.5"
-                      >
-                        <Clock className="w-3.5 h-3.5" /> Application Closed (Deadline Passed)
-                      </Button>
-                    </div>
-                  ) : isPolicyLocked ? (
-                    <div title="Placement Policy Restriction: You have reached the campus placement offer quota. You can only apply to Dream Offers.">
-                      <Button
-                        disabled
-                        variant="outline"
-                        className="w-full text-xs font-semibold bg-muted text-muted-foreground opacity-60 cursor-not-allowed flex items-center justify-center gap-1.5"
-                      >
-                        <Lock className="w-3.5 h-3.5" /> Quota Reached (Policy Locked)
-                      </Button>
-                    </div>
-                  ) : (
-                    <div
-                      title={
-                        !isEligible
-                          ? `Locked: You do not meet the drive's criteria. ${reasons.join(". ")}`
-                          : undefined
-                      }
-                    >
-                      <Button
-                        onClick={() => {
-                          if (isEligible) {
-                            setApplyingDrive(drive);
-                          } else {
-                            setIneligibleModalDrive({ drive, reasons });
-                          }
-                        }}
-                        disabled={!isEligible}
-                        className={`w-full text-xs font-semibold shadow-xs ${
-                          isEligible ? "bg-primary hover:opacity-90" : "opacity-50 cursor-not-allowed"
-                        }`}
-                      >
-                        {isEligible ? "1-Click Apply Now" : "Locked (Criteria Not Met)"}
-                      </Button>
-                    </div>
-                  )}
+                  <Button
+                    size="sm"
+                    onClick={() => setApplyingDrive(drive)}
+                    className={`flex-1 text-[11px] h-8 font-bold ${
+                      hasApplied
+                        ? "bg-muted text-muted-foreground cursor-default"
+                        : isEligible
+                        ? "bg-primary hover:bg-primary/90 text-primary-foreground"
+                        : "bg-secondary text-secondary-foreground"
+                    }`}
+                  >
+                    {hasApplied ? "View Details" : "View & Apply →"}
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -1078,7 +597,7 @@ export default function StudentDrivesPage() {
         })}
       </div>
 
-      {/* Empty State when no drives match filters */}
+      {/* Empty State */}
       {filteredDrives.length === 0 && (
         <div className="text-center py-16 px-4 border border-dashed border-border rounded-2xl bg-muted/20 space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center">
@@ -1094,14 +613,357 @@ export default function StudentDrivesPage() {
             <Button size="sm" variant="outline" onClick={handleResetFilters} className="gap-1.5 text-xs">
               <RotateCcw className="w-3.5 h-3.5" /> Reset All Filters
             </Button>
-            {selectedDeadline === "ACTIVE" && (
-              <Button size="sm" variant="secondary" onClick={() => setSelectedDeadline("ALL")} className="text-xs">
-                Show All Drives (Including Past/Closed)
-              </Button>
-            )}
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* COMPREHENSIVE DRIVE CRITERIA, JOB DESCRIPTION & APPLICATION MODAL */}
+      {/* ========================================================================= */}
+      {applyingDrive && (() => {
+        const { isEligible, reasons } = checkDriveEligibility(applyingDrive);
+        const hasApplied = studentAppliedDriveIds.includes(applyingDrive.id);
+        const isDeadlinePassed = applyingDrive.deadline ? new Date(applyingDrive.deadline).getTime() < Date.now() : false;
+        const formattedDeadline = applyingDrive.deadline
+          ? new Date(applyingDrive.deadline).toLocaleString([], {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "No Deadline Set";
+
+        return (
+          <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+            <Card className="w-full max-w-3xl border-border shadow-2xl animate-in zoom-in-95 max-h-[90vh] flex flex-col overflow-hidden bg-card">
+              {/* Header */}
+              <CardHeader className="bg-primary/5 border-b border-border p-5 shrink-0">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-muted/80 p-2 flex items-center justify-center border border-border shrink-0 shadow-2xs">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={applyingDrive.companyLogo || "/placeholder.svg"}
+                        alt={applyingDrive.companyName}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <CardTitle className="text-lg font-bold text-foreground">
+                          {applyingDrive.companyName}
+                        </CardTitle>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                          {applyingDrive.offerTypes?.join(", ") || "FULL_TIME"}
+                        </span>
+                        {applyingDrive.isDreamOffer && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
+                            ✨ Dream Offer
+                          </span>
+                        )}
+                      </div>
+                      <CardDescription className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
+                        <span>Role: <strong className="text-foreground">{applyingDrive.roleTitle}</strong></span>
+                        <span>•</span>
+                        <span>Package: <strong className="text-foreground">₹{applyingDrive.ctcLpa || "12"} LPA</strong></span>
+                        <span>•</span>
+                        <span>Location: <strong className="text-foreground">{applyingDrive.location}</strong></span>
+                      </CardDescription>
+                    </div>
+                  </div>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setApplyingDrive(null);
+                      setApplyFeedback(null);
+                      setIsApplicationConfirmed(false);
+                    }}
+                    className="h-8 w-8 p-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              </CardHeader>
+
+              {/* Modal Body */}
+              <CardContent className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+                {applyFeedback && (
+                  <div
+                    className={`p-4 rounded-xl font-bold flex items-center gap-2 ${
+                      applyFeedback.success
+                        ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                        : "bg-red-500/15 text-red-600 border border-red-500/30"
+                    }`}
+                  >
+                    {applyFeedback.success ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+                    <span>{applyFeedback.message}</span>
+                  </div>
+                )}
+
+                {/* 1. Academic & Eligibility Criteria Inspection Table */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-sm text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <GraduationCap className="w-4 h-4 text-primary" /> Eligibility Criteria &amp; Candidate Match
+                    </h4>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                        isEligible
+                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                          : "bg-rose-500/10 text-rose-600 border-rose-500/30"
+                      }`}
+                    >
+                      {isEligible ? "✓ Fully Eligible to Apply" : "✗ Criteria Not Met"}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-border overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
+                        <tr>
+                          <th className="p-2.5">Requirement Parameter</th>
+                          <th className="p-2.5">Drive Criterion</th>
+                          <th className="p-2.5">Your Profile Credentials</th>
+                          <th className="p-2.5 text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border bg-card">
+                        {/* CGPA */}
+                        <tr>
+                          <td className="p-2.5 font-medium text-foreground">Minimum CGPA Cutoff</td>
+                          <td className="p-2.5 font-mono font-bold">≥ {applyingDrive.minCgpa}</td>
+                          <td className="p-2.5 font-mono">{activeStudent.cgpa}</td>
+                          <td className="p-2.5 text-right">
+                            {activeStudent.cgpa >= applyingDrive.minCgpa ? (
+                              <span className="text-emerald-600 font-bold">✓ Met</span>
+                            ) : (
+                              <span className="text-rose-500 font-bold">✗ Below Cutoff</span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {/* Allowed Branches */}
+                        <tr>
+                          <td className="p-2.5 font-medium text-foreground">Eligible Branches</td>
+                          <td className="p-2.5">
+                            {applyingDrive.eligibleBranches?.length
+                              ? applyingDrive.eligibleBranches.join(", ")
+                              : "All Engineering Branches"}
+                          </td>
+                          <td className="p-2.5 font-bold">{activeStudent.branch}</td>
+                          <td className="p-2.5 text-right">
+                            {!applyingDrive.eligibleBranches?.length || applyingDrive.eligibleBranches.includes(activeStudent.branch) ? (
+                              <span className="text-emerald-600 font-bold">✓ Met</span>
+                            ) : (
+                              <span className="text-rose-500 font-bold">✗ Ineligible Branch</span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {/* Eligible Batches */}
+                        <tr>
+                          <td className="p-2.5 font-medium text-foreground">Graduating Batch</td>
+                          <td className="p-2.5">
+                            {applyingDrive.eligibleBatches?.length
+                              ? `Class of ${applyingDrive.eligibleBatches.join(", ")}`
+                              : "All Batches"}
+                          </td>
+                          <td className="p-2.5 font-mono">Class of {activeStudent.batch}</td>
+                          <td className="p-2.5 text-right">
+                            {!applyingDrive.eligibleBatches?.length || applyingDrive.eligibleBatches.includes(activeStudent.batch) ? (
+                              <span className="text-emerald-600 font-bold">✓ Met</span>
+                            ) : (
+                              <span className="text-rose-500 font-bold">✗ Batch Ineligible</span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {/* Active Backlogs */}
+                        <tr>
+                          <td className="p-2.5 font-medium text-foreground">Max Allowed Active Backlogs</td>
+                          <td className="p-2.5 font-mono font-bold">≤ {applyingDrive.maxBacklogs}</td>
+                          <td className="p-2.5 font-mono">{activeStudent.activeBacklogs} backlog(s)</td>
+                          <td className="p-2.5 text-right">
+                            {activeStudent.activeBacklogs <= applyingDrive.maxBacklogs ? (
+                              <span className="text-emerald-600 font-bold">✓ Met</span>
+                            ) : (
+                              <span className="text-rose-500 font-bold">✗ Exceeds Allowed</span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {/* History of Backlogs */}
+                        {applyingDrive.allowHistoryOfBacklogs !== undefined && (
+                          <tr>
+                            <td className="p-2.5 font-medium text-foreground">History of Backlogs Permitted</td>
+                            <td className="p-2.5">{applyingDrive.allowHistoryOfBacklogs ? "Allowed" : "No History Allowed"}</td>
+                            <td className="p-2.5 font-mono">{activeStudent.historyOfBacklogs || 0}</td>
+                            <td className="p-2.5 text-right">
+                              {applyingDrive.allowHistoryOfBacklogs || (activeStudent.historyOfBacklogs || 0) === 0 ? (
+                                <span className="text-emerald-600 font-bold">✓ Met</span>
+                              ) : (
+                                <span className="text-rose-500 font-bold">✗ Not Permitted</span>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* 2. Job Description & Role Overview */}
+                <div className="space-y-2">
+                  <h4 className="font-bold text-sm text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-primary" /> Full Job Description &amp; Role Details
+                  </h4>
+                  <div className="p-4 rounded-xl bg-muted/30 border border-border leading-relaxed whitespace-pre-line text-muted-foreground">
+                    {applyingDrive.jobDescription}
+                  </div>
+
+                  {applyingDrive.attachmentUrl && (
+                    <div className="pt-1">
+                      <a
+                        href={applyingDrive.attachmentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs text-primary font-bold hover:underline bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/20"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download Official JD Attachment ({applyingDrive.attachmentName || "PDF"})</span>
+                      </a>
+                    </div>
+                  )}
+                </div>
+
+                {/* 3. Selection Process & Evaluation Rounds */}
+                {applyingDrive.rounds && applyingDrive.rounds.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="font-bold text-sm text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Layers className="w-4 h-4 text-primary" /> Selection Rounds &amp; Hiring Pipeline
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {applyingDrive.rounds.map((round) => (
+                        <div key={round.roundNumber} className="p-3 rounded-xl bg-card border border-border shadow-2xs space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-foreground">Round {round.roundNumber}</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-secondary font-mono">{round.mode}</span>
+                          </div>
+                          <div className="font-semibold text-primary">{round.name}</div>
+                          {round.description && (
+                            <p className="text-[11px] text-muted-foreground">{round.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. Verified Uploaded Resume Section with AI ATS Match Launcher */}
+                <div className="space-y-2 pt-2 border-t border-border">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-sm text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-emerald-600" /> Attached Student Resume
+                    </h4>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setAtsModalDrive(applyingDrive)}
+                      className="text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10 h-7"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Live AI ATS Match Score
+                    </Button>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-foreground">
+                          {activeStudent.resumeName || "Verified_Student_Resume.pdf"}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          Linked to student profile • Verified for recruiter dispatch
+                        </div>
+                      </div>
+                    </div>
+
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-bold text-[10px] border border-emerald-500/20">
+                      ✓ Attached
+                    </span>
+                  </div>
+                </div>
+
+                {/* 5. Confirmation Verification Checkbox */}
+                {!hasApplied && isEligible && !isDeadlinePassed && (
+                  <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/20 flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      id="confirmAppCheck"
+                      checked={isApplicationConfirmed}
+                      onChange={(e) => setIsApplicationConfirmed(e.target.checked)}
+                      className="mt-0.5 rounded border-border cursor-pointer"
+                    />
+                    <label htmlFor="confirmAppCheck" className="text-xs text-foreground font-medium cursor-pointer leading-relaxed">
+                      I certify that all my academic credentials (CGPA: <strong>{activeStudent.cgpa}</strong>, Branch: <strong>{activeStudent.branch}</strong>) and attached resume are authentic and up-to-date. I agree to attend all recruitment rounds conducted by {applyingDrive.companyName}.
+                    </label>
+                  </div>
+                )}
+              </CardContent>
+
+              {/* Modal Footer */}
+              <div className="p-4 bg-muted/40 border-t border-border flex items-center justify-between gap-3 shrink-0">
+                <div className="text-xs text-muted-foreground">
+                  <span>Deadline: <strong className="text-foreground">{formattedDeadline}</strong></span>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setApplyingDrive(null);
+                      setApplyFeedback(null);
+                      setIsApplicationConfirmed(false);
+                    }}
+                    className="text-xs"
+                  >
+                    Close
+                  </Button>
+
+                  {hasApplied ? (
+                    <Button disabled variant="outline" size="sm" className="text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30">
+                      <CheckCircle2 className="w-4 h-4 mr-1.5" /> Already Applied (Under Review)
+                    </Button>
+                  ) : isDeadlinePassed ? (
+                    <Button disabled variant="outline" size="sm" className="text-xs font-bold bg-rose-500/10 text-rose-600 opacity-80 cursor-not-allowed">
+                      <Clock className="w-4 h-4 mr-1.5" /> Application Deadline Passed
+                    </Button>
+                  ) : !isEligible ? (
+                    <Button disabled variant="outline" size="sm" className="text-xs font-bold opacity-50 cursor-not-allowed">
+                      <Lock className="w-4 h-4 mr-1.5" /> Ineligible to Apply
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      disabled={!isApplicationConfirmed || isSubmittingApp}
+                      onClick={() => handleExecuteApplication(applyingDrive)}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 shadow-md shadow-primary/25"
+                    >
+                      {isSubmittingApp ? "Submitting Application..." : "Confirm & Submit Application →"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          </div>
+        );
+      })()}
 
       {/* AI ATS Resume & JD Matcher Modal */}
       {atsModalDrive && (

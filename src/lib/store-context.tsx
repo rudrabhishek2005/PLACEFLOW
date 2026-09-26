@@ -89,6 +89,8 @@ interface AppStateContextType {
   deleteDrive: (driveId: string) => Promise<void>;
   updateStudentProfile: (studentId: string, updates: Partial<StudentData>) => Promise<void>;
   bulkAddStudents: (tenantId: string, newStudents: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
+  freezeStudent: (studentId: string, isFrozen: boolean, reason?: string) => Promise<{ success: boolean; error?: string }>;
+  bulkFreezeStudents: (studentIds: string[], isFrozen: boolean, reason?: string) => Promise<{ success: boolean; count?: number; error?: string }>;
   applyToDrive: (driveId: string, studentId: string) => Promise<{ success: boolean; message: string }>;
   updateApplicationStatus: (applicationId: string, status: ApplicationData["status"], currentRound?: number) => Promise<void>;
   uploadOfferLetter: (applicationId: string, file: File) => Promise<{ success: boolean; offerLetterUrl?: string; error?: string }>;
@@ -178,6 +180,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
               isPlaced: Boolean(u.studentProfile?.isPlaced),
               placedCompany: u.studentProfile?.placedCompany || null,
               placedPackageLpa: u.studentProfile?.placedPackageLpa || null,
+              isFrozen: Boolean(u.studentProfile?.isFrozen),
+              frozenReason: u.studentProfile?.frozenReason || null,
+              frozenAt: u.studentProfile?.frozenAt || null,
               avatar: u.avatar || null,
             }))
           );
@@ -230,6 +235,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       isPlaced: Boolean(currentUser.studentProfile.isPlaced),
       placedCompany: currentUser.studentProfile.placedCompany || null,
       placedPackageLpa: currentUser.studentProfile.placedPackageLpa || null,
+      isFrozen: Boolean(currentUser.studentProfile.isFrozen),
+      frozenReason: currentUser.studentProfile.frozenReason || null,
+      frozenAt: currentUser.studentProfile.frozenAt || null,
     } : students[0] || DEFAULT_STUDENT);
 
   const logout = async () => {
@@ -378,6 +386,42 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const freezeStudent = async (studentId: string, isFrozen: boolean, reason?: string) => {
+    try {
+      const res = await fetch("/api/students/freeze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId, isFrozen, reason }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshData();
+        return { success: true };
+      }
+      return { success: false, error: data.error || "Failed to update freeze status" };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Network error" };
+    }
+  };
+
+  const bulkFreezeStudents = async (studentIds: string[], isFrozen: boolean, reason?: string) => {
+    try {
+      const res = await fetch("/api/students/freeze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentIds, isFrozen, reason }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshData();
+        return { success: true, count: data.count };
+      }
+      return { success: false, error: data.error || "Failed to bulk update freeze status" };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Network error" };
+    }
+  };
+
   const applyToDrive = async (driveId: string, studentId: string) => {
     try {
       const res = await fetch("/api/applications", {
@@ -471,6 +515,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         deleteDrive,
         updateStudentProfile,
         bulkAddStudents,
+        freezeStudent,
+        bulkFreezeStudents,
         applyToDrive,
         updateApplicationStatus,
         uploadOfferLetter,

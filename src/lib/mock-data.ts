@@ -22,6 +22,7 @@ export interface DriveRoundData {
   mode: "ONLINE" | "OFFLINE" | "VIDEO_CALL" | "HYBRID";
   venue?: string | null;
   date?: string | null;
+  description?: string | null;
 }
 
 export interface DriveData {
@@ -42,6 +43,9 @@ export interface DriveData {
   eligibleBranches: string[];
   minCgpa: number;
   maxBacklogs: number;
+  allowHistoryOfBacklogs?: boolean | null;
+  tenthCutoff?: number | null;
+  twelfthCutoff?: number | null;
   eligibleBatches: number[];
   genderPreference?: string | null;
   customCriteria?: string | null;
@@ -79,6 +83,9 @@ export interface StudentData {
   isPlaced: boolean;
   placedCompany?: string | null;
   placedPackageLpa?: number | null;
+  isFrozen?: boolean;
+  frozenReason?: string | null;
+  frozenAt?: string | null;
   avatar?: string | null;
 }
 

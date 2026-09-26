@@ -3,6 +3,7 @@
 import React, { useState, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppState } from "@/lib/store-context";
+import { StudentData } from "@/lib/mock-data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,17 @@ import {
   ExternalLink,
   FileUp,
   AlertCircle,
+  Snowflake,
+  ShieldAlert,
+  ShieldCheck,
+  Lock,
+  Unlock,
+  Info,
+  X,
+  CheckSquare,
+  Square,
+  Flame,
+  Award,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
@@ -30,11 +42,20 @@ import {
 } from "@/lib/excel";
 import { PlacementReportModal } from "@/components/placement-report-modal";
 
+const PRESET_FREEZE_REASONS = [
+  "Disciplinary Action by Placement Cell",
+  "Attendance Shortage in Pre-Placement Training",
+  "Placement Policy Violation (Unexcused Drive Absence)",
+  "CGPA / Document Verification Pending",
+  "Fee Clearance Pending",
+  "Voluntary Freeze (Opted Out Temporarily)",
+];
+
 function StudentsDirectoryContent() {
   const searchParams = useSearchParams();
   const action = searchParams.get("action");
 
-  const { activeTenant, students, applications, bulkAddStudents } = useAppState();
+  const { activeTenant, students, applications, bulkAddStudents, freezeStudent, bulkFreezeStudents } = useAppState();
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(action === "import");
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -42,6 +63,20 @@ function StudentsDirectoryContent() {
   const [selectedBranch, setSelectedBranch] = useState("ALL");
   const [placedFilter, setPlacedFilter] = useState("ALL");
   const [backlogFilter, setBacklogFilter] = useState("ALL");
+  const [freezeFilter, setFreezeFilter] = useState("ALL"); // ALL, ACTIVE_ONLY, FROZEN_ONLY
+
+  // Selection for bulk freeze / unfreeze
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+
+  // Single Freeze Dialog state
+  const [freezeTargetStudent, setFreezeTargetStudent] = useState<StudentData | null>(null);
+  const [freezeReasonSelect, setFreezeReasonSelect] = useState(PRESET_FREEZE_REASONS[0]);
+  const [customFreezeReason, setCustomFreezeReason] = useState("");
+  const [isSubmittingFreeze, setIsSubmittingFreeze] = useState(false);
+
+  // Bulk Freeze Dialog state
+  const [isBulkFreezeDialogOpen, setIsBulkFreezeDialogOpen] = useState(false);
+  const [bulkFreezeAction, setBulkFreezeAction] = useState<"FREEZE" | "UNFREEZE">("FREEZE");
 
   // Excel / CSV Import State
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,9 +106,78 @@ function StudentsDirectoryContent() {
       backlogFilter === "ALL" ||
       (backlogFilter === "ZERO" && student.activeBacklogs === 0) ||
       (backlogFilter === "HAS_BACKLOG" && student.activeBacklogs > 0);
+    const matchesFreeze =
+      freezeFilter === "ALL" ||
+      (freezeFilter === "ACTIVE_ONLY" && !student.isFrozen) ||
+      (freezeFilter === "FROZEN_ONLY" && student.isFrozen);
 
-    return matchesSearch && matchesBranch && matchesPlaced && matchesBacklog;
+    return matchesSearch && matchesBranch && matchesPlaced && matchesBacklog && matchesFreeze;
   });
+
+  const totalStudentsCount = students.length;
+  const placedStudentsCount = students.filter((s) => s.isPlaced).length;
+  const unplacedStudentsCount = totalStudentsCount - placedStudentsCount;
+  const frozenStudentsCount = students.filter((s) => s.isFrozen).length;
+
+  // Handle single student freeze submit
+  const handleConfirmSingleFreeze = async () => {
+    if (!freezeTargetStudent) return;
+    setIsSubmittingFreeze(true);
+    try {
+      const reason = customFreezeReason.trim() || freezeReasonSelect;
+      await freezeStudent(freezeTargetStudent.id, true, reason);
+      setFreezeTargetStudent(null);
+      setCustomFreezeReason("");
+    } catch (e: any) {
+      alert("Failed to freeze student: " + e.message);
+    } finally {
+      setIsSubmittingFreeze(false);
+    }
+  };
+
+  // Handle single student unfreeze
+  const handleUnfreezeStudent = async (student: StudentData) => {
+    if (!confirm(`Unfreeze ${student.name}'s placement portal account? Drives will become visible to this student again.`)) {
+      return;
+    }
+    await freezeStudent(student.id, false);
+  };
+
+  // Handle bulk freeze / unfreeze submit
+  const handleConfirmBulkFreezeAction = async () => {
+    if (selectedStudentIds.length === 0) return;
+    setIsSubmittingFreeze(true);
+    try {
+      if (bulkFreezeAction === "FREEZE") {
+        const reason = customFreezeReason.trim() || freezeReasonSelect;
+        await bulkFreezeStudents(selectedStudentIds, true, reason);
+      } else {
+        await bulkFreezeStudents(selectedStudentIds, false);
+      }
+      setIsBulkFreezeDialogOpen(false);
+      setSelectedStudentIds([]);
+      setCustomFreezeReason("");
+    } catch (e: any) {
+      alert("Failed to bulk update freeze status: " + e.message);
+    } finally {
+      setIsSubmittingFreeze(false);
+    }
+  };
+
+  // Checkbox toggle helpers
+  const handleToggleSelectAll = () => {
+    if (selectedStudentIds.length === filteredStudents.length) {
+      setSelectedStudentIds([]);
+    } else {
+      setSelectedStudentIds(filteredStudents.map((s) => s.id));
+    }
+  };
+
+  const handleToggleSelectOne = (id: string) => {
+    setSelectedStudentIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
 
   // Handle direct file upload (.xlsx, .xls, .csv)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,14 +222,9 @@ function StudentsDirectoryContent() {
         email: (values[1] || "").toLowerCase(),
         rollNo: (values[2] || "").toUpperCase(),
         branch: (values[3] || "CSE").toUpperCase(),
-        cgpa: parseFloat(values[4]) || 0.0,
+        cgpa: parseFloat(values[4]) || 0,
         activeBacklogs: parseInt(values[5]) || 0,
-        skills: values[6] ? values[6].split(";").map((s) => s.trim()) : ["General"],
-        tenthPercentage: 90.0,
-        twelfthPercentage: 90.0,
-        batch: 2025,
-        gender: "Any",
-        historyOfBacklogs: 0,
+        skills: values[6] ? values[6].split(";").map((s) => s.trim()) : [],
       };
     }).filter((s) => s.email && s.email.includes("@"));
 
@@ -160,14 +259,6 @@ function StudentsDirectoryContent() {
     }
   };
 
-  // Download real live student data as an Excel file
-  const handleExportAllToExcel = () => {
-    exportStudentsToExcel(
-      filteredStudents.length > 0 ? filteredStudents : students,
-      activeTenant.name || "University"
-    );
-  };
-
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -175,7 +266,7 @@ function StudentsDirectoryContent() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Student Cohort Directory</h1>
           <p className="text-sm text-muted-foreground">
-            View academic profiles, placement records, and export or onboard cohorts via Excel.
+            Manage student records, freeze/unfreeze drive access, view placement statuses, and onboard cohorts.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -185,7 +276,7 @@ function StudentsDirectoryContent() {
               window.location.href = `/api/students/export?tenantId=${activeTenant.id}&format=xlsx`;
             }}
             variant="outline"
-            className="gap-2 shadow-xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+            className="gap-2 shadow-xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-xs font-semibold"
           >
             <Download className="w-4 h-4 text-emerald-600" />
             Download Student Data (.xlsx)
@@ -198,7 +289,7 @@ function StudentsDirectoryContent() {
             className="gap-2 shadow-xs text-xs font-semibold"
           >
             <FileSpreadsheet className="w-4 h-4 text-primary" />
-            Download Placement Report
+            Placement Report
           </Button>
 
           {/* Download Sample Excel Template */}
@@ -208,18 +299,83 @@ function StudentsDirectoryContent() {
             className="inline-flex items-center gap-2 h-9 px-3 rounded-md text-xs font-semibold shadow-xs border border-input bg-background hover:bg-muted transition-colors"
           >
             <FileSpreadsheet className="w-4 h-4 text-primary" />
-            Sample Excel Template (.xlsx)
+            Sample Template (.xlsx)
           </a>
 
           {/* Bulk Onboard Modal Trigger */}
           <Button
             onClick={() => setIsImportModalOpen(true)}
-            className="gap-2 shadow-sm bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="gap-2 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold"
           >
             <Upload className="w-4 h-4" />
-            Upload Student Excel / CSV
+            Upload Excel / CSV
           </Button>
         </div>
+      </div>
+
+      {/* Top Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="shadow-xs border-border/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              Total Cohort
+            </CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
+              <Users className="w-4 h-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-black text-foreground">{totalStudentsCount}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Enrolled students in directory</p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xs border-border/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              Placed Students
+            </CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-black text-emerald-600">{placedStudentsCount}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              {totalStudentsCount > 0 ? Math.round((placedStudentsCount / totalStudentsCount) * 100) : 0}% placement rate
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xs border-border/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              Available / In Process
+            </CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold">
+              <Flame className="w-4 h-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-black text-amber-600">{unplacedStudentsCount}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Actively seeking campus placements</p>
+          </CardContent>
+        </Card>
+
+        <Card className={`shadow-xs border-border/80 ${frozenStudentsCount > 0 ? "border-cyan-500/40 bg-cyan-500/5" : ""}`}>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Snowflake className="w-3.5 h-3.5" /> Frozen Accounts
+            </CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-600 flex items-center justify-center font-bold">
+              <Lock className="w-4 h-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-black text-cyan-600 dark:text-cyan-400">{frozenStudentsCount}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Drives hidden from student view</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* EXCEL / CSV IMPORT MODAL */}
@@ -379,10 +535,52 @@ function StudentsDirectoryContent() {
         </Card>
       )}
 
+      {/* Bulk Action Bar when items are selected */}
+      {selectedStudentIds.length > 0 && (
+        <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <CheckSquare className="w-4 h-4 text-primary" />
+            <span>{selectedStudentIds.length} student(s) selected across directory</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setBulkFreezeAction("FREEZE");
+                setIsBulkFreezeDialogOpen(true);
+              }}
+              className="text-xs gap-1.5 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 font-semibold"
+            >
+              <Snowflake className="w-3.5 h-3.5" /> Freeze Selected (Hide Drives)
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setBulkFreezeAction("UNFREEZE");
+                setIsBulkFreezeDialogOpen(true);
+              }}
+              className="text-xs gap-1.5 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 font-semibold"
+            >
+              <Unlock className="w-3.5 h-3.5" /> Unfreeze Selected
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelectedStudentIds([])}
+              className="text-xs h-8"
+            >
+              Deselect All
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Filters Bar */}
       <Card className="shadow-2xs">
         <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             {/* Search */}
             <div className="lg:col-span-2 relative">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
@@ -427,6 +625,17 @@ function StudentsDirectoryContent() {
               <option value="ZERO">Zero Active Backlogs</option>
               <option value="HAS_BACKLOG">Has Active Backlogs</option>
             </select>
+
+            {/* Freeze Status Filter */}
+            <select
+              value={freezeFilter}
+              onChange={(e) => setFreezeFilter(e.target.value)}
+              className="h-9 rounded-md border border-cyan-500/40 bg-background px-3 text-xs shadow-xs font-semibold text-foreground"
+            >
+              <option value="ALL">All Account Controls</option>
+              <option value="ACTIVE_ONLY">Active Accounts (Drives Visible)</option>
+              <option value="FROZEN_ONLY">❄️ Frozen Accounts (Drives Hidden)</option>
+            </select>
           </div>
         </CardContent>
       </Card>
@@ -437,116 +646,340 @@ function StudentsDirectoryContent() {
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
               <tr>
+                <th className="p-3.5 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={filteredStudents.length > 0 && selectedStudentIds.length === filteredStudents.length}
+                    onChange={handleToggleSelectAll}
+                    className="rounded border-border cursor-pointer"
+                  />
+                </th>
                 <th className="p-3.5">Student</th>
                 <th className="p-3.5">Roll No</th>
                 <th className="p-3.5">Branch</th>
                 <th className="p-3.5">CGPA</th>
                 <th className="p-3.5">Backlogs</th>
-                <th className="p-3.5">Skills</th>
+                <th className="p-3.5">Drive Access (Freeze)</th>
                 <th className="p-3.5">Placement Status</th>
-                <th className="p-3.5 text-right">Resume</th>
+                <th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-muted-foreground text-sm">
+                  <td colSpan={9} className="p-8 text-center text-muted-foreground text-sm">
                     No students match the selected filter criteria.
                   </td>
                 </tr>
               ) : (
-                filteredStudents.map((student) => (
-                  <tr key={student.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="p-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0">
-                          {student.name.charAt(0)}
+                filteredStudents.map((student) => {
+                  const isSelected = selectedStudentIds.includes(student.id);
+                  return (
+                    <tr
+                      key={student.id}
+                      className={`hover:bg-muted/30 transition-colors ${
+                        student.isFrozen ? "bg-cyan-500/5" : ""
+                      } ${isSelected ? "bg-primary/5" : ""}`}
+                    >
+                      <td className="p-3.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectOne(student.id)}
+                          className="rounded border-border cursor-pointer"
+                        />
+                      </td>
+                      <td className="p-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0 ${
+                            student.isFrozen ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300" : "bg-primary/10 text-primary"
+                          }`}>
+                            {student.name.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-foreground flex items-center gap-1.5">
+                              <span>{student.name}</span>
+                              {student.isFrozen && (
+                                <span title={`Account Frozen: ${student.frozenReason || 'Restricted'}`}>
+                                  <Snowflake className="w-3.5 h-3.5 text-cyan-600 animate-pulse shrink-0" />
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">{student.email}</div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="font-semibold text-foreground">{student.name}</div>
-                          <div className="text-[11px] text-muted-foreground">{student.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-3.5 font-mono text-muted-foreground">{student.rollNo}</td>
-                    <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded font-bold bg-secondary text-secondary-foreground">
-                        {student.branch}
-                      </span>
-                    </td>
-                    <td className="p-3.5 font-bold text-foreground">{student.cgpa}</td>
-                    <td className="p-3.5">
-                      {student.activeBacklogs === 0 ? (
-                        <span className="text-emerald-600 font-medium">0</span>
-                      ) : (
-                        <span className="text-red-500 font-bold">{student.activeBacklogs}</span>
-                      )}
-                    </td>
-                    <td className="p-3.5">
-                      <div className="flex flex-wrap gap-1 max-w-xs">
-                        {student.skills.slice(0, 3).map((skill, i) => (
-                          <span key={i} className="px-1.5 py-0.2 rounded text-[10px] bg-muted border border-border text-muted-foreground">
-                            {skill}
-                          </span>
-                        ))}
-                        {student.skills.length > 3 && (
-                          <span className="text-[10px] text-muted-foreground self-center">
-                            +{student.skills.length - 3}
+                      </td>
+                      <td className="p-3.5 font-mono text-muted-foreground">{student.rollNo}</td>
+                      <td className="p-3.5">
+                        <span className="px-2 py-0.5 rounded font-bold bg-secondary text-secondary-foreground">
+                          {student.branch}
+                        </span>
+                      </td>
+                      <td className="p-3.5 font-bold text-foreground">{student.cgpa}</td>
+                      <td className="p-3.5">
+                        {student.activeBacklogs === 0 ? (
+                          <span className="text-emerald-600 font-medium">0</span>
+                        ) : (
+                          <span className="text-red-500 font-bold">{student.activeBacklogs}</span>
+                        )}
+                      </td>
+                      <td className="p-3.5">
+                        {student.isFrozen ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
+                              <Snowflake className="w-3 h-3" /> Frozen (Drives Hidden)
+                            </span>
+                            {student.frozenReason && (
+                              <div className="text-[10px] text-muted-foreground truncate max-w-[180px]" title={student.frozenReason}>
+                                Reason: {student.frozenReason}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <ShieldCheck className="w-3 h-3" /> Active (Visible)
                           </span>
                         )}
-                      </div>
-                    </td>
-                    <td className="p-3.5">
-                      {student.isPlaced ? (
-                        <div className="space-y-1">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                            <CheckCircle2 className="w-3 h-3" /> Placed: {student.placedCompany} (₹{student.placedPackageLpa} LPA)
-                          </span>
-                          {(() => {
-                            const placedApp = applications.find(
-                              (a) => a.studentId === student.id && a.status === "SELECTED" && a.offerLetterUrl
-                            );
-                            if (placedApp?.offerLetterUrl) {
-                              return (
-                                <div>
-                                  <a
-                                    href={placedApp.offerLetterUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
-                                  >
-                                    <Download className="w-2.5 h-2.5" /> View Offer Letter
-                                  </a>
-                                </div>
+                      </td>
+                      <td className="p-3.5">
+                        {student.isPlaced ? (
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                              <CheckCircle2 className="w-3 h-3" /> Placed: {student.placedCompany} (₹{student.placedPackageLpa} LPA)
+                            </span>
+                            {(() => {
+                              const placedApp = applications.find(
+                                (a) => a.studentId === student.id && a.status === "SELECTED" && a.offerLetterUrl
                               );
-                            }
-                            return null;
-                          })()}
+                              if (placedApp?.offerLetterUrl) {
+                                return (
+                                  <div>
+                                    <a
+                                      href={placedApp.offerLetterUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
+                                    >
+                                      <Download className="w-2.5 h-2.5" /> View Offer Letter
+                                    </a>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            })()}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
+                            Available
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {student.isFrozen ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleUnfreezeStudent(student)}
+                              className="h-7 text-[11px] px-2.5 gap-1 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 font-bold"
+                            >
+                              <Unlock className="w-3 h-3" /> Unfreeze
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setFreezeTargetStudent(student)}
+                              className="h-7 text-[11px] px-2.5 gap-1 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 font-semibold"
+                            >
+                              <Snowflake className="w-3 h-3" /> Freeze Drives
+                            </Button>
+                          )}
                         </div>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
-                          Available
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3.5 text-right">
-                      {student.resumeName ? (
-                        <span className="text-[11px] text-primary hover:underline cursor-pointer">
-                          View PDF
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground text-[11px]">Not uploaded</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </Card>
 
-      {/* Feature 9: Placement Report Download Modal */}
+      {/* SINGLE STUDENT FREEZE MODAL */}
+      {freezeTargetStudent && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="w-full max-w-md border-cyan-500/40 shadow-2xl animate-in zoom-in-95 bg-card">
+            <CardHeader className="bg-cyan-500/10 border-b border-border p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-600 flex items-center justify-center">
+                    <Snowflake className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base font-bold text-foreground">
+                      Freeze Student Account
+                    </CardTitle>
+                    <CardDescription className="text-xs text-muted-foreground">
+                      Target: <strong className="text-foreground">{freezeTargetStudent.name}</strong> ({freezeTargetStudent.rollNo})
+                    </CardDescription>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => setFreezeTargetStudent(null)} className="h-8 w-8 p-0">
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-800 dark:text-cyan-200 leading-relaxed">
+                When frozen, <strong>all active and upcoming campus placement drives will be hidden</strong> from this student's portal, and they will not be able to submit new drive applications until unfrozen by the Placement Cell.
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Select Freeze Reason:</label>
+                <select
+                  value={freezeReasonSelect}
+                  onChange={(e) => setFreezeReasonSelect(e.target.value)}
+                  className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs shadow-xs"
+                >
+                  {PRESET_FREEZE_REASONS.map((reason) => (
+                    <option key={reason} value={reason}>{reason}</option>
+                  ))}
+                  <option value="CUSTOM">Custom Reason...</option>
+                </select>
+              </div>
+
+              {(freezeReasonSelect === "CUSTOM" || customFreezeReason) && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground">Custom Reason / Notes:</label>
+                  <Input
+                    placeholder="Enter specific administrative reason..."
+                    value={customFreezeReason}
+                    onChange={(e) => setCustomFreezeReason(e.target.value)}
+                    className="text-xs h-9"
+                  />
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFreezeTargetStudent(null)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={isSubmittingFreeze}
+                  onClick={handleConfirmSingleFreeze}
+                  className="bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold gap-1.5 shadow-sm"
+                >
+                  <Snowflake className="w-3.5 h-3.5" />
+                  {isSubmittingFreeze ? "Freezing..." : "Confirm & Freeze Drives"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* BULK FREEZE / UNFREEZE DIALOG */}
+      {isBulkFreezeDialogOpen && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="w-full max-w-md border-border shadow-2xl animate-in zoom-in-95 bg-card">
+            <CardHeader className="bg-primary/5 border-b border-border p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                    {bulkFreezeAction === "FREEZE" ? <Snowflake className="w-5 h-5 text-cyan-600" /> : <Unlock className="w-5 h-5 text-emerald-600" />}
+                  </div>
+                  <div>
+                    <CardTitle className="text-base font-bold text-foreground">
+                      {bulkFreezeAction === "FREEZE" ? "Bulk Freeze Students" : "Bulk Unfreeze Students"}
+                    </CardTitle>
+                    <CardDescription className="text-xs text-muted-foreground">
+                      Applying to {selectedStudentIds.length} selected student(s)
+                    </CardDescription>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => setIsBulkFreezeDialogOpen(false)} className="h-8 w-8 p-0">
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              {bulkFreezeAction === "FREEZE" ? (
+                <>
+                  <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-800 dark:text-cyan-200 leading-relaxed">
+                    This will hide all campus placement drives from the <strong>{selectedStudentIds.length}</strong> selected students.
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-foreground">Select Freeze Reason:</label>
+                    <select
+                      value={freezeReasonSelect}
+                      onChange={(e) => setFreezeReasonSelect(e.target.value)}
+                      className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs shadow-xs"
+                    >
+                      {PRESET_FREEZE_REASONS.map((reason) => (
+                        <option key={reason} value={reason}>{reason}</option>
+                      ))}
+                      <option value="CUSTOM">Custom Reason...</option>
+                    </select>
+                  </div>
+
+                  {(freezeReasonSelect === "CUSTOM" || customFreezeReason) && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-foreground">Custom Reason / Notes:</label>
+                      <Input
+                        placeholder="Enter specific administrative reason..."
+                        value={customFreezeReason}
+                        onChange={(e) => setCustomFreezeReason(e.target.value)}
+                        className="text-xs h-9"
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                  This will unfreeze the accounts of all <strong>{selectedStudentIds.length}</strong> selected students and immediately restore their placement drive visibility.
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsBulkFreezeDialogOpen(false)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={isSubmittingFreeze}
+                  onClick={handleConfirmBulkFreezeAction}
+                  className={`text-xs font-bold gap-1.5 shadow-sm ${
+                    bulkFreezeAction === "FREEZE"
+                      ? "bg-cyan-600 hover:bg-cyan-700 text-white"
+                      : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  }`}
+                >
+                  {isSubmittingFreeze
+                    ? "Updating..."
+                    : bulkFreezeAction === "FREEZE"
+                    ? `Freeze ${selectedStudentIds.length} Students`
+                    : `Unfreeze ${selectedStudentIds.length} Students`}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Placement Report Download Modal */}
       <PlacementReportModal
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}

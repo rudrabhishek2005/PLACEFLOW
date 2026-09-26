@@ -24,11 +24,14 @@ import {
   MapPin,
   Flame,
   ShieldCheck,
+  Snowflake,
+  Lock,
 } from "lucide-react";
 
 export default function StudentDashboardPage() {
   const { activeStudent, activeTenant, drives, applications } = useAppState();
 
+  const isStudentFrozen = Boolean(activeStudent.isFrozen);
   const studentApps = applications.filter((a) => a.studentId === activeStudent.id);
 
   // Profile completion calculation
@@ -38,18 +41,49 @@ export default function StudentDashboardPage() {
   if (activeStudent.resumeName) completionPoints += 25;
   if (activeStudent.linkedInUrl || activeStudent.githubUrl) completionPoints += 25;
 
-  // Eligible drives calculation
-  const eligibleDrives = drives.filter((drive) => {
-    const branchMatch = drive.eligibleBranches.length === 0 || drive.eligibleBranches.includes(activeStudent.branch);
-    const cgpaMatch = activeStudent.cgpa >= drive.minCgpa;
-    const backlogMatch = activeStudent.activeBacklogs <= drive.maxBacklogs;
-    return branchMatch && cgpaMatch && backlogMatch;
-  });
+  // Eligible drives calculation (empty if frozen)
+  const eligibleDrives = isStudentFrozen
+    ? []
+    : drives.filter((drive) => {
+        const branchMatch = drive.eligibleBranches.length === 0 || drive.eligibleBranches.includes(activeStudent.branch);
+        const cgpaMatch = activeStudent.cgpa >= drive.minCgpa;
+        const backlogMatch = activeStudent.activeBacklogs <= drive.maxBacklogs;
+        return branchMatch && cgpaMatch && backlogMatch;
+      });
 
   const featuredDrives = eligibleDrives.slice(0, 3);
 
   return (
     <div className="space-y-7">
+      {/* Frozen Placement Account Alert Banner */}
+      {isStudentFrozen && (
+        <Card className="border-cyan-500/40 bg-gradient-to-r from-cyan-500/15 via-cyan-500/5 to-card shadow-lg animate-in slide-in-from-top-3">
+          <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-600 flex items-center justify-center shrink-0 shadow-inner">
+                <Snowflake className="w-6 h-6 animate-pulse" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <span>Placement Account Status: FROZEN</span>
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
+                    Drives Hidden
+                  </span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  Your campus drive access has been frozen by the Placement Cell.
+                  {activeStudent.frozenReason ? ` Reason: "${activeStudent.frozenReason}".` : ""} Please contact the TPO office to restore access.
+                </div>
+              </div>
+            </div>
+            <Link href="/student/drives">
+              <Button size="sm" variant="outline" className="text-xs font-bold border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10">
+                View Status Details
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
       {/* Dynamic Hero Banner with Ambient Aurora Glow */}
       <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-indigo-950/20 via-card to-emerald-950/10 border border-primary/20 shadow-lg backdrop-blur-md">
         {/* Luminous Glow Halo */}
@@ -237,67 +271,84 @@ export default function StudentDashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4.5">
-          {featuredDrives.map((drive) => {
-            const hasApplied = studentApps.some((a) => a.driveId === drive.id);
-            const isDeadlinePassed = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
+        {isStudentFrozen ? (
+          <div className="p-8 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-center space-y-3">
+            <Snowflake className="w-8 h-8 text-cyan-600 mx-auto animate-pulse" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-foreground">Drive Visibility Locked</h3>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                Campus placement drives are hidden because your account is currently frozen by the Placement Cell.
+              </p>
+            </div>
+            <Link href="/student/drives">
+              <Button size="sm" variant="outline" className="text-xs border-cyan-500/40 text-cyan-700 dark:text-cyan-300">
+                View Account Restriction Details
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4.5">
+            {featuredDrives.map((drive) => {
+              const hasApplied = studentApps.some((a) => a.driveId === drive.id);
+              const isDeadlinePassed = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
 
-            return (
-              <Card key={drive.id} className="glow-card border-border/80 hover:border-primary/50 shadow-xs flex flex-col justify-between rounded-2xl bg-card">
-                <CardHeader className="p-4.5 pb-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-muted/60 p-2 flex items-center justify-center border border-border shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-sm text-foreground">{drive.companyName}</span>
-                          {drive.isDreamOffer && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
-                              ✨ Dream
-                            </span>
-                          )}
+              return (
+                <Card key={drive.id} className="glow-card border-border/80 hover:border-primary/50 shadow-xs flex flex-col justify-between rounded-2xl bg-card">
+                  <CardHeader className="p-4.5 pb-2">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-muted/60 p-2 flex items-center justify-center border border-border shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
                         </div>
-                        <p className="text-xs text-muted-foreground truncate font-medium">{drive.roleTitle}</p>
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-sm text-foreground">{drive.companyName}</span>
+                            {drive.isDreamOffer && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
+                                ✨ Dream
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate font-medium">{drive.roleTitle}</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-4.5 pt-2 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1 text-muted-foreground">
-                      <MapPin className="w-3.5 h-3.5" /> {drive.location}
-                    </span>
-                    <span className="font-extrabold text-foreground px-2.5 py-0.5 rounded-full bg-secondary border border-border text-[11px]">
-                      ₹{drive.ctcLpa || "10"} LPA
-                    </span>
-                  </div>
-
-                  <div className="pt-2 border-t border-border flex items-center justify-between">
-                    <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-amber-600" />
-                      {isDeadlinePassed ? "Closed" : "Live"}
-                    </span>
-
-                    {hasApplied ? (
-                      <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Applied
+                  </CardHeader>
+                  <CardContent className="p-4.5 pt-2 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        <MapPin className="w-3.5 h-3.5" /> {drive.location}
                       </span>
-                    ) : (
-                      <Link href="/student/drives">
-                        <Button size="sm" variant="outline" className="text-xs h-7 font-semibold">
-                          View &amp; Apply
-                        </Button>
-                      </Link>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                      <span className="font-extrabold text-foreground px-2.5 py-0.5 rounded-full bg-secondary border border-border text-[11px]">
+                        ₹{drive.ctcLpa || "10"} LPA
+                      </span>
+                    </div>
+
+                    <div className="pt-2 border-t border-border flex items-center justify-between">
+                      <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-amber-600" />
+                        {isDeadlinePassed ? "Closed" : "Live"}
+                      </span>
+
+                      {hasApplied ? (
+                        <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Applied
+                        </span>
+                      ) : (
+                        <Link href="/student/drives">
+                          <Button size="sm" variant="outline" className="text-xs h-7 font-semibold">
+                            View &amp; Apply
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Active Applications Pipeline */}
