@@ -47,6 +47,16 @@ export default function CollegeSettingsPage() {
 
   const handleLogoUpload = async (file: File) => {
     setIsUploadingLogo(true);
+
+    // Instant local preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        setLogoUrl(e.target.result as string);
+      }
+    };
+    reader.readAsDataURL(file);
+
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -59,7 +69,9 @@ export default function CollegeSettingsPage() {
       const data = await res.json();
       if (data.success && data.url) {
         setLogoUrl(data.url);
-        showFeedback("success", "College logo uploaded successfully! Remember to save settings.");
+        // Persist directly to tenant settings in DB
+        await updateTenantSettings(activeTenant.id, { logoUrl: data.url });
+        showFeedback("success", "College logo uploaded and saved successfully!");
       } else {
         showFeedback("error", data.error || "Failed to upload logo image.");
       }

@@ -20,6 +20,10 @@ export function TenantLogo({
 }: TenantLogoProps) {
   const [hasError, setHasError] = useState(false);
 
+  React.useEffect(() => {
+    setHasError(false);
+  }, [logoUrl]);
+
   // Size mappings
   const sizeClasses = {
     sm: "w-8 h-8 rounded-lg text-xs",

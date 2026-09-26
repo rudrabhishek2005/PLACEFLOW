@@ -74,11 +74,26 @@ export async function POST(request: Request) {
             key: s3Key,
           });
         } catch (s3Err: any) {
-          console.warn("S3 direct upload failed, falling back to local/data storage:", s3Err.message);
+          console.warn("S3 direct upload failed, falling back to reliable Base64/Data URI storage:", s3Err.message);
         }
       }
 
-      // 2. Attempt saving to local filesystem (public/uploads)
+      // 2. For images and logos: Always generate a permanent Base64 Data URI when S3 is unavailable
+      // This ensures 100% visibility on Render/Vercel without static 404s or filesystem wipeouts
+      if (fileMimeType.startsWith("image/") || folder === "college_logos") {
+        const base64Data = buffer.toString("base64");
+        const dataUri = `data:${fileMimeType};base64,${base64Data}`;
+
+        return NextResponse.json({
+          success: true,
+          url: dataUri,
+          fileUrl: dataUri,
+          filename: file.name,
+          key: `${folder}/${safeFilename}`,
+        });
+      }
+
+      // 3. Fallback for non-image documents (PDFs, docs)
       try {
         const uploadDir = path.join(process.cwd(), "public", "uploads", folder);
         await fs.mkdir(uploadDir, { recursive: true });
@@ -95,9 +110,6 @@ export async function POST(request: Request) {
           key: `${folder}/${safeFilename}`,
         });
       } catch (fsErr: any) {
-        console.warn("Filesystem write failed (likely read-only environment). Using Data URI fallback:", fsErr.message);
-
-        // 3. Resilient Fallback: Base64 Data URI for serverless/read-only container environments
         const base64Data = buffer.toString("base64");
         const dataUri = `data:${fileMimeType};base64,${base64Data}`;
 

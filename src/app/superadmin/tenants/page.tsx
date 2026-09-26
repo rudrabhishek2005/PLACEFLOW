@@ -73,6 +73,21 @@ export default function SuperAdminTenantsPage() {
   // Upload logo helper
   const handleLogoUpload = async (file: File, isEditMode: boolean = false) => {
     setIsUploadingLogo(true);
+
+    // Instant local preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        const previewUrl = e.target.result as string;
+        if (isEditMode && editingTenant) {
+          setEditingTenant((prev: any) => ({ ...prev, logoUrl: previewUrl }));
+        } else {
+          setLogoUrl(previewUrl);
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -85,7 +100,8 @@ export default function SuperAdminTenantsPage() {
       const data = await res.json();
       if (data.success && data.url) {
         if (isEditMode && editingTenant) {
-          setEditingTenant({ ...editingTenant, logoUrl: data.url });
+          setEditingTenant((prev: any) => ({ ...prev, logoUrl: data.url }));
+          await updateTenantSettings(editingTenant.id, { logoUrl: data.url });
         } else {
           setLogoUrl(data.url);
         }
