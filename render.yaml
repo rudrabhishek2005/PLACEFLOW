@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: placeflow
+    name: placeflow-a889
     runtime: node
     plan: free
     region: singapore
@@ -10,7 +10,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXTAUTH_URL
-        sync: false
+        value: https://placeflow-a889.onrender.com
       - key: NEXTAUTH_SECRET
         sync: false
       - key: DATABASE_URL

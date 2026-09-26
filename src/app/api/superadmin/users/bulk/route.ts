@@ -141,7 +141,7 @@ export async function POST(request: Request) {
         });
       }
 
-      const portalBaseUrl = process.env.NEXTAUTH_URL || "https://placeflow.in";
+      const portalBaseUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
       const loginUrl = `${portalBaseUrl}/login`;
       const { sendEmail } = await import("@/lib/email");
 

@@ -87,13 +87,15 @@ export async function POST(request: Request) {
           },
         });
 
+        const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
+
         await sendEmail({
           to: user.email,
           userId: user.id,
           tenantId: user.tenantId,
           subject: "Welcome to PlaceFlow — Your Student Account Credentials",
-          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${portalUrl}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          link: `${portalUrl}/login`,
           notificationType: "INFO",
         });
 
@@ -134,13 +136,15 @@ export async function POST(request: Request) {
         include: { studentProfile: true, tenant: true },
       });
 
+      const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
+
       await sendEmail({
         to: user.email,
         userId: user.id,
         tenantId: user.tenantId,
         subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
-        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || singleStudent.rollNo}\n• Branch: ${user.studentProfile?.branch || singleStudent.branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || singleStudent.rollNo}\n• Branch: ${user.studentProfile?.branch || singleStudent.branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${portalUrl}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+        link: `${portalUrl}/login`,
         notificationType: "INFO",
       });
 
