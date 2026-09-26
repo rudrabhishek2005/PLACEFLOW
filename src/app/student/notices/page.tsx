@@ -21,6 +21,8 @@ import {
   AlertTriangle,
   Building2,
   Filter,
+  ArrowRight,
+  Radio,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -76,12 +78,12 @@ export default function StudentNoticesPage() {
   };
 
   const categories = [
-    { id: "ALL", label: "All Notices", icon: Megaphone, count: notices.length },
-    { id: "JOB", label: "Job Drives", icon: Briefcase, count: notices.filter((n) => n.category === "JOB").length },
-    { id: "REMINDER", label: "Reminders & Alerts", icon: Bell, count: notices.filter((n) => n.category === "REMINDER").length },
-    { id: "EVENT", label: "Events & Talks", icon: Calendar, count: notices.filter((n) => n.category === "EVENT").length },
+    { id: "ALL", label: "All Broadcasts", icon: Megaphone, count: notices.length },
+    { id: "JOB", label: "Drive Alerts", icon: Briefcase, count: notices.filter((n) => n.category === "JOB").length },
+    { id: "REMINDER", label: "Urgent Deadlines", icon: Bell, count: notices.filter((n) => n.category === "REMINDER").length },
+    { id: "EVENT", label: "Talks & PPTs", icon: Calendar, count: notices.filter((n) => n.category === "EVENT").length },
     { id: "ANNOUNCEMENT", label: "Announcements", icon: Tag, count: notices.filter((n) => n.category === "ANNOUNCEMENT").length },
-    { id: "GENERAL", label: "General & Policies", icon: Sliders, count: notices.filter((n) => n.category === "GENERAL").length },
+    { id: "GENERAL", label: "Cell Policies", icon: Sliders, count: notices.filter((n) => n.category === "GENERAL").length },
   ];
 
   const filteredNotices = notices.filter((notice) => {
@@ -98,155 +100,170 @@ export default function StudentNoticesPage() {
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case "JOB":
-        return "bg-indigo-500/10 text-indigo-600 border-indigo-500/20";
+        return "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30";
       case "REMINDER":
-        return "bg-rose-500/10 text-rose-600 border-rose-500/20";
+        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
       case "EVENT":
-        return "bg-amber-500/10 text-amber-600 border-amber-500/20";
+        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
       case "ANNOUNCEMENT":
-        return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20";
+        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
       default:
-        return "bg-slate-500/10 text-slate-600 border-slate-500/20";
+        return "bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/30";
     }
   };
 
   const formatRelativeTime = (isoString: string) => {
     const diffHours = Math.round((Date.now() - new Date(isoString).getTime()) / (1000 * 60 * 60));
     if (diffHours < 1) return "Just now";
-    if (diffHours === 1) return "1 hour ago";
-    if (diffHours < 24) return `${diffHours} hours ago`;
+    if (diffHours === 1) return "1 hr ago";
+    if (diffHours < 24) return `${diffHours} hrs ago`;
     const days = Math.round(diffHours / 24);
-    return days === 1 ? "Yesterday" : `${days} days ago`;
+    return days === 1 ? "Yesterday" : `${days}d ago`;
   };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/5 to-background border border-indigo-500/20">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-indigo-600 text-white shadow-md">
-              <Megaphone className="w-5 h-5" />
-            </span>
-            <h1 className="text-2xl font-black tracking-tight">Placement Broadcast & Notices</h1>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Official announcements, drive schedules, eligibility updates, and guidelines from {activeTenant.name}.
-          </p>
-        </div>
+      {/* Header Visual Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900/40 via-purple-900/20 to-card border border-indigo-500/20 p-6 sm:p-8 shadow-xl">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/4 -mb-12 w-64 h-64 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
 
-        <div className="flex items-center gap-2.5">
-          <div className="relative w-72">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold shadow-2xs">
+              <Radio className="w-3.5 h-3.5 animate-pulse text-rose-500" />
+              <span>Official TPO Notice Board</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              Placement Broadcasts &amp; Notices
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Real-time drive notifications, PPT slots, venue allocations, and eligibility updates dispatched directly by {activeTenant.name}.
+            </p>
+          </div>
+
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-muted-foreground" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search announcements..."
-              className="pl-9 bg-background/80"
+              placeholder="Search announcements, topics..."
+              className="pl-10 h-10 text-xs rounded-xl bg-background/80 border-border/80 focus-visible:ring-indigo-500 backdrop-blur-md shadow-xs"
             />
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Left Category Sidebar + Right Notice List */}
+      {/* Main Grid: Left Category Sidebar + Right Notice Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {/* Left Filter Sidebar */}
-        <div className="space-y-2">
-          <div className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5" /> Notice Categories
-          </div>
+        <div className="space-y-3">
+          <div className="p-1 rounded-2xl bg-card border border-border/80 space-y-1 shadow-xs">
+            <div className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border/60">
+              <Filter className="w-3 h-3 text-primary" /> Notice Channels
+            </div>
 
-          <div className="space-y-1">
-            {categories.map((cat) => {
-              const Icon = cat.icon;
-              const isSelected = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                    isSelected
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    {cat.label}
-                  </span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
-                      isSelected ? "bg-white/20 text-white" : "bg-muted-foreground/10 text-muted-foreground"
+            <div className="p-1.5 space-y-1">
+              {categories.map((cat) => {
+                const Icon = cat.icon;
+                const isSelected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                      isSelected
+                        ? "bg-primary text-primary-foreground shadow-sm font-bold"
+                        : "hover:bg-muted text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {cat.count}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="flex items-center gap-2">
+                      <Icon className="w-3.5 h-3.5" />
+                      {cat.label}
+                    </span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                        isSelected ? "bg-white/20 text-white font-bold" : "bg-muted-foreground/10 text-muted-foreground"
+                      }`}
+                    >
+                      {cat.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Quick Notice Guidance Box */}
-          <div className="p-4 rounded-xl border border-border/70 bg-card/60 text-xs space-y-2 mt-4">
-            <div className="font-bold flex items-center gap-1.5 text-indigo-600">
-              <Sparkles className="w-3.5 h-3.5" /> High Priority Alert
+          <div className="p-4 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 text-xs space-y-2">
+            <div className="font-bold flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+              <Sparkles className="w-3.5 h-3.5" /> Pro-Tip for Candidates
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Drive schedules and PPT dates are subject to company availability. Check this board daily for venue allocations and slot updates.
+              Assessment schedules &amp; shortlist results are pushed live here. Bookmark this page on interview days for instant venue announcements.
             </p>
           </div>
         </div>
 
         {/* Right Feed: Notices Cards */}
-        <div className="md:col-span-3 space-y-3">
+        <div className="md:col-span-3 space-y-3.5">
           {loading ? (
-            <div className="py-16 text-center text-muted-foreground text-sm animate-pulse">
-              Loading broadcast notices...
+            <div className="py-20 text-center text-muted-foreground text-sm animate-pulse space-y-2">
+              <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
+              <p>Fetching broadcast notices...</p>
             </div>
           ) : filteredNotices.length === 0 ? (
-            <div className="p-12 text-center border rounded-2xl border-dashed bg-card/30 space-y-2">
-              <Megaphone className="w-8 h-8 mx-auto text-muted-foreground opacity-40" />
-              <div className="font-bold text-sm">No notices found</div>
-              <p className="text-xs text-muted-foreground">
-                There are currently no active announcements matching your selected category.
-              </p>
+            <div className="p-16 text-center border rounded-3xl border-dashed bg-card/30 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+                <Megaphone className="w-6 h-6 opacity-60" />
+              </div>
+              <div className="space-y-1">
+                <div className="font-bold text-sm text-foreground">No broadcasts in this category</div>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  There are currently no announcements matching your selected category. Check back soon for new notices.
+                </p>
+              </div>
             </div>
           ) : (
             filteredNotices.map((notice) => (
               <div
                 key={notice.id}
                 onClick={() => setSelectedNotice(notice)}
-                className="group p-5 rounded-2xl border border-border/70 bg-card hover:border-primary/40 hover:shadow-md transition-all cursor-pointer space-y-3"
+                className={`group p-5 sm:p-6 rounded-3xl border transition-all duration-300 cursor-pointer space-y-3.5 hover:-translate-y-0.5 ${
+                  notice.isPinned
+                    ? "bg-gradient-to-r from-amber-500/10 via-card to-card border-amber-500/40 shadow-md"
+                    : "bg-card border-border/80 hover:border-primary/50 hover:shadow-lg"
+                }`}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       {notice.isPinned && (
-                        <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                        <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">
                           <Pin className="w-3 h-3 fill-amber-500" /> Pinned
                         </span>
                       )}
                       <span
-                        className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-md border ${getCategoryBadge(
+                        className={`text-[10px] uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-lg border ${getCategoryBadge(
                           notice.category
                         )}`}
                       >
                         {notice.category}
                       </span>
                       {notice.companyName && (
-                        <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-                          <Building2 className="w-3 h-3" /> {notice.companyName}
+                        <span className="text-[11px] font-bold text-foreground flex items-center gap-1 bg-muted px-2 py-0.5 rounded-md">
+                          <Building2 className="w-3 h-3 text-primary" /> {notice.companyName}
                         </span>
                       )}
                     </div>
 
-                    <h2 className="text-base font-bold group-hover:text-primary transition-colors">
+                    <h2 className="text-base font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug">
                       {notice.title}
                     </h2>
                   </div>
 
-                  <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1 whitespace-nowrap">
-                    <Clock className="w-3 h-3" />
+                  <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1 whitespace-nowrap shrink-0">
+                    <Clock className="w-3 h-3 text-muted-foreground" />
                     {formatRelativeTime(notice.createdAt)}
                   </span>
                 </div>
@@ -255,12 +272,12 @@ export default function StudentNoticesPage() {
                   {notice.content}
                 </p>
 
-                <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
                   <span>
                     Posted by: <strong className="text-foreground">{notice.publishedBy}</strong>
                   </span>
-                  <span className="flex items-center gap-1 text-primary font-semibold group-hover:translate-x-0.5 transition-transform">
-                    Read Details <ChevronRight className="w-3 h-3" />
+                  <span className="flex items-center gap-1 text-primary font-bold group-hover:translate-x-1 transition-transform">
+                    Read Notice <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
               </div>
@@ -272,9 +289,9 @@ export default function StudentNoticesPage() {
       {/* Notice Reader Dialog */}
       <Dialog open={!!selectedNotice} onOpenChange={() => setSelectedNotice(null)}>
         {selectedNotice && (
-          <DialogContent className="max-w-xl">
+          <DialogContent className="max-w-xl rounded-3xl p-6 sm:p-7">
             <DialogHeader>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                 <span
                   className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-md border ${getCategoryBadge(
                     selectedNotice.category
@@ -283,8 +300,8 @@ export default function StudentNoticesPage() {
                   {selectedNotice.category}
                 </span>
                 {selectedNotice.companyName && (
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    {selectedNotice.companyName}
+                  <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                    <Building2 className="w-3 h-3 text-primary" /> {selectedNotice.companyName}
                   </span>
                 )}
                 <span className="text-xs text-muted-foreground ml-auto font-mono">
@@ -295,32 +312,32 @@ export default function StudentNoticesPage() {
                   })}
                 </span>
               </div>
-              <DialogTitle className="text-lg font-bold">{selectedNotice.title}</DialogTitle>
+              <DialogTitle className="text-xl font-black text-foreground">{selectedNotice.title}</DialogTitle>
               <DialogDescription className="text-xs">
-                Published by {selectedNotice.publishedBy}
+                Official announcement from {selectedNotice.publishedBy}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="py-4 space-y-4 text-sm leading-relaxed whitespace-pre-line text-foreground/90">
+            <div className="py-4 space-y-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line text-foreground/90 max-h-[60vh] overflow-y-auto pr-1">
               {selectedNotice.content}
             </div>
 
             {selectedNotice.category === "JOB" && (
-              <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between text-xs">
+              <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-bold text-indigo-600 block">Related Campus Drive</span>
-                  <span className="text-muted-foreground">{selectedNotice.driveTitle || "View open application details"}</span>
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400 block text-sm">Related Campus Drive</span>
+                  <span className="text-muted-foreground text-[11px]">{selectedNotice.driveTitle || "View active application details"}</span>
                 </div>
                 <Link href="/student/drives">
-                  <Button size="sm" className="gap-1 bg-indigo-600 hover:bg-indigo-700 text-white">
-                    Apply in Drives <ExternalLink className="w-3.5 h-3.5" />
+                  <Button size="sm" className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md">
+                    Apply in Drives <ArrowRight className="w-3.5 h-3.5" />
                   </Button>
                 </Link>
               </div>
             )}
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
-              <Button variant="outline" size="sm" onClick={() => setSelectedNotice(null)}>
+              <Button variant="outline" size="sm" onClick={() => setSelectedNotice(null)} className="rounded-xl">
                 Close
               </Button>
             </div>

@@ -16,6 +16,10 @@ import {
   Award,
   ChevronRight,
   Filter,
+  CheckCircle2,
+  ArrowRight,
+  Compass,
+  DollarSign,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -114,63 +118,68 @@ export default function StudentCompaniesPage() {
   const getTierBadge = (tier: string) => {
     switch (tier) {
       case "TIER_1_SUPER_DREAM":
-        return "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30";
+        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
       case "TIER_2_DREAM":
-        return "bg-indigo-500/15 text-indigo-600 border-indigo-500/30";
+        return "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30";
       default:
-        return "bg-emerald-500/15 text-emerald-600 border-emerald-500/30";
+        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
     }
   };
 
   const formatTierLabel = (tier: string) => {
     switch (tier) {
       case "TIER_1_SUPER_DREAM":
-        return "Tier 1 · Super Dream (>15 LPA)";
+        return "Super Dream (>15 LPA)";
       case "TIER_2_DREAM":
-        return "Tier 2 · Dream (8-15 LPA)";
+        return "Dream (8-15 LPA)";
       default:
-        return "Tier 3 · Core (<8 LPA)";
+        return "Core (<8 LPA)";
     }
   };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-indigo-500/5 to-background border border-emerald-500/20">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-600 text-white shadow-md">
-              <Building2 className="w-5 h-5" />
-            </span>
-            <h1 className="text-2xl font-black tracking-tight">Visiting Companies Directory</h1>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Explore {companies.length} recruiting partners, past hiring statistics, CTC package distributions, and open drives.
-          </p>
-        </div>
+      {/* Visual Hero Header */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900/40 via-purple-900/20 to-card border border-indigo-500/20 p-6 sm:p-8 shadow-xl">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/3 -mb-12 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
 
-        <div className="flex items-center gap-2">
-          <div className="relative w-72">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold shadow-2xs">
+              <Compass className="w-3.5 h-3.5" />
+              <span>Campus Recruiter Directory</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              Partner Recruiting Companies
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Explore participating campus recruiters, historical hiring statistics, CTC compensation benchmarks, and direct links to active drives for {activeTenant.name}.
+            </p>
+          </div>
+
+          {/* Quick Search Input */}
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-muted-foreground" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search companies by name or city..."
-              className="pl-9 bg-background/80"
+              placeholder="Search companies, sector, city..."
+              className="pl-10 h-10 text-xs rounded-xl bg-background/80 border-border/80 focus-visible:ring-indigo-500 backdrop-blur-md shadow-xs"
             />
           </div>
         </div>
       </div>
 
-      {/* Filter Chips Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-1">
-            <Filter className="w-3.5 h-3.5" /> Sector:
+      {/* Filter Tabs Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3 rounded-2xl bg-card/60 border border-border/70 backdrop-blur-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider px-2 flex items-center gap-1">
+            <Filter className="w-3 h-3" /> Sector:
           </span>
           {[
             { id: "ALL", label: "All Sectors" },
-            { id: "IT_PRODUCT", label: "Product" },
+            { id: "IT_PRODUCT", label: "Product & SaaS" },
             { id: "CORE_ENGINEERING", label: "Core Engg" },
             { id: "FINANCE_FINTECH", label: "FinTech" },
             { id: "MANAGEMENT_CONSULTING", label: "Consulting" },
@@ -178,10 +187,10 @@ export default function StudentCompaniesPage() {
             <button
               key={s.id}
               onClick={() => setSelectedSector(s.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 selectedSector === s.id
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                  : "hover:bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
               {s.label}
@@ -189,20 +198,20 @@ export default function StudentCompaniesPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-muted-foreground uppercase">Tier:</span>
+        <div className="flex items-center gap-1.5 border-t sm:border-t-0 pt-2 sm:pt-0 border-border/50">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider px-2">Tier:</span>
           {[
-            { id: "ALL", label: "All Tiers" },
-            { id: "TIER_1_SUPER_DREAM", label: "Super Dream" },
-            { id: "TIER_2_DREAM", label: "Dream" },
+            { id: "ALL", label: "All" },
+            { id: "TIER_1_SUPER_DREAM", label: "✨ Super Dream" },
+            { id: "TIER_2_DREAM", label: "🚀 Dream" },
           ].map((t) => (
             <button
               key={t.id}
               onClick={() => setSelectedTier(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 selectedTier === t.id
-                  ? "bg-foreground text-background shadow-xs"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
+                  ? "bg-foreground text-background shadow-xs font-bold"
+                  : "hover:bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
               {t.label}
@@ -213,85 +222,91 @@ export default function StudentCompaniesPage() {
 
       {/* Companies Grid */}
       {filteredCompanies.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card space-y-2">
-          <Building2 className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
-          <p className="text-sm font-semibold text-foreground">No recruiting partner companies registered yet.</p>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Companies visiting your campus will appear here automatically when drives are posted or companies are registered.
-          </p>
+        <div className="p-16 text-center rounded-3xl border border-dashed border-border bg-card/40 space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+            <Building2 className="w-6 h-6 opacity-60" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-foreground">No recruiting companies found</p>
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+              Companies visiting your campus will appear here automatically as drives and recruiter profiles are published.
+            </p>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredCompanies.map((comp) => (
-          <div
-            key={comp.id}
-            onClick={() => setSelectedCompany(comp)}
-            className="group p-5 rounded-2xl border border-border/80 bg-card hover:border-primary/40 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between space-y-4"
-          >
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="w-12 h-12 rounded-xl bg-white border border-border p-2 flex items-center justify-center shrink-0 shadow-xs">
-                  <img
-                    src={comp.logoUrl}
-                    alt={comp.name}
-                    className="w-full h-full object-contain"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/file.svg";
-                    }}
-                  />
+            <div
+              key={comp.id}
+              onClick={() => setSelectedCompany(comp)}
+              className="group p-5.5 rounded-3xl border border-border/80 bg-card hover:border-primary/50 hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-4 hover:-translate-y-1"
+            >
+              <div className="space-y-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="w-13 h-13 rounded-2xl bg-white dark:bg-card border border-border p-2.5 flex items-center justify-center shrink-0 shadow-xs">
+                    <img
+                      src={comp.logoUrl}
+                      alt={comp.name}
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = "/file.svg";
+                      }}
+                    />
+                  </div>
+
+                  <span
+                    className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-lg border ${getTierBadge(
+                      comp.tier
+                    )}`}
+                  >
+                    {formatTierLabel(comp.tier)}
+                  </span>
                 </div>
 
-                <span
-                  className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${getTierBadge(
-                    comp.tier
-                  )}`}
-                >
-                  {comp.tier.replace(/_/g, " ")}
-                </span>
+                <div>
+                  <h3 className="text-base font-extrabold group-hover:text-primary transition-colors flex items-center gap-1.5 text-foreground">
+                    {comp.name}
+                  </h3>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-primary" /> {comp.location}
+                  </span>
+                </div>
+
+                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                  {comp.description}
+                </p>
               </div>
 
-              <div>
-                <h3 className="text-base font-bold group-hover:text-primary transition-colors flex items-center gap-1.5">
-                  {comp.name}
-                </h3>
-                <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <MapPin className="w-3 h-3 text-primary" /> {comp.location}
-                </span>
-              </div>
+              {/* Bottom Stats Footer */}
+              <div className="pt-3.5 border-t border-border/70 flex items-center justify-between text-xs">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                    Avg Package
+                  </span>
+                  <span className="font-extrabold text-foreground text-sm">₹{comp.avgCtcLpa} LPA</span>
+                </div>
 
-              <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                {comp.description}
-              </p>
-            </div>
-
-            {/* Bottom Stats Footer */}
-            <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs">
-              <div>
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                  Avg Package
-                </span>
-                <span className="font-extrabold text-foreground">{comp.avgCtcLpa} LPA</span>
-              </div>
-
-              <div className="text-right">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                  Last Season Hires
-                </span>
-                <span className="font-extrabold text-indigo-600">{comp.lastYearHires} Offers</span>
+                <div className="text-right">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                    Campus Hires
+                  </span>
+                  <span className="font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">
+                    {comp.lastYearHires > 0 ? `${comp.lastYearHires} Offers` : "Visiting"}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
-    )}
+          ))}
+        </div>
+      )}
 
       {/* Company Details Modal */}
       <Dialog open={!!selectedCompany} onOpenChange={() => setSelectedCompany(null)}>
         {selectedCompany && (
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-w-lg rounded-3xl p-6 sm:p-7">
             <DialogHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-white border border-border p-2 flex items-center justify-center shrink-0 shadow-xs">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-white dark:bg-card border border-border p-3 flex items-center justify-center shrink-0 shadow-md">
                   <img
                     src={selectedCompany.logoUrl}
                     alt={selectedCompany.name}
@@ -299,9 +314,9 @@ export default function StudentCompaniesPage() {
                   />
                 </div>
                 <div>
-                  <DialogTitle className="text-xl font-black">{selectedCompany.name}</DialogTitle>
+                  <DialogTitle className="text-xl font-black text-foreground">{selectedCompany.name}</DialogTitle>
                   <span
-                    className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border inline-block mt-1 ${getTierBadge(
+                    className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-md border inline-block mt-1.5 ${getTierBadge(
                       selectedCompany.tier
                     )}`}
                   >
@@ -312,17 +327,17 @@ export default function StudentCompaniesPage() {
             </DialogHeader>
 
             <div className="py-4 space-y-4 text-xs">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h4 className="font-bold text-foreground uppercase tracking-wider text-[11px]">
                   About Company
                 </h4>
                 <p className="text-muted-foreground leading-relaxed">{selectedCompany.description}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-muted/40 border border-border">
+              <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-muted/40 border border-border">
                 <div>
                   <span className="text-muted-foreground block text-[10px] uppercase font-bold">
-                    Primary Office Locations
+                    Headquarters / Work Mode
                   </span>
                   <span className="font-semibold text-foreground">{selectedCompany.location}</span>
                 </div>
@@ -341,21 +356,21 @@ export default function StudentCompaniesPage() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-card border border-indigo-500/20 flex items-center justify-between">
                 <div>
-                  <span className="font-bold text-indigo-600 block">Active Campus Drives</span>
-                  <span className="text-muted-foreground">Check eligibility and submit application</span>
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400 block text-sm">Active Campus Drives</span>
+                  <span className="text-muted-foreground text-[11px]">Check eligibility and submit 1-click application</span>
                 </div>
                 <Link href="/student/drives">
-                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1">
-                    View Drives <ExternalLink className="w-3.5 h-3.5" />
+                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold gap-1.5 shadow-md rounded-xl">
+                    View Drives <ArrowRight className="w-3.5 h-3.5" />
                   </Button>
                 </Link>
               </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
-              <Button variant="outline" size="sm" onClick={() => setSelectedCompany(null)}>
+              <Button variant="outline" size="sm" onClick={() => setSelectedCompany(null)} className="rounded-xl">
                 Close
               </Button>
             </div>
