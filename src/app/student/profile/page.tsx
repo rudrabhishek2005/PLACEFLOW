@@ -438,6 +438,16 @@ export default function StudentProfilePage() {
               </div>
 
               <div className="space-y-1.5">
+                <Label htmlFor="batch">Graduation Batch</Label>
+                <Input
+                  id="batch"
+                  value={activeStudent.batch ? `Class of ${activeStudent.batch}` : "Class of 2026"}
+                  disabled
+                  className="bg-muted font-bold text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <Label htmlFor="email">College Email ID</Label>
                 <Input
                   id="email"

@@ -42,12 +42,15 @@ export async function POST(request: Request) {
     const { generateTempPassword } = await import("@/lib/passwords");
     const { sendEmail } = await import("@/lib/email");
 
+    const currentYear = new Date().getFullYear();
+
     if (students && Array.isArray(students)) {
       const results = [];
       for (const item of students) {
         const studentEmail = item.email.toLowerCase().trim();
         const tempPassword = item.password?.trim() || generateTempPassword();
         const studentPasswordHash = await bcrypt.hash(tempPassword, BCRYPT_SALT_ROUNDS);
+        const studentBatch = parseInt(item.batch) || currentYear;
 
         const user = await prisma.user.upsert({
           where: { email: studentEmail },
@@ -67,6 +70,7 @@ export async function POST(request: Request) {
           update: {
             rollNo: item.rollNo,
             branch: item.branch,
+            batch: studentBatch,
             cgpa: parseFloat(item.cgpa) || 0,
             activeBacklogs: parseInt(item.activeBacklogs) || 0,
           },
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
             userId: user.id,
             rollNo: item.rollNo,
             branch: item.branch,
-            batch: parseInt(item.batch) || 2025,
+            batch: studentBatch,
             cgpa: parseFloat(item.cgpa) || 0,
             activeBacklogs: parseInt(item.activeBacklogs) || 0,
             tenthPercentage: parseFloat(item.tenthPercentage) || 0,
@@ -88,7 +92,8 @@ export async function POST(request: Request) {
           userId: user.id,
           tenantId: user.tenantId,
           subject: "Welcome to PlaceFlow — Your Student Account Credentials",
-          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
           notificationType: "INFO",
         });
 
@@ -106,6 +111,7 @@ export async function POST(request: Request) {
       const studentEmail = singleStudent.email.toLowerCase().trim();
       const tempPassword = singleStudent.password?.trim() || generateTempPassword();
       const studentPasswordHash = await bcrypt.hash(tempPassword, BCRYPT_SALT_ROUNDS);
+      const studentBatch = parseInt(singleStudent.batch) || currentYear;
 
       const user = await prisma.user.create({
         data: {
@@ -119,7 +125,7 @@ export async function POST(request: Request) {
             create: {
               rollNo: singleStudent.rollNo,
               branch: singleStudent.branch,
-              batch: parseInt(singleStudent.batch) || 2025,
+              batch: studentBatch,
               cgpa: parseFloat(singleStudent.cgpa) || 0,
               activeBacklogs: parseInt(singleStudent.activeBacklogs) || 0,
             },
@@ -133,7 +139,8 @@ export async function POST(request: Request) {
         userId: user.id,
         tenantId: user.tenantId,
         subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
-        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || singleStudent.rollNo}\n• Branch: ${user.studentProfile?.branch || singleStudent.branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
         notificationType: "INFO",
       });
 

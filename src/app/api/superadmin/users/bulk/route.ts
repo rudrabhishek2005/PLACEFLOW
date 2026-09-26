@@ -100,6 +100,9 @@ export async function POST(request: Request) {
         },
       });
 
+      const currentYear = new Date().getFullYear();
+      const studentBatch = parseInt(item.batch) || currentYear;
+
       if (role === "STUDENT") {
         const skillsList = Array.isArray(item.skills)
           ? item.skills
@@ -112,7 +115,7 @@ export async function POST(request: Request) {
           update: {
             rollNo: (item.rollNo || "NOT_SET").toUpperCase().trim(),
             branch: (item.branch || "CSE").toUpperCase().trim(),
-            batch: parseInt(item.batch) || 2025,
+            batch: studentBatch,
             cgpa: parseFloat(item.cgpa) || 0.0,
             activeBacklogs: parseInt(item.activeBacklogs) || 0,
             tenthPercentage: parseFloat(item.tenthPercentage) || 90.0,
@@ -123,7 +126,7 @@ export async function POST(request: Request) {
             userId: user.id,
             rollNo: (item.rollNo || "NOT_SET").toUpperCase().trim(),
             branch: (item.branch || "CSE").toUpperCase().trim(),
-            batch: parseInt(item.batch) || 2025,
+            batch: studentBatch,
             cgpa: parseFloat(item.cgpa) || 0.0,
             activeBacklogs: parseInt(item.activeBacklogs) || 0,
             tenthPercentage: parseFloat(item.tenthPercentage) || 90.0,
@@ -134,14 +137,34 @@ export async function POST(request: Request) {
         });
       }
 
+      const { sendEmail } = await import("@/lib/email");
       if (role === "STUDENT") {
-        const { sendEmail } = await import("@/lib/email");
         await sendEmail({
           to: user.email,
           userId: user.id,
           tenantId: user.tenantId,
           subject: "Welcome to PlaceFlow — Your Student Account Credentials",
-          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          notificationType: "INFO",
+        });
+      } else if (role === "COLLEGE_ADMIN") {
+        await sendEmail({
+          to: user.email,
+          userId: user.id,
+          tenantId: user.tenantId,
+          subject: "Invitation: Complete your Campus Admin Registration",
+          text: `Hello ${user.name},\n\nYou have been invited as Campus Placement Administrator on PlaceFlow.\n\nTo activate your account, please complete registration by signing in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          notificationType: "INFO",
+        });
+      } else if (role === "SUPER_ADMIN") {
+        await sendEmail({
+          to: user.email,
+          userId: user.id,
+          subject: "PlaceFlow — Super Administrator Access Granted",
+          text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
           notificationType: "INFO",
         });
       }

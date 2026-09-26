@@ -104,6 +104,9 @@ export async function POST(request: Request) {
 
     const passwordHash = await bcrypt.hash(effectivePassword, BCRYPT_SALT_ROUNDS);
 
+    const currentYear = new Date().getFullYear();
+    const studentBatch = parseInt(batch) || currentYear;
+
     const user = await prisma.user.create({
       data: {
         name,
@@ -119,7 +122,7 @@ export async function POST(request: Request) {
                 create: {
                   rollNo: (rollNo || "NOT_SET").toUpperCase().trim(),
                   branch: branch || "GENERAL",
-                  batch: parseInt(batch) || 2025,
+                  batch: studentBatch,
                   cgpa: parseFloat(cgpa) || 0.0,
                   activeBacklogs: parseInt(activeBacklogs) || 0,
                   skills: skills
@@ -147,6 +150,7 @@ export async function POST(request: Request) {
         tenantId: user.tenantId,
         subject: `Invitation: Complete your Campus Admin Registration for ${user.tenant?.name || "College"}`,
         text: `Hello ${user.name},\n\nYou have been invited as Campus Placement Administrator for ${user.tenant?.name || "your college"} on PlaceFlow.\n\nTo activate your account, please complete registration by signing in with your Google (Gmail) account (${user.email}) at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nYour account will be activated automatically once you sign in.`,
+        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
         notificationType: "INFO",
       });
     }
@@ -159,7 +163,7 @@ export async function POST(request: Request) {
         userId: user.id,
         tenantId: user.tenantId,
         subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
-        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || rollNo}\n• Branch: ${user.studentProfile?.branch || branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
         link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
         notificationType: "INFO",
       });
@@ -172,7 +176,7 @@ export async function POST(request: Request) {
         to: user.email,
         userId: user.id,
         subject: `PlaceFlow — Super Administrator Access Granted`,
-        text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour login credentials:\nEmail: ${user.email}\nTemporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
         link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
         notificationType: "INFO",
       });

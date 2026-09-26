@@ -103,10 +103,11 @@ export function evaluateEligibility(
   }
 
   // 7. Eligible Batches
-  const eligibleBatches = drive.eligibleBatches || [];
-  if (eligibleBatches.length > 0 && student.batch) {
-    if (!eligibleBatches.includes(student.batch)) {
-      reasons.push(`Batch: ${student.batch} not in [${eligibleBatches.join(", ")}]`);
+  const eligibleBatches = (drive.eligibleBatches || []).map((b) => Number(b)).filter((b) => !isNaN(b));
+  if (eligibleBatches.length > 0 && student.batch !== undefined && student.batch !== null) {
+    const studentBatch = Number(student.batch);
+    if (!isNaN(studentBatch) && !eligibleBatches.includes(studentBatch)) {
+      reasons.push(`Batch: Class of ${studentBatch} not in [${eligibleBatches.join(", ")}]`);
     }
   }
 

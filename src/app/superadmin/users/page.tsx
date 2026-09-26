@@ -69,7 +69,7 @@ export default function SuperAdminUsersPage() {
   const [tenantId, setTenantId] = useState("");
   const [rollNo, setRollNo] = useState("");
   const [branch, setBranch] = useState("CSE");
-  const [batch, setBatch] = useState("2025");
+  const [batch, setBatch] = useState(new Date().getFullYear().toString());
   const [cgpa, setCgpa] = useState("8.5");
   const [activeBacklogs, setActiveBacklogs] = useState("0");
   const [skills, setSkills] = useState("React, Python, SQL");
@@ -138,7 +138,7 @@ export default function SuperAdminUsersPage() {
           tenantId: role === "SUPER_ADMIN" ? null : tenantId,
           rollNo,
           branch,
-          batch,
+          batch: parseInt(batch) || new Date().getFullYear(),
           cgpa,
           activeBacklogs,
           skills,
@@ -155,6 +155,9 @@ export default function SuperAdminUsersPage() {
       setIsModalOpen(false);
       setName("");
       setEmail("");
+      setPassword("");
+      setRollNo("");
+      setBatch(new Date().getFullYear().toString());
     } catch (err: any) {
       showFeedback(false, err.message);
     }
@@ -692,7 +695,7 @@ export default function SuperAdminUsersPage() {
                   <div className="text-xs font-semibold text-primary flex items-center gap-1.5">
                     <GraduationCap className="w-4 h-4" /> Student Academic Profile
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div className="space-y-1">
                       <Label htmlFor="rn" className="text-xs">Roll Number</Label>
                       <Input
@@ -712,6 +715,18 @@ export default function SuperAdminUsersPage() {
                         value={branch}
                         onChange={(e) => setBranch(e.target.value)}
                         className="h-8 text-xs uppercase"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="batch" className="text-xs">Graduation Batch</Label>
+                      <Input
+                        id="batch"
+                        type="number"
+                        placeholder="2026"
+                        value={batch}
+                        onChange={(e) => setBatch(e.target.value)}
+                        className="h-8 text-xs font-semibold"
                         required
                       />
                     </div>
@@ -950,14 +965,14 @@ export default function SuperAdminUsersPage() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 opacity-50" />
                     Loading users from Neon PostgreSQL...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     No users match the search criteria.
                   </td>
                 </tr>
@@ -1037,12 +1052,21 @@ export default function SuperAdminUsersPage() {
 
                       <td className="p-3.5">
                         {u.studentProfile ? (
-                          <div className="text-[11px] text-muted-foreground">
-                            <span className="font-mono font-bold text-foreground">
-                              {u.studentProfile.rollNo}
-                            </span>{" "}
-                            ({u.studentProfile.branch}) • CGPA:{" "}
-                            <strong className="text-foreground">{u.studentProfile.cgpa}</strong>
+                          <div className="text-[11px] text-muted-foreground flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono font-bold text-foreground">
+                                {u.studentProfile.rollNo}
+                              </span>
+                              <span className="px-1.5 py-0.2 rounded bg-primary/10 text-primary font-semibold text-[10px]">
+                                {u.studentProfile.branch}
+                              </span>
+                              <span className="px-1.5 py-0.2 rounded bg-secondary text-secondary-foreground font-semibold text-[10px]">
+                                Class of {u.studentProfile.batch || "2026"}
+                              </span>
+                            </div>
+                            <div className="text-[11px]">
+                              CGPA: <strong className="text-foreground">{u.studentProfile.cgpa}</strong> • Backlogs: <strong className="text-foreground">{u.studentProfile.activeBacklogs || 0}</strong>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>
