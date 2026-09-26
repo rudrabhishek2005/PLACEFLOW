@@ -47,11 +47,11 @@ export function AdminNav() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 shadow-2xs">
       <div className="flex h-16 items-center justify-between px-4 sm:px-6 gap-3">
         {/* Left: College Brand & Scrollable Navigation */}
         <div className="flex items-center gap-4 min-w-0 flex-1">
-          <Link href="/admin" className="flex items-center gap-2.5 group shrink-0">
+          <Link href="/admin" className="flex items-center gap-2.5 group shrink-0 transition-transform duration-200 hover:opacity-90">
             <TenantLogo
               name={activeTenant.name}
               logoUrl={activeTenant.logoUrl}
@@ -63,7 +63,7 @@ export function AdminNav() {
                 <span className="font-bold text-sm leading-tight tracking-tight line-clamp-1 max-w-[180px] xl:max-w-[240px]">
                   {activeTenant.name}
                 </span>
-                <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.2 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0">
+                <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
                   Officer
                 </span>
               </div>
@@ -76,7 +76,7 @@ export function AdminNav() {
           {/* Horizontally Scrollable Navigation Bar with Visible Scrollbar */}
           <nav
             tabIndex={0}
-            className="flex items-center gap-1 pl-3 border-l border-border overflow-x-auto flex-1 min-w-0 py-1.5 focus:outline-none select-none"
+            className="flex items-center gap-1 pl-3 border-l border-border/70 overflow-x-auto flex-1 min-w-0 py-1.5 focus:outline-none select-none"
             style={{
               scrollbarWidth: "thin",
               scrollbarColor: "rgba(150, 150, 150, 0.35) transparent",
@@ -89,13 +89,13 @@ export function AdminNav() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 shrink-0 whitespace-nowrap ${
                     isActive
-                      ? "bg-secondary text-foreground font-semibold shadow-xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   {item.label}
                 </Link>
               );
@@ -104,10 +104,10 @@ export function AdminNav() {
         </div>
 
         {/* Right: Quick actions, notifications, student view */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Link
             href="/admin/drives?action=new"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold shadow-sm hover:opacity-90 transition-opacity"
+            className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-sm shadow-primary/25 transition-all duration-200 hover:scale-[1.02]"
           >
             <PlusCircle className="w-3.5 h-3.5" /> Post Drive
           </Link>

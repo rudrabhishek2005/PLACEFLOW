@@ -35,20 +35,25 @@ export function TenantLogo({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden flex items-center justify-center border border-border/80 bg-background shadow-2xs ${sizeClasses[size]} ${className}`}
-      style={{ borderColor: `${themeColor}60` }}
+      className={`relative shrink-0 overflow-hidden flex items-center justify-center border bg-card shadow-sm transition-all duration-300 hover:shadow-md ${sizeClasses[size]} ${className}`}
+      style={{ 
+        borderColor: `${themeColor}40`,
+        boxShadow: `0 2px 8px -2px ${themeColor}25`,
+      }}
     >
       {cleanLogoUrl && !hasError ? (
         <img
           src={cleanLogoUrl}
           alt={name || "College Logo"}
-          className="w-full h-full object-contain p-1"
+          className="w-full h-full object-contain p-1.5 transition-transform duration-300 hover:scale-105"
           onError={() => setHasError(true)}
         />
       ) : (
         <div
-          className="w-full h-full flex items-center justify-center text-white font-black select-none shadow-inner"
-          style={{ backgroundColor: themeColor }}
+          className="w-full h-full flex items-center justify-center text-white font-extrabold select-none shadow-inner tracking-wide"
+          style={{ 
+            background: `linear-gradient(135deg, ${themeColor}, ${themeColor}dd)` 
+          }}
         >
           {initial || <Building2 className="w-1/2 h-1/2 text-white" />}
         </div>

@@ -44,11 +44,11 @@ export function StudentNav() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 shadow-2xs">
       <div className="flex h-16 items-center justify-between px-4 sm:px-6 max-w-7xl mx-auto gap-3">
         {/* Left: Brand */}
         <div className="flex items-center gap-4 min-w-0">
-          <Link href="/student" className="flex items-center gap-2.5 group shrink-0">
+          <Link href="/student" className="flex items-center gap-2.5 group shrink-0 transition-transform duration-200 hover:opacity-90">
             <TenantLogo
               name={activeTenant.name}
               logoUrl={activeTenant.logoUrl}
@@ -58,7 +58,7 @@ export function StudentNav() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base tracking-tight">PlaceFlow</span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                   Student
                 </span>
               </div>
@@ -70,14 +70,14 @@ export function StudentNav() {
 
           {/* Nav Items */}
           {pathname === "/student/reset-password" ? (
-            <div className="hidden md:flex items-center gap-2 pl-4 border-l border-border">
+            <div className="hidden md:flex items-center gap-2 pl-4 border-l border-border/70">
               <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20">
                 <ShieldAlert className="w-4 h-4" />
                 Mandatory Security Setup
               </span>
             </div>
           ) : (
-            <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-border">
+            <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-border/70">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href || (item.href !== "/student" && pathname?.startsWith(item.href));
@@ -85,10 +85,10 @@ export function StudentNav() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
                       isActive
-                        ? "bg-secondary text-foreground font-bold shadow-2xs"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                        ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25 font-bold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />

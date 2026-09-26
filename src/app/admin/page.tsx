@@ -122,38 +122,46 @@ export default function CollegeAdminDashboard() {
         </div>
       )}
 
-      {/* Welcome Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 rounded-2xl bg-card border border-border/80 shadow-xs relative overflow-hidden">
-        <div className="flex items-start sm:items-center gap-4">
+      {/* Welcome Hero Banner */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-card via-card to-primary/5 border border-primary/20 shadow-sm relative overflow-hidden">
+        {/* Background Ambient Glow */}
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/3 -mb-12 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
+
+        <div className="flex items-start sm:items-center gap-4.5 relative z-10">
           <TenantLogo
             name={activeTenant.name}
             logoUrl={activeTenant.logoUrl}
             primaryColor={activeTenant.primaryColor}
             size="xl"
+            className="ring-2 ring-primary/20 shadow-md"
           />
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Placement Officer Command Center
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
               {activeTenant.name}
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+            <p className="text-xs text-muted-foreground mt-1 font-mono flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-primary/60 inline-block" />
               Workspace: {activeTenant.subdomain}.placeflow.in
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        
+        <div className="flex flex-wrap items-center gap-3 relative z-10">
           <Link href="/admin/students?action=import">
-            <Button variant="outline" className="gap-2 shadow-xs text-xs font-semibold">
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <Button variant="outline" className="gap-2 shadow-2xs text-xs font-semibold hover:border-emerald-500/50 transition-all hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20">
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Bulk Onboard CSV
             </Button>
           </Link>
           <Link href="/admin/drives?action=new">
-            <Button className="gap-2 shadow-xs text-xs font-semibold">
+            <Button className="gap-2 shadow-md shadow-primary/20 text-xs font-semibold bg-primary hover:bg-primary/90 transition-all hover:scale-[1.02]">
               <PlusCircle className="w-4 h-4" />
               Create Drive
             </Button>
@@ -161,69 +169,85 @@ export default function CollegeAdminDashboard() {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+      {/* KPI Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
+        <Card className="glow-card border-border/70 hover:border-primary/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Total Students
             </CardTitle>
-            <Users className="w-4 h-4 text-primary" />
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+              <Users className="w-4 h-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStudents}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {placedStudents > 0
-                ? <><span className="text-emerald-600 font-medium">{placedStudents} placed</span> so far</>
-                : "No placements recorded yet"}
+            <div className="text-3xl font-extrabold tracking-tight">{totalStudents}</div>
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              {placedStudents > 0 ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  {placedStudents} placed so far
+                </span>
+              ) : (
+                "No placements recorded yet"
+              )}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+        <Card className="glow-card border-border/70 hover:border-emerald-500/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Placement Rate
             </CardTitle>
-            <GraduationCap className="w-4 h-4 text-emerald-600" />
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
+              <GraduationCap className="w-4 h-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{placementRate}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              <span className="font-semibold">{placedStudents}</span> of {totalStudents} students placed
+            <div className="text-3xl font-extrabold tracking-tight text-emerald-600">{placementRate}%</div>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              <span className="font-bold text-foreground">{placedStudents}</span> of {totalStudents} batch students placed
             </p>
           </CardContent>
         </Card>
 
-        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+        <Card className="glow-card border-border/70 hover:border-indigo-500/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Active Drives
             </CardTitle>
-            <Briefcase className="w-4 h-4 text-indigo-600" />
+            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold">
+              <Briefcase className="w-4 h-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activeDrivesCount}</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-amber-500" />
-              {closingSoon > 0 ? `${closingSoon} closing within 7 days` : "None closing soon"}
+            <div className="text-3xl font-extrabold tracking-tight">{activeDrivesCount}</div>
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              {closingSoon > 0 ? (
+                <span className="text-amber-600 font-semibold">{closingSoon} closing this week</span>
+              ) : (
+                "None closing soon"
+              )}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="hover:border-primary/40 transition-colors shadow-xs">
+        <Card className="glow-card border-border/70 hover:border-amber-500/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Highest Package
             </CardTitle>
-            <Award className="w-4 h-4 text-amber-500" />
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold">
+              <Award className="w-4 h-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">
+            <div className="text-3xl font-extrabold tracking-tight text-foreground">
               {highestPkg > 0 ? `₹${highestPkg} LPA` : "—"}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Avg: <span className="font-semibold text-foreground">{avgPkg > 0 ? `₹${avgPkg} LPA` : "—"}</span>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Average: <span className="font-bold text-foreground">{avgPkg > 0 ? `₹${avgPkg} LPA` : "—"}</span>
             </p>
           </CardContent>
         </Card>

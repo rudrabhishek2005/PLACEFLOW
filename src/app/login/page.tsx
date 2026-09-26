@@ -165,41 +165,48 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-slate-900 selection:text-white dark:selection:bg-slate-100 dark:selection:text-slate-900">
+    <div className="min-h-screen w-full flex flex-col justify-between bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary relative overflow-hidden">
+      {/* Ambient Background Decorative Gradients */}
+      <div className="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-primary/10 blur-[100px] pointer-events-none" />
+      <div className="absolute top-1/2 -right-40 w-96 h-96 rounded-full bg-cyan-500/10 blur-[100px] pointer-events-none" />
+      <div className="absolute -bottom-40 left-1/3 w-96 h-96 rounded-full bg-purple-500/10 blur-[100px] pointer-events-none" />
       
       {/* Top Navbar Header */}
-      <header className="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm py-4 px-6 sm:px-10 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 group">
+      <header className="w-full border-b border-border/60 bg-background/80 backdrop-blur-md py-4 px-6 sm:px-10 flex items-center justify-between relative z-10">
+        <Link href="/" className="flex items-center gap-2.5 group transition-transform duration-200 hover:opacity-90">
           <img
             src="/logo.png?v=2"
             alt="PlaceFlow"
-            className="w-8 h-8 rounded-lg object-cover shadow-xs"
+            className="w-8 h-8 rounded-xl object-cover shadow-sm ring-1 ring-primary/20"
           />
-          <span className="font-bold text-lg tracking-tight text-slate-900 dark:text-white">
+          <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-foreground via-foreground to-primary bg-clip-text">
             PlaceFlow
           </span>
         </Link>
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          Campus Placement Portal
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live Portal
+          </span>
+        </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto relative z-10">
         <div className="w-full max-w-[420px] space-y-6">
           
           {/* Header text */}
-          <div className="text-center space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Sign in to your account
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              Sign in to PlaceFlow
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Enter your official university email and password
+            <p className="text-xs text-muted-foreground">
+              Enter your official campus credentials to access your portal
             </p>
           </div>
 
           {/* Form Card */}
-          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl shadow-slate-200/40 dark:shadow-none rounded-2xl overflow-hidden">
+          <Card className="border border-border/80 bg-card/95 backdrop-blur-md shadow-2xl shadow-primary/5 rounded-2xl overflow-hidden">
             <CardContent className="p-6 sm:p-8 space-y-5">
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 
@@ -292,15 +299,15 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-10 text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-lg shadow-sm transition-all duration-150 cursor-pointer"
+                  className="w-full h-10 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg shadow-md shadow-primary/20 transition-all duration-200 hover:scale-[1.01] cursor-pointer"
                 >
                   {isLoading ? (
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Signing in...</span>
+                      <span>Signing in to portal...</span>
                     </div>
                   ) : (
-                    "Sign in"
+                    "Sign in to Portal →"
                   )}
                 </Button>
               </form>
