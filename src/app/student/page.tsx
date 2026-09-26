@@ -42,14 +42,31 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Student Welcome Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-background to-teal-500/10 border border-border shadow-2xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border/80 shadow-xs">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white font-bold text-xl flex items-center justify-center shadow-md">
-            {activeStudent.name.charAt(0)}
+          <div className="relative">
+            {activeTenant.logoUrl ? (
+              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-background border border-border/80 shadow-xs flex items-center justify-center shrink-0">
+                <img
+                  src={activeTenant.logoUrl}
+                  alt={activeTenant.name}
+                  className="w-full h-full object-contain p-1"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = "none";
+                  }}
+                />
+              </div>
+            ) : null}
+            <div
+              className="w-14 h-14 rounded-2xl bg-emerald-600 text-white font-bold text-xl flex items-center justify-center shadow-xs shrink-0"
+              style={{ display: activeTenant.logoUrl ? "none" : "flex" }}
+            >
+              {activeStudent.name.charAt(0)}
+            </div>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-0.5">
-              <h1 className="text-2xl font-bold tracking-tight">Welcome back, {activeStudent.name}!</h1>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Welcome back, {activeStudent.name}!</h1>
               {activeStudent.isPlaced && (
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
                   🎉 Placed
@@ -57,14 +74,14 @@ export default function StudentDashboardPage() {
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {activeStudent.branch} • Batch {activeStudent.batch} • Roll: <span className="font-mono">{activeStudent.rollNo}</span>
+              {activeTenant.name} • {activeStudent.branch} • Batch {activeStudent.batch} • Roll: <span className="font-mono font-medium">{activeStudent.rollNo}</span>
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/student/drives">
-            <Button className="gap-2 shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button className="gap-2 shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
               <Briefcase className="w-4 h-4" /> Browse Eligible Drives
             </Button>
           </Link>

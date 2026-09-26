@@ -99,18 +99,36 @@ export default function SuperAdminDashboard() {
                 {tenants.slice(0, 5).map((tenant) => (
                   <div key={tenant.id} className="flex items-center">
                     <div
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm shrink-0"
-                      style={{ backgroundColor: tenant.primaryColor || "#4f46e5" }}
+                      className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center bg-muted/40 border border-border shrink-0 shadow-2xs relative"
+                      style={{ borderColor: tenant.primaryColor ? `${tenant.primaryColor}55` : undefined }}
                     >
-                      {tenant.name.charAt(0)}
+                      {tenant.logoUrl ? (
+                        <img
+                          src={tenant.logoUrl}
+                          alt={tenant.name}
+                          className="w-full h-full object-contain p-0.5"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = "none";
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        className="w-full h-full flex items-center justify-center text-white font-bold text-xs"
+                        style={{
+                          backgroundColor: tenant.primaryColor || "#4f46e5",
+                          display: tenant.logoUrl ? "none" : "flex",
+                        }}
+                      >
+                        {tenant.name.charAt(0)}
+                      </div>
                     </div>
-                    <div className="ml-4 space-y-0.5">
-                      <p className="text-sm font-medium leading-none">{tenant.name}</p>
+                    <div className="ml-3.5 space-y-0.5">
+                      <p className="text-sm font-semibold leading-none">{tenant.name}</p>
                       <p className="text-xs text-muted-foreground font-mono">
                         {tenant.subdomain}.placeflow.in
                       </p>
                     </div>
-                    <div className="ml-auto text-xs font-medium text-emerald-600">Active</div>
+                    <div className="ml-auto text-[11px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Active</div>
                   </div>
                 ))}
               </div>

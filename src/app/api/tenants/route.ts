@@ -130,12 +130,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const body = await request.json();
-    const { id, name, primaryColor, accentColor, allowedDomains, branches, maxOffersAllowed } = body;
+    const { id, name, logoUrl, primaryColor, accentColor, allowedDomains, branches, maxOffersAllowed } = body;
 
     const updated = await prisma.tenant.update({
       where: { id },
       data: {
         name: name || undefined,
+        logoUrl: logoUrl !== undefined ? logoUrl : undefined,
         primaryColor: primaryColor || undefined,
         accentColor: accentColor || undefined,
         allowedDomains: allowedDomains || undefined,

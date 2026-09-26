@@ -50,14 +50,33 @@ export function AdminNav() {
         {/* Left: College Brand */}
         <div className="flex items-center gap-6">
           <Link href="/admin" className="flex items-center gap-3 group">
-            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md transition-transform group-hover:scale-105" />
+            <div className="relative">
+              {activeTenant.logoUrl ? (
+                <div className="w-9 h-9 rounded-xl overflow-hidden bg-background border border-border/80 shadow-xs flex items-center justify-center transition-transform group-hover:scale-105">
+                  <img
+                    src={activeTenant.logoUrl}
+                    alt={activeTenant.name}
+                    className="w-full h-full object-contain p-0.5"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/logo.png?v=2";
+                    }}
+                  />
+                </div>
+              ) : (
+                <img
+                  src="/logo.png?v=2"
+                  alt="PlaceFlow Logo"
+                  className="w-9 h-9 rounded-xl object-cover shadow-xs transition-transform group-hover:scale-105"
+                />
+              )}
+            </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-base leading-tight tracking-tight">
+                <span className="font-bold text-base leading-tight tracking-tight line-clamp-1 max-w-[260px]">
                   {activeTenant.name}
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                  Officer Portal
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0">
+                  Officer
                 </span>
               </div>
               <span className="text-xs text-muted-foreground font-mono">

@@ -122,27 +122,55 @@ export default function CollegeAdminDashboard() {
       )}
 
       {/* Welcome Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-primary/10 via-background to-secondary/30 border border-border shadow-xs">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">Placement Officer Command Center</span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 rounded-2xl bg-card border border-border/80 shadow-xs relative overflow-hidden">
+        <div className="flex items-start sm:items-center gap-4">
+          <div
+            className="w-16 h-16 rounded-2xl border-2 border-border/80 flex items-center justify-center overflow-hidden bg-background shrink-0 shadow-xs relative"
+            style={{ borderColor: activeTenant.primaryColor || "#4f46e5" }}
+          >
+            {activeTenant.logoUrl ? (
+              <img
+                src={activeTenant.logoUrl}
+                alt={activeTenant.name}
+                className="w-full h-full object-contain p-1"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = "none";
+                }}
+              />
+            ) : null}
+            <div
+              className="w-full h-full flex items-center justify-center text-white font-bold text-xl"
+              style={{
+                backgroundColor: activeTenant.primaryColor || "#4f46e5",
+                display: activeTenant.logoUrl ? "none" : "flex",
+              }}
+            >
+              {activeTenant.name ? activeTenant.name.charAt(0) : "U"}
+            </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            {activeTenant.name}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Real-time drives, student eligibility pipelines, and accreditation analytics.
-          </p>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
+                Placement Officer Command Center
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              {activeTenant.name}
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+              Workspace: {activeTenant.subdomain}.placeflow.in
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link href="/admin/students?action=import">
-            <Button variant="outline" className="gap-2 shadow-xs">
+            <Button variant="outline" className="gap-2 shadow-xs text-xs font-semibold">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
               Bulk Onboard CSV
             </Button>
           </Link>
           <Link href="/admin/drives?action=new">
-            <Button className="gap-2 shadow-sm">
+            <Button className="gap-2 shadow-xs text-xs font-semibold">
               <PlusCircle className="w-4 h-4" />
               Create Drive
             </Button>

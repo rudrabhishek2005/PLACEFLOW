@@ -19,6 +19,9 @@ import {
   X,
   Loader2,
   Search,
+  Edit3,
+  Image as ImageIcon,
+  Globe,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -28,15 +31,21 @@ import {
 } from "@/lib/excel";
 
 export default function SuperAdminTenantsPage() {
-  const { tenants, addTenant, bulkAddTenants, deleteTenant, setCurrentTenantId } = useAppState();
+  const { tenants, addTenant, bulkAddTenants, updateTenantSettings, deleteTenant, setCurrentTenantId } = useAppState();
 
   // Single tenant onboarding modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState("");
   const [subdomain, setSubdomain] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [primaryColor, setPrimaryColor] = useState("#4f46e5");
   const [domainsText, setDomainsText] = useState("");
   const [isSubmittingSingle, setIsSubmittingSingle] = useState(false);
+
+  // Edit tenant modal state
+  const [editingTenant, setEditingTenant] = useState<any | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   // Bulk Excel upload modal state
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -60,6 +69,36 @@ export default function SuperAdminTenantsPage() {
     setTimeout(() => setFeedback(null), 6000);
   };
 
+  // Upload logo helper
+  const handleLogoUpload = async (file: File, isEditMode: boolean = false) => {
+    setIsUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "college_logos");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success && data.url) {
+        if (isEditMode && editingTenant) {
+          setEditingTenant({ ...editingTenant, logoUrl: data.url });
+        } else {
+          setLogoUrl(data.url);
+        }
+        showFeedback("success", "Logo uploaded successfully!");
+      } else {
+        showFeedback("error", data.error || "Failed to upload logo image.");
+      }
+    } catch (err: any) {
+      showFeedback("error", err.message || "Failed to upload logo.");
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
   // Handle single college creation
   const handleCreateTenant = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,7 +108,7 @@ export default function SuperAdminTenantsPage() {
     const result = await addTenant({
       name,
       subdomain: subdomain.toLowerCase().trim(),
-      logoUrl: "https://images.unsplash.com/photo-1562774053-701939374585?w=128&h=128&fit=crop",
+      logoUrl: logoUrl.trim() || undefined,
       primaryColor,
       accentColor: "#06b6d4",
       allowedDomains: domainsText.split(",").map((d) => d.trim()).filter(Boolean),
@@ -83,9 +122,38 @@ export default function SuperAdminTenantsPage() {
       setIsModalOpen(false);
       setName("");
       setSubdomain("");
+      setLogoUrl("");
       setDomainsText("");
     } else {
       showFeedback("error", result.error || "Failed to onboard college.");
+    }
+  };
+
+  // Handle edit college update
+  const handleSaveEditedTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTenant) return;
+
+    setIsSavingEdit(true);
+    try {
+      const allowedDomains = typeof editingTenant.domainsText === "string"
+        ? editingTenant.domainsText.split(",").map((d: string) => d.trim()).filter(Boolean)
+        : editingTenant.allowedDomains;
+
+      await updateTenantSettings(editingTenant.id, {
+        name: editingTenant.name,
+        logoUrl: editingTenant.logoUrl || null,
+        primaryColor: editingTenant.primaryColor,
+        allowedDomains,
+        maxOffersAllowed: parseInt(editingTenant.maxOffersAllowed) || 2,
+      });
+
+      showFeedback("success", `College "${editingTenant.name}" settings updated!`);
+      setEditingTenant(null);
+    } catch (err: any) {
+      showFeedback("error", err.message || "Failed to update college settings.");
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -386,13 +454,13 @@ export default function SuperAdminTenantsPage() {
               </Button>
             </div>
             <CardDescription className="text-xs">
-              Provisions a dedicated isolated workspace with custom branding and domain security.
+              Provisions a dedicated isolated workspace with custom logo, university branding, and domain security.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
             <form onSubmit={handleCreateTenant} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="name">University Name *</Label>
                   <Input
                     id="name"
@@ -428,6 +496,83 @@ export default function SuperAdminTenantsPage() {
                   />
                 </div>
 
+                {/* College Logo Upload Section */}
+                <div className="space-y-2 sm:col-span-2 p-4 rounded-xl bg-muted/30 border border-border">
+                  <Label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <ImageIcon className="w-4 h-4 text-primary" />
+                    University Official Logo Image
+                  </Label>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    {/* Logo Preview Avatar */}
+                    <div
+                      className="w-16 h-16 rounded-2xl border-2 border-border/80 flex items-center justify-center overflow-hidden bg-background shrink-0 shadow-xs relative group"
+                      style={{ borderColor: primaryColor }}
+                    >
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt="Logo Preview"
+                          className="w-full h-full object-contain p-1"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className="w-full h-full flex items-center justify-center font-bold text-lg text-white"
+                          style={{ backgroundColor: primaryColor }}
+                        >
+                          {name ? name.charAt(0).toUpperCase() : <Building2 className="w-6 h-6 text-white" />}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Upload button & Direct URL input */}
+                    <div className="flex-1 w-full space-y-2">
+                      <div className="flex items-center gap-2">
+                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90 shadow-2xs transition-all">
+                          {isUploadingLogo ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading Logo...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-3.5 h-3.5" /> Select Logo File (.png, .jpg, .svg, .webp)
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                            className="hidden"
+                            disabled={isUploadingLogo}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleLogoUpload(file, false);
+                            }}
+                          />
+                        </label>
+                        {logoUrl && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setLogoUrl("")}
+                            className="text-xs text-muted-foreground hover:text-red-500 h-8 px-2"
+                          >
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                      <Input
+                        placeholder="Or enter public image URL directly (e.g. https://.../logo.png)"
+                        value={logoUrl}
+                        onChange={(e) => setLogoUrl(e.target.value)}
+                        className="text-xs font-mono h-8"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
                   <Label>Primary Theme Color</Label>
                   <div className="flex items-center gap-3">
@@ -450,9 +595,188 @@ export default function SuperAdminTenantsPage() {
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmittingSingle} className="gap-2">
+                <Button type="submit" disabled={isSubmittingSingle || isUploadingLogo} className="gap-2">
                   {isSubmittingSingle && <Loader2 className="w-4 h-4 animate-spin" />}
                   Create University Tenant
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* EDIT COLLEGE MODAL */}
+      {editingTenant && (
+        <Card className="border-indigo-500/40 shadow-xl animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-indigo-500/5 border-b border-border">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Edit3 className="w-5 h-5 text-indigo-600" />
+                <CardTitle className="text-lg">Edit College Settings & Logo ({editingTenant.name})</CardTitle>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setEditingTenant(null)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <CardDescription className="text-xs">
+              Update branding, official logo, placement quotas, and allowed student email domains.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            <form onSubmit={handleSaveEditedTenant} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="editName">University Name *</Label>
+                  <Input
+                    id="editName"
+                    value={editingTenant.name}
+                    onChange={(e) => setEditingTenant({ ...editingTenant, name: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editSubdomain">Subdomain Prefix</Label>
+                  <Input
+                    id="editSubdomain"
+                    value={editingTenant.subdomain}
+                    disabled
+                    className="font-mono text-xs bg-muted"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editMaxOffers">Max Offers Allowed</Label>
+                  <Input
+                    id="editMaxOffers"
+                    type="number"
+                    min="1"
+                    max="5"
+                    value={editingTenant.maxOffersAllowed}
+                    onChange={(e) => setEditingTenant({ ...editingTenant, maxOffersAllowed: e.target.value })}
+                  />
+                </div>
+
+                {/* Edit Logo Section */}
+                <div className="space-y-2 sm:col-span-2 p-4 rounded-xl bg-muted/30 border border-border">
+                  <Label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <ImageIcon className="w-4 h-4 text-indigo-600" />
+                    University Official Logo Image
+                  </Label>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div
+                      className="w-16 h-16 rounded-2xl border-2 border-border/80 flex items-center justify-center overflow-hidden bg-background shrink-0 shadow-xs relative group"
+                      style={{ borderColor: editingTenant.primaryColor || "#4f46e5" }}
+                    >
+                      {editingTenant.logoUrl ? (
+                        <img
+                          src={editingTenant.logoUrl}
+                          alt="Logo Preview"
+                          className="w-full h-full object-contain p-1"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className="w-full h-full flex items-center justify-center font-bold text-lg text-white"
+                          style={{ backgroundColor: editingTenant.primaryColor || "#4f46e5" }}
+                        >
+                          {editingTenant.name ? editingTenant.name.charAt(0).toUpperCase() : "U"}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 w-full space-y-2">
+                      <div className="flex items-center gap-2">
+                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-all">
+                          {isUploadingLogo ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading Logo...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-3.5 h-3.5" /> Upload New Logo Image
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                            className="hidden"
+                            disabled={isUploadingLogo}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleLogoUpload(file, true);
+                            }}
+                          />
+                        </label>
+                        {editingTenant.logoUrl && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingTenant({ ...editingTenant, logoUrl: "" })}
+                            className="text-xs text-muted-foreground hover:text-red-500 h-8 px-2"
+                          >
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                      <Input
+                        placeholder="Image URL (e.g. /uploads/... or https://...)"
+                        value={editingTenant.logoUrl || ""}
+                        onChange={(e) => setEditingTenant({ ...editingTenant, logoUrl: e.target.value })}
+                        className="text-xs font-mono h-8"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="editDomains">Allowed Email Domains (Comma separated)</Label>
+                  <Input
+                    id="editDomains"
+                    value={
+                      typeof editingTenant.domainsText === "string"
+                        ? editingTenant.domainsText
+                        : Array.isArray(editingTenant.allowedDomains)
+                        ? editingTenant.allowedDomains.join(", ")
+                        : ""
+                    }
+                    onChange={(e) =>
+                      setEditingTenant({
+                        ...editingTenant,
+                        domainsText: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label>Primary Theme Color</Label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={editingTenant.primaryColor || "#4f46e5"}
+                      onChange={(e) => setEditingTenant({ ...editingTenant, primaryColor: e.target.value })}
+                      className="w-9 h-9 rounded-lg cursor-pointer border border-border"
+                    />
+                    <Input
+                      value={editingTenant.primaryColor || "#4f46e5"}
+                      onChange={(e) => setEditingTenant({ ...editingTenant, primaryColor: e.target.value })}
+                      className="font-mono text-xs uppercase w-32"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+                <Button type="button" variant="outline" onClick={() => setEditingTenant(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSavingEdit || isUploadingLogo} className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white">
+                  {isSavingEdit && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Save Changes
                 </Button>
               </div>
             </form>
@@ -550,19 +874,42 @@ export default function SuperAdminTenantsPage() {
           {filteredTenants.map((tenant) => (
             <Card
               key={tenant.id}
-              className="shadow-xs hover:border-primary/40 transition-all flex flex-col justify-between group"
+              className="shadow-xs hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between group bg-card border-border/80"
             >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
+                    {/* College Logo or Fallback Avatar */}
                     <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0"
-                      style={{ backgroundColor: tenant.primaryColor || "#4f46e5" }}
+                      className="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden bg-muted/40 border border-border shrink-0 shadow-xs relative"
+                      style={{ borderColor: tenant.primaryColor ? `${tenant.primaryColor}55` : undefined }}
                     >
-                      {tenant.name.charAt(0)}
+                      {tenant.logoUrl ? (
+                        <img
+                          src={tenant.logoUrl}
+                          alt={tenant.name}
+                          className="w-full h-full object-contain p-1"
+                          onError={(e) => {
+                            // If logo fails to load, show initials fallback
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = "none";
+                            const fallback = target.nextElementSibling as HTMLElement;
+                            if (fallback) fallback.style.display = "flex";
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        className="w-full h-full flex items-center justify-center text-white font-bold text-base"
+                        style={{
+                          backgroundColor: tenant.primaryColor || "#4f46e5",
+                          display: tenant.logoUrl ? "none" : "flex",
+                        }}
+                      >
+                        {tenant.name.charAt(0)}
+                      </div>
                     </div>
                     <div>
-                      <CardTitle className="text-base font-bold leading-tight">{tenant.name}</CardTitle>
+                      <CardTitle className="text-base font-bold leading-tight line-clamp-1">{tenant.name}</CardTitle>
                       <div className="text-xs font-mono text-muted-foreground mt-0.5">
                         {tenant.subdomain}.placeflow.in
                       </div>
@@ -600,10 +947,31 @@ export default function SuperAdminTenantsPage() {
                     onClick={() => setCurrentTenantId(tenant.id)}
                     className="flex-1"
                   >
-                    <Button variant="outline" size="sm" className="w-full text-xs gap-1.5">
-                      <Building2 className="w-3.5 h-3.5" /> Enter Campus Portal
+                    <Button variant="outline" size="sm" className="w-full text-xs gap-1.5 font-semibold">
+                      <Building2 className="w-3.5 h-3.5 text-primary" /> Enter Campus Portal
                     </Button>
                   </Link>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setEditingTenant({
+                        id: tenant.id,
+                        name: tenant.name,
+                        subdomain: tenant.subdomain,
+                        logoUrl: tenant.logoUrl || "",
+                        primaryColor: tenant.primaryColor || "#4f46e5",
+                        allowedDomains: tenant.allowedDomains || [],
+                        domainsText: Array.isArray(tenant.allowedDomains) ? tenant.allowedDomains.join(", ") : "",
+                        maxOffersAllowed: (tenant.maxOffersAllowed || 2).toString(),
+                      })
+                    }
+                    title={`Edit ${tenant.name}`}
+                    className="px-2.5 text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 hover:border-indigo-300 transition-colors"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </Button>
 
                   <Button
                     variant="outline"
@@ -618,7 +986,7 @@ export default function SuperAdminTenantsPage() {
                     title={`Delete ${tenant.name}`}
                     className="px-2.5 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 hover:border-red-300 transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </Button>
                 </div>
               </CardContent>

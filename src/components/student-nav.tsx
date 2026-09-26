@@ -47,7 +47,26 @@ export function StudentNav() {
         {/* Left: Brand */}
         <div className="flex items-center gap-6">
           <Link href="/student" className="flex items-center gap-2.5 group">
-            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-9 h-9 rounded-xl object-cover shadow-md" />
+            <div className="relative">
+              {activeTenant.logoUrl ? (
+                <div className="w-9 h-9 rounded-xl overflow-hidden bg-background border border-border/80 shadow-xs flex items-center justify-center transition-transform group-hover:scale-105">
+                  <img
+                    src={activeTenant.logoUrl}
+                    alt={activeTenant.name}
+                    className="w-full h-full object-contain p-0.5"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/logo.png?v=2";
+                    }}
+                  />
+                </div>
+              ) : (
+                <img
+                  src="/logo.png?v=2"
+                  alt="PlaceFlow Logo"
+                  className="w-9 h-9 rounded-xl object-cover shadow-xs transition-transform group-hover:scale-105"
+                />
+              )}
+            </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base tracking-tight">PlaceFlow</span>
@@ -55,7 +74,7 @@ export function StudentNav() {
                   Student
                 </span>
               </div>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground line-clamp-1 max-w-[200px]">
                 {activeTenant.name}
               </span>
             </div>

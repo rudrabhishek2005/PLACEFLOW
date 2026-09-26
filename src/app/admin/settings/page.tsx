@@ -16,12 +16,18 @@ import {
   Trash2,
   Save,
   Globe,
+  Upload,
+  Loader2,
+  Image as ImageIcon,
+  AlertTriangle,
 } from "lucide-react";
 
 export default function CollegeSettingsPage() {
   const { activeTenant, updateTenantSettings } = useAppState();
 
   const [name, setName] = useState(activeTenant.name);
+  const [logoUrl, setLogoUrl] = useState(activeTenant.logoUrl || "");
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [primaryColor, setPrimaryColor] = useState(activeTenant.primaryColor || "#dc2626");
   const [maxOffersAllowed, setMaxOffersAllowed] = useState(activeTenant.maxOffersAllowed.toString());
   const [domains, setDomains] = useState<string[]>(activeTenant.allowedDomains || []);
@@ -29,6 +35,37 @@ export default function CollegeSettingsPage() {
   const [branches, setBranches] = useState<string[]>(activeTenant.branches || []);
   const [newBranch, setNewBranch] = useState("");
   const [isSaved, setIsSaved] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const showFeedback = (type: "success" | "error", message: string) => {
+    setFeedback({ type, message });
+    setTimeout(() => setFeedback(null), 5000);
+  };
+
+  const handleLogoUpload = async (file: File) => {
+    setIsUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "college_logos");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success && data.url) {
+        setLogoUrl(data.url);
+        showFeedback("success", "College logo uploaded successfully! Remember to save settings.");
+      } else {
+        showFeedback("error", data.error || "Failed to upload logo image.");
+      }
+    } catch (err: any) {
+      showFeedback("error", err.message || "Failed to upload logo.");
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
 
   const handleAddDomain = () => {
     if (!newDomain.trim()) return;
@@ -56,17 +93,19 @@ export default function CollegeSettingsPage() {
     setBranches(branches.filter((b) => b !== br));
   };
 
-  const handleSaveSettings = (e: React.FormEvent) => {
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateTenantSettings(activeTenant.id, {
+    await updateTenantSettings(activeTenant.id, {
       name,
+      logoUrl: logoUrl.trim() || null,
       primaryColor,
       maxOffersAllowed: parseInt(maxOffersAllowed) || 2,
       allowedDomains: domains,
       branches,
     });
     setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
+    showFeedback("success", "College branding & workspace settings updated in PostgreSQL!");
+    setTimeout(() => setIsSaved(false), 3000);
   };
 
   return (
@@ -76,24 +115,44 @@ export default function CollegeSettingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">College Workspace Settings</h1>
           <p className="text-sm text-muted-foreground">
-            Configure branding, email domain verification rules, eligible branches, and offer policies.
+            Configure university logo, branding, email domain verification rules, eligible branches, and placement offer quotas.
           </p>
         </div>
       </div>
 
+      {/* Global Feedback Banner */}
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            )}
+            <span className="font-medium">{feedback.message}</span>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleSaveSettings} className="space-y-6">
         {/* Brand & Identity */}
-        <Card className="shadow-xs">
+        <Card className="shadow-xs border-border/80">
           <CardHeader>
             <div className="flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />
               <CardTitle className="text-base">College Identity & Branding</CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Tenant name and primary theme color applied to student and recruiter interfaces.
+              Official university name, logo crest, and primary theme color applied across student and officer portals.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="collegeName">College / University Name</Label>
@@ -119,7 +178,89 @@ export default function CollegeSettingsPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5 pt-2">
+            {/* University Logo Upload Card */}
+            <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <ImageIcon className="w-4 h-4 text-primary" />
+                  Official University Logo / Crest
+                </Label>
+                <span className="text-[11px] text-muted-foreground">Appears on header, student dashboard & reports</span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                {/* Logo Preview */}
+                <div
+                  className="w-18 h-18 rounded-2xl border-2 border-border/80 flex items-center justify-center overflow-hidden bg-background shrink-0 shadow-xs relative"
+                  style={{ borderColor: primaryColor }}
+                >
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt="College Logo"
+                      className="w-full h-full object-contain p-1.5"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <div
+                      className="w-full h-full flex items-center justify-center text-white font-bold text-xl"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      {name ? name.charAt(0).toUpperCase() : <Building2 className="w-8 h-8 text-white" />}
+                    </div>
+                  )}
+                </div>
+
+                {/* Upload Action */}
+                <div className="flex-1 w-full space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90 shadow-2xs transition-all">
+                      {isUploadingLogo ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading Logo...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5" /> Upload Logo File (.png, .jpg, .svg, .webp)
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                        className="hidden"
+                        disabled={isUploadingLogo}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleLogoUpload(file);
+                        }}
+                      />
+                    </label>
+
+                    {logoUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setLogoUrl("")}
+                        className="text-xs text-muted-foreground hover:text-red-500 h-8 px-2.5"
+                      >
+                        <Trash2 className="w-3 h-3 mr-1" /> Remove Logo
+                      </Button>
+                    )}
+                  </div>
+                  <Input
+                    placeholder="Or enter direct image URL (e.g. /uploads/... or https://...)"
+                    value={logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                    className="text-xs font-mono h-8"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
               <Label className="flex items-center gap-1.5">
                 <Palette className="w-4 h-4 text-primary" />
                 Primary Brand Color
