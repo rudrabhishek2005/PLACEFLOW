@@ -68,16 +68,16 @@ export function StudentNav() {
             </div>
           </Link>
 
-          {/* Nav Items */}
+          {/* Nav Items with Horizontal Scrollbar */}
           {pathname === "/student/reset-password" ? (
-            <div className="hidden md:flex items-center gap-2 pl-4 border-l border-border/70">
+            <div className="flex items-center gap-2 pl-3 border-l border-border/70">
               <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20">
                 <ShieldAlert className="w-4 h-4" />
                 Mandatory Security Setup
               </span>
             </div>
           ) : (
-            <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-border/70">
+            <nav className="flex items-center gap-1 pl-3 border-l border-border/70 overflow-x-auto max-w-[calc(100vw-340px)] sm:max-w-[480px] md:max-w-[620px] lg:max-w-[760px] py-1 scrollbar-thin scrollbar-thumb-muted-foreground/30 scrollbar-track-transparent">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href || (item.href !== "/student" && pathname?.startsWith(item.href));
@@ -85,14 +85,14 @@ export function StudentNav() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all duration-200 ${
                       isActive
                         ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25 font-bold"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    {item.label}
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">{item.label}</span>
                   </Link>
                 );
               })}

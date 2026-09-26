@@ -1114,6 +1114,8 @@ export default function StudentDrivesPage() {
           companyName={atsModalDrive.companyName}
           jobDescription={atsModalDrive.jobDescription}
           studentSkills={activeStudent.skills || []}
+          resumeName={activeStudent.resumeName}
+          resumeUrl={activeStudent.resumeUrl}
         />
       )}
     </div>

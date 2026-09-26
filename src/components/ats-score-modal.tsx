@@ -17,6 +17,7 @@ import {
   ArrowRight,
   RefreshCw,
   Lightbulb,
+  FileText,
 } from "lucide-react";
 import { AtsScoreResult } from "@/lib/ats-scanner";
 
@@ -29,6 +30,8 @@ interface AtsScoreModalProps {
   companyName: string;
   jobDescription: string;
   studentSkills: string[];
+  resumeName?: string | null;
+  resumeUrl?: string | null;
 }
 
 export function AtsScoreModal({
@@ -40,6 +43,8 @@ export function AtsScoreModal({
   companyName,
   jobDescription,
   studentSkills,
+  resumeName,
+  resumeUrl,
 }: AtsScoreModalProps) {
   const [result, setResult] = useState<AtsScoreResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,6 +62,8 @@ export function AtsScoreModal({
           customRoleTitle: roleTitle,
           customJobDescription: jobDescription,
           customSkills: studentSkills,
+          resumeName,
+          resumeUrl,
         }),
       });
 
@@ -194,6 +201,24 @@ export function AtsScoreModal({
                     >
                       <RefreshCw className="w-3.5 h-3.5" /> Re-Scan Profile
                     </Button>
+                  </div>
+
+                  {/* Scanned Uploaded Resume Status Banner */}
+                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-muted-foreground">Scanned Student Resume:</div>
+                        <div className="font-semibold text-foreground truncate max-w-[280px] sm:max-w-[360px]">
+                          {resumeName || "Uploaded_Student_Resume.pdf"}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 text-[10px] font-bold border border-emerald-500/20 flex items-center gap-1 shrink-0">
+                      <CheckCircle2 className="w-3 h-3" /> Scanned for ATS
+                    </span>
                   </div>
 
                   {/* Category Breakdown Bars */}
