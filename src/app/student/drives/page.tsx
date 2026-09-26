@@ -738,16 +738,17 @@ export default function StudentDrivesPage() {
                   </div>
 
                   <div className="rounded-2xl border border-border/80 overflow-hidden shadow-2xs">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
-                        <tr>
-                          <th className="p-3">Requirement Parameter</th>
-                          <th className="p-3">Drive Criterion</th>
-                          <th className="p-3">Your Profile Credentials</th>
-                          <th className="p-3 text-right">Match Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/60 bg-card">
+                    <div className="overflow-x-auto w-full">
+                      <table className="w-full text-left text-xs min-w-[480px]">
+                        <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
+                          <tr>
+                            <th className="p-3">Requirement Parameter</th>
+                            <th className="p-3">Drive Criterion</th>
+                            <th className="p-3">Your Profile Credentials</th>
+                            <th className="p-3 text-right">Match Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60 bg-card">
                         {/* CGPA */}
                         <tr className="hover:bg-muted/20 transition-colors">
                           <td className="p-3 font-semibold text-foreground flex items-center gap-2">
@@ -859,6 +860,7 @@ export default function StudentDrivesPage() {
                         )}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </div>
 

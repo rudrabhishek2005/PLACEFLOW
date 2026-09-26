@@ -20,14 +20,19 @@ import {
   ShieldCheck,
   ClipboardCheck,
   QrCode,
+  Menu,
+  X,
+  LogOut,
+  ChevronRight,
 } from "lucide-react";
 
 import { TenantLogo } from "@/components/tenant-logo";
 
 export function AdminNav() {
   const pathname = usePathname();
-  const { activeTenant, notifications, markAllNotificationsAsRead } = useAppState();
+  const { activeTenant, notifications, markAllNotificationsAsRead, logout } = useAppState();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const unreadNotifs = notifications.filter((n) => !n.isRead);
 
@@ -46,140 +51,288 @@ export function AdminNav() {
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ];
 
+  // Core 4 items for mobile bottom bar
+  const bottomBarItems = [
+    { href: "/admin", label: "Overview", icon: LayoutDashboard },
+    { href: "/admin/drives", label: "Drives", icon: Briefcase },
+    { href: "/admin/students", label: "Students", icon: Users },
+    { href: "/admin/attendance", label: "QR Pass", icon: QrCode },
+  ];
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 shadow-2xs">
-      <div className="flex h-16 items-center justify-between px-4 sm:px-6 gap-3">
-        {/* Left: College Brand & Scrollable Navigation */}
-        <div className="flex items-center gap-4 min-w-0 flex-1">
-          <Link href="/admin" className="flex items-center gap-2.5 group shrink-0 transition-transform duration-200 hover:opacity-90">
-            <TenantLogo
-              name={activeTenant.name}
-              logoUrl={activeTenant.logoUrl}
-              primaryColor={activeTenant.primaryColor}
-              size="md"
-            />
-            <div className="hidden sm:block">
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sm leading-tight tracking-tight line-clamp-1 max-w-[180px] xl:max-w-[240px]">
-                  {activeTenant.name}
-                </span>
-                <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
-                  Officer
+    <>
+      {/* Top Header */}
+      <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 shadow-2xs">
+        <div className="flex h-14 sm:h-16 items-center justify-between px-3 sm:px-6 gap-2 sm:gap-3">
+          {/* Left: College Brand & Desktop Scrollable Navigation */}
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+            <Link href="/admin" className="flex items-center gap-2 group shrink-0 transition-transform duration-200 hover:opacity-90">
+              <TenantLogo
+                name={activeTenant.name}
+                logoUrl={activeTenant.logoUrl}
+                primaryColor={activeTenant.primaryColor}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-extrabold text-xs sm:text-sm leading-tight tracking-tight truncate max-w-[130px] sm:max-w-[180px] xl:max-w-[240px]">
+                    {activeTenant.name}
+                  </span>
+                  <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
+                    Officer
+                  </span>
+                </div>
+                <span className="text-[10px] sm:text-[11px] text-muted-foreground font-mono truncate block">
+                  {activeTenant.subdomain}.placeflow.in
                 </span>
               </div>
-              <span className="text-[11px] text-muted-foreground font-mono">
-                {activeTenant.subdomain}.placeflow.in
-              </span>
-            </div>
-          </Link>
+            </Link>
 
-          {/* Horizontally Scrollable Navigation Bar with Visible Scrollbar */}
-          <nav
-            tabIndex={0}
-            className="flex items-center gap-1 pl-3 border-l border-border/70 overflow-x-auto flex-1 min-w-0 py-1.5 focus:outline-none select-none"
-            style={{
-              scrollbarWidth: "thin",
-              scrollbarColor: "rgba(150, 150, 150, 0.35) transparent",
-            }}
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href || (item.href !== "/admin" && pathname?.startsWith(item.href));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 shrink-0 whitespace-nowrap ${
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Right: Quick actions, notifications, student view */}
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/admin/drives?action=new"
-            className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-sm shadow-primary/25 transition-all duration-200 hover:scale-[1.02]"
-          >
-            <PlusCircle className="w-3.5 h-3.5" /> Post Drive
-          </Link>
-
-          <Link
-            href="/student"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title="Preview as Student"
-          >
-            <GraduationCap className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="hidden sm:inline">Student View</span>
-          </Link>
-
-          {/* Notifications Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            {/* Desktop Navigation Bar */}
+            <nav
+              tabIndex={0}
+              className="hidden md:flex items-center gap-1 pl-3 border-l border-border/70 overflow-x-auto flex-1 min-w-0 py-1.5 focus:outline-none select-none scrollbar-thin"
             >
-              <Bell className="w-4 h-4" />
-              {unreadNotifs.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" />
-              )}
-            </button>
-
-            {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-background/95 backdrop-blur-md border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
-                <div className="flex items-center justify-between pb-2 border-b border-border">
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Notifications
-                  </span>
-                  <button
-                    onClick={markAllNotificationsAsRead}
-                    className="text-[11px] text-primary hover:underline flex items-center gap-1"
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href || (item.href !== "/admin" && pathname?.startsWith(item.href));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 shrink-0 whitespace-nowrap ${
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                    }`}
                   >
-                    <CheckCircle2 className="w-3 h-3" /> Mark read
-                  </button>
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right: Quick actions, notifications, student view & Mobile menu button */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <Link
+              href="/admin/drives?action=new"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-sm shadow-primary/25 transition-all duration-200 hover:scale-[1.02]"
+            >
+              <PlusCircle className="w-3.5 h-3.5" /> Post Drive
+            </Link>
+
+            <Link
+              href="/student"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              title="Preview as Student"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Student View</span>
+            </Link>
+
+            {/* Notifications Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="relative p-2 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifs.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" />
+                )}
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-background/95 backdrop-blur-md border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
+                  <div className="flex items-center justify-between pb-2 border-b border-border">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Notifications
+                    </span>
+                    <button
+                      onClick={markAllNotificationsAsRead}
+                      className="text-[11px] text-primary hover:underline flex items-center gap-1"
+                    >
+                      <CheckCircle2 className="w-3 h-3" /> Mark read
+                    </button>
+                  </div>
+                  <div className="py-2 space-y-2 max-h-64 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-4">No notifications yet.</p>
+                    ) : (
+                      notifications.slice(0, 4).map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-2.5 rounded-xl text-xs space-y-1 transition-colors ${
+                            n.isRead ? "bg-muted/40 text-muted-foreground" : "bg-primary/5 border border-primary/20 text-foreground"
+                          }`}
+                        >
+                          <div className="font-semibold">{n.title}</div>
+                          <div className="text-[11px] text-muted-foreground leading-relaxed">{n.message}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
-                <div className="py-2 space-y-2 max-h-64 overflow-y-auto">
-                  {notifications.slice(0, 4).map((n) => (
-                    <div
-                      key={n.id}
-                      className={`p-2.5 rounded-xl text-xs space-y-1 transition-colors ${
-                        n.isRead ? "bg-muted/40 text-muted-foreground" : "bg-primary/5 border border-primary/20 text-foreground"
+              )}
+            </div>
+
+            {/* Admin Avatar & Sign Out */}
+            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-border">
+              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                PO
+              </div>
+              <button
+                onClick={logout}
+                title="Sign Out"
+                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors ml-1"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Mobile Hamburger Drawer Trigger */}
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="md:hidden p-2 rounded-xl bg-muted/60 text-foreground hover:bg-muted transition-colors"
+              aria-label="Open Navigation Menu"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Slide-Over Drawer */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden animate-in fade-in-50 duration-200">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-background/80 backdrop-blur-sm"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+
+          {/* Drawer Panel */}
+          <div className="fixed right-0 top-0 bottom-0 w-[84vw] max-w-sm bg-card border-l border-border shadow-2xl p-5 flex flex-col justify-between z-50 overflow-y-auto animate-in slide-in-from-right duration-300">
+            <div className="space-y-5">
+              {/* Header inside drawer */}
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+                    PO
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-foreground leading-tight">Placement Officer</div>
+                    <div className="text-[11px] text-muted-foreground">{activeTenant.name}</div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Quick Post Drive Button */}
+              <Link
+                href="/admin/drives?action=new"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-md shadow-primary/25"
+              >
+                <PlusCircle className="w-4 h-4" /> Create New Drive
+              </Link>
+
+              {/* Navigation Links */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-3 py-1">
+                  Officer Modules
+                </div>
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href || (item.href !== "/admin" && pathname?.startsWith(item.href));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                        isActive
+                          ? "bg-primary text-primary-foreground font-bold shadow-sm shadow-primary/25"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
                       }`}
                     >
-                      <div className="font-semibold">{n.title}</div>
-                      <div className="text-[11px] text-muted-foreground leading-relaxed">{n.message}</div>
-                    </div>
-                  ))}
-                </div>
+                      <div className="flex items-center gap-3">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                    </Link>
+                  );
+                })}
               </div>
-            )}
-          </div>
-
-          {/* Admin Avatar & Logout */}
-          <div className="flex items-center gap-2 pl-2 border-l border-border">
-            <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-              PO
             </div>
-            <button
-              onClick={useAppState().logout}
-              title="Sign Out"
-              className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors ml-1"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-            </button>
+
+            {/* Drawer Footer / Student Switch & Logout */}
+            <div className="pt-4 border-t border-border mt-6 space-y-2.5">
+              <Link
+                href="/student"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 text-xs font-semibold"
+              >
+                <GraduationCap className="w-4 h-4" /> Switch to Student Portal
+              </Link>
+
+              <button
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  logout();
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/5 hover:bg-red-500/10 text-xs font-bold transition-colors"
+              >
+                <LogOut className="w-4 h-4" /> Sign Out
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </header>
+      )}
+
+      {/* Sticky Mobile Bottom Navigation Bar (md:hidden) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-lg border-t border-border/80 px-2 py-1.5 flex items-center justify-around shadow-2xl supports-[backdrop-filter]:bg-background/80">
+        {bottomBarItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href || (item.href !== "/admin" && pathname?.startsWith(item.href));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl min-w-[58px] transition-all ${
+                isActive
+                  ? "text-primary font-bold scale-105"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <div className={`p-1 rounded-lg ${isActive ? "bg-primary/10" : ""}`}>
+                <Icon className="w-4 h-4" />
+              </div>
+              <span className="text-[10px] mt-0.5">{item.label}</span>
+            </Link>
+          );
+        })}
+
+        {/* Menu toggle button */}
+        <button
+          onClick={() => setIsMobileMenuOpen(true)}
+          className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl min-w-[58px] text-muted-foreground hover:text-foreground transition-all"
+        >
+          <div className="p-1 rounded-lg">
+            <Menu className="w-4 h-4" />
+          </div>
+          <span className="text-[10px] mt-0.5">More</span>
+        </button>
+      </nav>
+    </>
   );
 }
