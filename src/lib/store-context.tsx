@@ -125,22 +125,25 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return null;
   }, []);
 
-  // 2. Refresh Real Data from Neon PostgreSQL
+  // 2. Refresh Real Data from Neon PostgreSQL (Parallel High-Performance Fetch)
   const refreshData = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Fetch Tenants
-      const tenantsRes = await fetch("/api/tenants");
-      if (tenantsRes.ok) {
+      const [tenantsRes, drivesRes, studentsRes, appsRes] = await Promise.all([
+        fetch("/api/tenants").catch(() => null),
+        fetch("/api/drives").catch(() => null),
+        fetch("/api/students").catch(() => null),
+        fetch("/api/applications").catch(() => null),
+      ]);
+
+      if (tenantsRes && tenantsRes.ok) {
         const tenantsJson = await tenantsRes.json();
         if (tenantsJson.success) {
           setTenants(tenantsJson.data || []);
         }
       }
 
-      // Fetch Drives
-      const drivesRes = await fetch("/api/drives");
-      if (drivesRes.ok) {
+      if (drivesRes && drivesRes.ok) {
         const drivesJson = await drivesRes.json();
         if (drivesJson.success) {
           setDrives(
@@ -152,9 +155,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Fetch Students
-      const studentsRes = await fetch("/api/students");
-      if (studentsRes.ok) {
+      if (studentsRes && studentsRes.ok) {
         const studentsJson = await studentsRes.json();
         if (studentsJson.success) {
           setStudents(
@@ -183,9 +184,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Fetch Applications
-      const appsRes = await fetch("/api/applications");
-      if (appsRes.ok) {
+      if (appsRes && appsRes.ok) {
         const appsJson = await appsRes.json();
         if (appsJson.success) {
           setApplications(appsJson.data || []);
@@ -199,9 +198,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetchSession().then(() => {
-      refreshData();
-    });
+    // Initiate session verification and data loading in parallel
+    fetchSession();
+    refreshData();
   }, [fetchSession, refreshData]);
 
   const currentRole = currentUser?.role || null;
