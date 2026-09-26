@@ -312,9 +312,48 @@ export default function LoginPage() {
                 </Button>
               </form>
 
+              {/* Quick Demo Credentials */}
+              <div className="pt-3 border-t border-border/70 space-y-2">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block text-center">
+                  ⚡ 1-Click Demo Logins
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("student@placeflow.in");
+                      setPassword("student_123");
+                    }}
+                    className="p-2 rounded-xl border border-border bg-secondary/50 hover:bg-emerald-500/15 hover:border-emerald-500/40 text-[11px] font-bold text-foreground hover:text-emerald-600 transition-all hover:scale-[1.02] shadow-2xs text-center"
+                  >
+                    🎓 Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("admin@placeflow.in");
+                      setPassword("admin_123");
+                    }}
+                    className="p-2 rounded-xl border border-border bg-secondary/50 hover:bg-indigo-500/15 hover:border-indigo-500/40 text-[11px] font-bold text-foreground hover:text-indigo-600 transition-all hover:scale-[1.02] shadow-2xs text-center"
+                  >
+                    🏛️ TPO Admin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("superadmin@placeflow.in");
+                      setPassword("cc_123");
+                    }}
+                    className="p-2 rounded-xl border border-border bg-secondary/50 hover:bg-purple-500/15 hover:border-purple-500/40 text-[11px] font-bold text-foreground hover:text-purple-600 transition-all hover:scale-[1.02] shadow-2xs text-center"
+                  >
+                    ⚡ SuperAdmin
+                  </button>
+                </div>
+              </div>
+
               {/* First-time helper */}
-              <div className="pt-2 text-center border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              <div className="pt-2 text-center border-t border-border/60">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   First time signing in? Check your university inbox for your initial temporary password.
                 </p>
               </div>
