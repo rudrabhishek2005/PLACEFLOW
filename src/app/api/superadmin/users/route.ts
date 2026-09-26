@@ -99,7 +99,10 @@ export async function POST(request: Request) {
     } else if (role === "SUPER_ADMIN") {
       effectivePassword = effectivePassword || "cc_123";
     } else {
-      effectivePassword = effectivePassword || cleanEmail;
+      // COLLEGE_ADMIN
+      const { generateTempPassword } = await import("@/lib/passwords");
+      effectivePassword = effectivePassword || generateTempPassword();
+      mustChangePassword = true;
     }
 
     const passwordHash = await bcrypt.hash(effectivePassword, BCRYPT_SALT_ROUNDS);
@@ -113,7 +116,7 @@ export async function POST(request: Request) {
         email: cleanEmail,
         passwordHash,
         role,
-        status: role === "COLLEGE_ADMIN" ? "PENDING" : "ACTIVE",
+        status: "ACTIVE",
         mustChangePassword,
         tenantId: role === "SUPER_ADMIN" ? null : tenantId,
         studentProfile:
@@ -141,43 +144,123 @@ export async function POST(request: Request) {
       },
     });
 
-    // If Campus Admin is created, trigger onboarding email notification
+    const portalBaseUrl = process.env.NEXTAUTH_URL || "https://placeflow.in";
+    const loginUrl = `${portalBaseUrl}/login`;
+    const { sendEmail } = await import("@/lib/email");
+
+    // Dispatch role-specific credential emails
     if (role === "COLLEGE_ADMIN") {
-      const { sendEmail } = await import("@/lib/email");
+      const collegeName = user.tenant?.name || "Your University";
+      const subject = `Welcome to PlaceFlow — Campus Placement Administrator Credentials (${collegeName})`;
+      const text = `Hello ${user.name},\n\nYour Campus Placement Administrator account has been provisioned on PlaceFlow for ${collegeName}.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in to access your administrative command center, post placement drives, manage students, and track hiring analytics.\n\nSecurity Notice: You will be prompted to change your temporary password upon logging in.`;
+      
+      const html = `
+        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#1e293b;background:#f8fafc;padding:24px 12px">
+          <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:28px 32px;border-radius:16px 16px 0 0;text-align:center">
+            <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px">PlaceFlow</h1>
+            <p style="color:#e0e7ff;margin:6px 0 0;font-size:13px;font-weight:500">Official Campus Placement Management Platform</p>
+          </div>
+          <div style="background:#ffffff;padding:36px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05)">
+            <h2 style="margin:0 0 12px;color:#0f172a;font-size:18px;font-weight:700">Campus Administrator Account Created</h2>
+            <p style="color:#475569;font-size:14px;line-height:1.6;margin-bottom:20px">
+              Hello <strong>${user.name}</strong>,<br/>
+              You have been granted <strong>Campus Placement Officer (TPO)</strong> privileges for <strong>${collegeName}</strong>.
+            </p>
+            
+            <div style="background:#f1f5f9;border-left:4px solid #4f46e5;padding:18px 20px;border-radius:8px;margin:20px 0">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#64748b;margin-bottom:10px">Your Login Credentials</div>
+              <div style="font-size:14px;color:#1e293b;margin-bottom:6px"><strong>Email:</strong> <span style="font-family:monospace;background:#e2e8f0;padding:2px 6px;border-radius:4px">${user.email}</span></div>
+              <div style="font-size:14px;color:#1e293b"><strong>Temporary Password:</strong> <span style="font-family:monospace;background:#e2e8f0;padding:2px 6px;border-radius:4px;font-weight:bold">${effectivePassword}</span></div>
+            </div>
+
+            <div style="margin:28px 0;text-align:center">
+              <a href="${loginUrl}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:13px 32px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 4px 6px -1px rgba(79,70,229,0.3)">
+                Sign In to Admin Command Center →
+              </a>
+            </div>
+
+            <div style="margin-top:24px;padding-top:18px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.6">
+              <strong>Security Notice:</strong> For your security, you are required to change this temporary password upon your first sign in.
+            </div>
+          </div>
+        </div>
+      `;
+
       await sendEmail({
         to: user.email,
         userId: user.id,
         tenantId: user.tenantId,
-        subject: `Invitation: Complete your Campus Admin Registration for ${user.tenant?.name || "College"}`,
-        text: `Hello ${user.name},\n\nYou have been invited as Campus Placement Administrator for ${user.tenant?.name || "your college"} on PlaceFlow.\n\nTo activate your account, please complete registration by signing in with your Google (Gmail) account (${user.email}) at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nYour account will be activated automatically once you sign in.`,
-        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        subject,
+        text,
+        html,
+        link: loginUrl,
         notificationType: "INFO",
       });
     }
 
-    // If Student is created, trigger credentials onboarding email notification
     if (role === "STUDENT") {
-      const { sendEmail } = await import("@/lib/email");
+      const collegeName = user.tenant?.name || "Your University";
+      const subject = `Welcome to PlaceFlow — Your Student Account Credentials (${collegeName})`;
+      const text = `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${collegeName}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || rollNo}\n• Branch: ${user.studentProfile?.branch || branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in to build your profile, apply for verified placement drives, and track job offers.\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`;
+      
+      const html = `
+        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#1e293b;background:#f8fafc;padding:24px 12px">
+          <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:28px 32px;border-radius:16px 16px 0 0;text-align:center">
+            <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px">PlaceFlow</h1>
+            <p style="color:#e0e7ff;margin:6px 0 0;font-size:13px;font-weight:500">Official Campus Placement Management Platform</p>
+          </div>
+          <div style="background:#ffffff;padding:36px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05)">
+            <h2 style="margin:0 0 12px;color:#0f172a;font-size:18px;font-weight:700">Your Student Account is Ready</h2>
+            <p style="color:#475569;font-size:14px;line-height:1.6;margin-bottom:16px">
+              Hello <strong>${user.name}</strong>,<br/>
+              Your campus placement portal account for <strong>${collegeName}</strong> has been provisioned.
+            </p>
+
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:14px 16px;border-radius:8px;margin-bottom:16px;font-size:13px;color:#334155">
+              <strong>Roll Number:</strong> ${user.studentProfile?.rollNo || rollNo} &nbsp;|&nbsp; <strong>Branch:</strong> ${user.studentProfile?.branch || branch} &nbsp;|&nbsp; <strong>Batch:</strong> ${user.studentProfile?.batch || studentBatch}
+            </div>
+            
+            <div style="background:#f1f5f9;border-left:4px solid #4f46e5;padding:18px 20px;border-radius:8px;margin:20px 0">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#64748b;margin-bottom:10px">Your Login Credentials</div>
+              <div style="font-size:14px;color:#1e293b;margin-bottom:6px"><strong>Email:</strong> <span style="font-family:monospace;background:#e2e8f0;padding:2px 6px;border-radius:4px">${user.email}</span></div>
+              <div style="font-size:14px;color:#1e293b"><strong>Temporary Password:</strong> <span style="font-family:monospace;background:#e2e8f0;padding:2px 6px;border-radius:4px;font-weight:bold">${effectivePassword}</span></div>
+            </div>
+
+            <div style="margin:28px 0;text-align:center">
+              <a href="${loginUrl}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:13px 32px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 4px 6px -1px rgba(79,70,229,0.3)">
+                Sign In to Student Portal →
+              </a>
+            </div>
+
+            <div style="margin-top:24px;padding-top:18px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.6">
+              <strong>Security Notice:</strong> You will be required to set a new password upon your first sign in.
+            </div>
+          </div>
+        </div>
+      `;
+
       await sendEmail({
         to: user.email,
         userId: user.id,
         tenantId: user.tenantId,
-        subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
-        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || rollNo}\n• Branch: ${user.studentProfile?.branch || branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        subject,
+        text,
+        html,
+        link: loginUrl,
         notificationType: "INFO",
       });
     }
 
-    // If Super Admin is created, trigger credentials email
     if (role === "SUPER_ADMIN") {
-      const { sendEmail } = await import("@/lib/email");
+      const subject = `PlaceFlow — Super Administrator Access Granted`;
+      const text = `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}`;
+      
       await sendEmail({
         to: user.email,
         userId: user.id,
-        subject: `PlaceFlow — Super Administrator Access Granted`,
-        text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
-        link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+        subject,
+        text,
+        link: loginUrl,
         notificationType: "INFO",
       });
     }
@@ -185,9 +268,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
-        message: role === "COLLEGE_ADMIN"
-          ? `Campus Admin created with PENDING status! Invitation email sent to ${user.email} to complete registration via Gmail.`
-          : `Account successfully created for ${user.name} (${user.role})!`,
+        message: `Account successfully created for ${user.name} (${user.role})! Welcome credentials email sent to ${user.email}.`,
         user: {
           id: user.id,
           name: user.name,

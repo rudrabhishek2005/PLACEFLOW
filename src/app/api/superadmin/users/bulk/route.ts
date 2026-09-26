@@ -78,7 +78,9 @@ export async function POST(request: Request) {
       } else if (role === "SUPER_ADMIN") {
         effectivePassword = effectivePassword || "cc_123";
       } else {
-        effectivePassword = effectivePassword || cleanEmail;
+        const { generateTempPassword } = await import("@/lib/passwords");
+        effectivePassword = effectivePassword || generateTempPassword();
+        mustChangePassword = true;
       }
 
       const passwordHash = await bcrypt.hash(effectivePassword, BCRYPT_SALT_ROUNDS);
@@ -88,6 +90,7 @@ export async function POST(request: Request) {
         update: {
           name: item.name || cleanEmail.split("@")[0],
           role,
+          status: "ACTIVE",
           tenantId: role === "SUPER_ADMIN" ? null : tenantId,
         },
         create: {
@@ -95,6 +98,7 @@ export async function POST(request: Request) {
           name: item.name || cleanEmail.split("@")[0],
           passwordHash,
           role,
+          status: "ACTIVE",
           mustChangePassword,
           tenantId: role === "SUPER_ADMIN" ? null : tenantId,
         },
@@ -137,15 +141,18 @@ export async function POST(request: Request) {
         });
       }
 
+      const portalBaseUrl = process.env.NEXTAUTH_URL || "https://placeflow.in";
+      const loginUrl = `${portalBaseUrl}/login`;
       const { sendEmail } = await import("@/lib/email");
+
       if (role === "STUDENT") {
         await sendEmail({
           to: user.email,
           userId: user.id,
           tenantId: user.tenantId,
           subject: "Welcome to PlaceFlow — Your Student Account Credentials",
-          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
+          link: loginUrl,
           notificationType: "INFO",
         });
       } else if (role === "COLLEGE_ADMIN") {
@@ -153,9 +160,9 @@ export async function POST(request: Request) {
           to: user.email,
           userId: user.id,
           tenantId: user.tenantId,
-          subject: "Invitation: Complete your Campus Admin Registration",
-          text: `Hello ${user.name},\n\nYou have been invited as Campus Placement Administrator on PlaceFlow.\n\nTo activate your account, please complete registration by signing in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
-          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          subject: "Welcome to PlaceFlow — Campus Administrator Credentials",
+          text: `Hello ${user.name},\n\nYour Campus Placement Administrator account has been provisioned on PlaceFlow.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}`,
+          link: loginUrl,
           notificationType: "INFO",
         });
       } else if (role === "SUPER_ADMIN") {
@@ -163,8 +170,8 @@ export async function POST(request: Request) {
           to: user.email,
           userId: user.id,
           subject: "PlaceFlow — Super Administrator Access Granted",
-          text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n\nPlease sign in at: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
-          link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`,
+          text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}`,
+          link: loginUrl,
           notificationType: "INFO",
         });
       }

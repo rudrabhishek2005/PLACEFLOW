@@ -13,30 +13,45 @@ export interface EmailOptions {
 }
 
 // Build SMTP transporter once (reused across requests)
-function createTransporter() {
-  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
+let cachedTransporter: nodemailer.Transporter | null = null;
 
-  return nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT || 465),
-    secure: SMTP_SECURE === "true",
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-  });
+function createTransporter() {
+  if (cachedTransporter) return cachedTransporter;
+
+  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    console.warn("⚠️ SMTP credentials incomplete. Email dispatch running in fallback mode.");
+    return null;
+  }
+
+  try {
+    cachedTransporter = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: Number(SMTP_PORT || 465),
+      secure: SMTP_SECURE === "true" || SMTP_PORT === "465",
+      auth: { user: SMTP_USER, pass: SMTP_PASS },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
+    return cachedTransporter;
+  } catch (err) {
+    console.error("❌ Failed to initialize SMTP transporter:", err);
+    return null;
+  }
 }
 
 /**
  * Universal Email & Notification Dispatcher for PlaceFlow
- * - Sends real transactional emails via Gmail SMTP (nodemailer)
- * - Falls back to console log only when SMTP_* env vars are absent
+ * - Sends real transactional emails via SMTP (nodemailer)
  * - Always persists an in-app Notification record when userId is linked
  */
 export async function sendEmail(
   options: EmailOptions
-): Promise<{ success: boolean; id?: string }> {
+): Promise<{ success: boolean; id?: string; error?: string }> {
   const {
     to,
     subject,
@@ -50,18 +65,22 @@ export async function sendEmail(
 
   const bodyText = text || html?.replace(/<[^>]*>/g, "") || subject;
   
-  // Protect privacy: Never expose the superadmin personal email address to users
   const brandedDisplayName = "PlaceFlow Campus Admissions & Placement Cell";
-  const cleanFromEmail = "no-reply@placeflow.in";
-  const fromAddress = `"${brandedDisplayName}" <${cleanFromEmail}>`;
+  const authenticatedUser = process.env.SMTP_USER || "no-reply@placeflow.in";
+  const fromAddress = process.env.SMTP_FROM || `"${brandedDisplayName}" <${authenticatedUser}>`;
+  const replyToAddress = authenticatedUser;
 
   console.log(`\n==================================================`);
   console.log(`📧 [PLACEFLOW EMAIL DISPATCH]`);
-  console.log(`   From:    ${fromAddress}`);
-  console.log(`   To:      ${to}`);
-  console.log(`   Subject: ${subject}`);
-  console.log(`   Preview: ${bodyText.slice(0, 120)}...`);
+  console.log(`   From:     ${fromAddress}`);
+  console.log(`   Reply-To: ${replyToAddress}`);
+  console.log(`   To:       ${to}`);
+  console.log(`   Subject:  ${subject}`);
+  console.log(`   Preview:  ${bodyText.slice(0, 120)}...`);
   console.log(`==================================================\n`);
+
+  let deliveryId: string | undefined;
+  let deliveryError: string | undefined;
 
   // --- 1. Send real email via SMTP ---
   const transporter = createTransporter();
@@ -91,25 +110,26 @@ export async function sendEmail(
             </div>
           </div>
           <p style="text-align:center;color:#94a3b8;font-size:11px;margin:20px 0 0">
-            © 2026 PlaceFlow Inc. · Automated Dispatch System · Do not reply directly to this email.
+            © ${new Date().getFullYear()} PlaceFlow Inc. · Automated Dispatch System · Do not reply directly to this email.
           </p>
         </div>`;
 
       const info = await transporter.sendMail({
         from: fromAddress,
-        replyTo: cleanFromEmail,
+        replyTo: replyToAddress,
         to,
         subject,
         text: bodyText,
         html: formattedHtml,
       });
+      deliveryId = info.messageId;
       console.log(`   ✅ Email delivered via SMTP — MessageId: ${info.messageId}`);
-    } catch (smtpErr) {
+    } catch (smtpErr: any) {
+      deliveryError = smtpErr?.message || "SMTP error";
       console.error(`   ❌ SMTP delivery failed:`, smtpErr);
-      // Don't throw — still persist in-app notification below
     }
   } else {
-    console.log(`   ⚠️  SMTP not configured — email logged only (no real send).`);
+    console.log(`   ⚠️  SMTP not configured or offline — email logged only.`);
   }
 
   // --- 2. Persist in-app Notification in Neon DB ---
@@ -127,9 +147,13 @@ export async function sendEmail(
       });
     }
 
-    return { success: true, id: `msg_${Date.now()}` };
-  } catch (error) {
+    return { 
+      success: !deliveryError, 
+      id: deliveryId || `msg_${Date.now()}`,
+      error: deliveryError 
+    };
+  } catch (error: any) {
     console.error("Failed to persist in-app notification:", error);
-    return { success: true };
+    return { success: !deliveryError, error: deliveryError || error.message };
   }
 }

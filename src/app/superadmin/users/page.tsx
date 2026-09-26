@@ -656,10 +656,10 @@ export default function SuperAdminUsersPage() {
               </div>
 
               {role === "COLLEGE_ADMIN" && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2.5">
-                  <Mail className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs flex items-start gap-2.5">
+                  <Mail className="w-4 h-4 shrink-0 mt-0.5 text-indigo-600" />
                   <div className="leading-relaxed">
-                    <strong>Campus Admin Gmail Onboarding:</strong> This account will be created with <code className="font-bold bg-amber-500/20 px-1 py-0.5 rounded-sm">PENDING</code> status. An invitation email will be dispatched to their address, and the administrator will activate their account by signing in with their matching Google / Gmail account.
+                    <strong>Campus Placement Officer Welcome Dispatch:</strong> This account will be created with <code className="font-bold bg-indigo-500/20 px-1 py-0.5 rounded-sm">ACTIVE</code> status. An automated official email containing login credentials (email &amp; secure temporary password) and portal sign-in instructions will be sent directly to their email address.
                   </div>
                 </div>
               )}
