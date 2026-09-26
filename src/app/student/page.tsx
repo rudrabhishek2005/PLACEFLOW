@@ -5,6 +5,7 @@ import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { TenantLogo } from "@/components/tenant-logo";
 import {
   Sparkles,
   Briefcase,
@@ -44,26 +45,12 @@ export default function StudentDashboardPage() {
       {/* Student Welcome Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border/80 shadow-xs">
         <div className="flex items-center gap-4">
-          <div className="relative">
-            {activeTenant.logoUrl ? (
-              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-background border border-border/80 shadow-xs flex items-center justify-center shrink-0">
-                <img
-                  src={activeTenant.logoUrl}
-                  alt={activeTenant.name}
-                  className="w-full h-full object-contain p-1"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = "none";
-                  }}
-                />
-              </div>
-            ) : null}
-            <div
-              className="w-14 h-14 rounded-2xl bg-emerald-600 text-white font-bold text-xl flex items-center justify-center shadow-xs shrink-0"
-              style={{ display: activeTenant.logoUrl ? "none" : "flex" }}
-            >
-              {activeStudent.name.charAt(0)}
-            </div>
-          </div>
+          <TenantLogo
+            name={activeTenant.name}
+            logoUrl={activeTenant.logoUrl}
+            primaryColor={activeTenant.primaryColor}
+            size="lg"
+          />
           <div>
             <div className="flex items-center gap-2 mb-0.5">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Welcome back, {activeStudent.name}!</h1>

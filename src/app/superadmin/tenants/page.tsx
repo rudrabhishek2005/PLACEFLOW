@@ -29,6 +29,7 @@ import {
   parseCollegesExcelFile,
   ParsedCollegeInput,
 } from "@/lib/excel";
+import { TenantLogo } from "@/components/tenant-logo";
 
 export default function SuperAdminTenantsPage() {
   const { tenants, addTenant, bulkAddTenants, updateTenantSettings, deleteTenant, setCurrentTenantId } = useAppState();
@@ -879,35 +880,12 @@ export default function SuperAdminTenantsPage() {
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    {/* College Logo or Fallback Avatar */}
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden bg-muted/40 border border-border shrink-0 shadow-xs relative"
-                      style={{ borderColor: tenant.primaryColor ? `${tenant.primaryColor}55` : undefined }}
-                    >
-                      {tenant.logoUrl ? (
-                        <img
-                          src={tenant.logoUrl}
-                          alt={tenant.name}
-                          className="w-full h-full object-contain p-1"
-                          onError={(e) => {
-                            // If logo fails to load, show initials fallback
-                            const target = e.target as HTMLImageElement;
-                            target.style.display = "none";
-                            const fallback = target.nextElementSibling as HTMLElement;
-                            if (fallback) fallback.style.display = "flex";
-                          }}
-                        />
-                      ) : null}
-                      <div
-                        className="w-full h-full flex items-center justify-center text-white font-bold text-base"
-                        style={{
-                          backgroundColor: tenant.primaryColor || "#4f46e5",
-                          display: tenant.logoUrl ? "none" : "flex",
-                        }}
-                      >
-                        {tenant.name.charAt(0)}
-                      </div>
-                    </div>
+                    <TenantLogo
+                      name={tenant.name}
+                      logoUrl={tenant.logoUrl}
+                      primaryColor={tenant.primaryColor}
+                      size="lg"
+                    />
                     <div>
                       <CardTitle className="text-base font-bold leading-tight line-clamp-1">{tenant.name}</CardTitle>
                       <div className="text-xs font-mono text-muted-foreground mt-0.5">

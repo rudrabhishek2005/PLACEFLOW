@@ -5,6 +5,7 @@ import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { TenantLogo } from "@/components/tenant-logo";
 import {
   Users,
   GraduationCap,
@@ -124,30 +125,12 @@ export default function CollegeAdminDashboard() {
       {/* Welcome Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 rounded-2xl bg-card border border-border/80 shadow-xs relative overflow-hidden">
         <div className="flex items-start sm:items-center gap-4">
-          <div
-            className="w-16 h-16 rounded-2xl border-2 border-border/80 flex items-center justify-center overflow-hidden bg-background shrink-0 shadow-xs relative"
-            style={{ borderColor: activeTenant.primaryColor || "#4f46e5" }}
-          >
-            {activeTenant.logoUrl ? (
-              <img
-                src={activeTenant.logoUrl}
-                alt={activeTenant.name}
-                className="w-full h-full object-contain p-1"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = "none";
-                }}
-              />
-            ) : null}
-            <div
-              className="w-full h-full flex items-center justify-center text-white font-bold text-xl"
-              style={{
-                backgroundColor: activeTenant.primaryColor || "#4f46e5",
-                display: activeTenant.logoUrl ? "none" : "flex",
-              }}
-            >
-              {activeTenant.name ? activeTenant.name.charAt(0) : "U"}
-            </div>
-          </div>
+          <TenantLogo
+            name={activeTenant.name}
+            logoUrl={activeTenant.logoUrl}
+            primaryColor={activeTenant.primaryColor}
+            size="xl"
+          />
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">

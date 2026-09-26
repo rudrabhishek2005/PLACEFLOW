@@ -22,6 +22,8 @@ import {
   QrCode,
 } from "lucide-react";
 
+import { TenantLogo } from "@/components/tenant-logo";
+
 export function AdminNav() {
   const pathname = usePathname();
   const { activeTenant, notifications, markAllNotificationsAsRead } = useAppState();
@@ -46,47 +48,40 @@ export function AdminNav() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-16 items-center justify-between px-6">
-        {/* Left: College Brand */}
-        <div className="flex items-center gap-6">
-          <Link href="/admin" className="flex items-center gap-3 group">
-            <div className="relative">
-              {activeTenant.logoUrl ? (
-                <div className="w-9 h-9 rounded-xl overflow-hidden bg-background border border-border/80 shadow-xs flex items-center justify-center transition-transform group-hover:scale-105">
-                  <img
-                    src={activeTenant.logoUrl}
-                    alt={activeTenant.name}
-                    className="w-full h-full object-contain p-0.5"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/logo.png?v=2";
-                    }}
-                  />
-                </div>
-              ) : (
-                <img
-                  src="/logo.png?v=2"
-                  alt="PlaceFlow Logo"
-                  className="w-9 h-9 rounded-xl object-cover shadow-xs transition-transform group-hover:scale-105"
-                />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base leading-tight tracking-tight line-clamp-1 max-w-[260px]">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 gap-3">
+        {/* Left: College Brand & Scrollable Navigation */}
+        <div className="flex items-center gap-4 min-w-0 flex-1">
+          <Link href="/admin" className="flex items-center gap-2.5 group shrink-0">
+            <TenantLogo
+              name={activeTenant.name}
+              logoUrl={activeTenant.logoUrl}
+              primaryColor={activeTenant.primaryColor}
+              size="md"
+            />
+            <div className="hidden sm:block">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sm leading-tight tracking-tight line-clamp-1 max-w-[180px] xl:max-w-[240px]">
                   {activeTenant.name}
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0">
+                <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.2 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0">
                   Officer
                 </span>
               </div>
-              <span className="text-xs text-muted-foreground font-mono">
+              <span className="text-[11px] text-muted-foreground font-mono">
                 {activeTenant.subdomain}.placeflow.in
               </span>
             </div>
           </Link>
 
-          {/* Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-0.5 pl-3 border-l border-border overflow-x-auto max-w-4xl scrollbar-none">
+          {/* Horizontally Scrollable Navigation Bar with Visible Scrollbar */}
+          <nav
+            tabIndex={0}
+            className="flex items-center gap-1 pl-3 border-l border-border overflow-x-auto flex-1 min-w-0 py-1.5 focus:outline-none select-none"
+            style={{
+              scrollbarWidth: "thin",
+              scrollbarColor: "rgba(150, 150, 150, 0.35) transparent",
+            }}
+          >
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href || (item.href !== "/admin" && pathname?.startsWith(item.href));
@@ -94,7 +89,7 @@ export function AdminNav() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
                     isActive
                       ? "bg-secondary text-foreground font-semibold shadow-xs"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"

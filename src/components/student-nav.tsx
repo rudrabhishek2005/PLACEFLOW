@@ -22,6 +22,8 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 
+import { TenantLogo } from "@/components/tenant-logo";
+
 export function StudentNav() {
   const pathname = usePathname();
   const { activeTenant, activeStudent, notifications, markAllNotificationsAsRead } = useAppState();
@@ -43,30 +45,16 @@ export function StudentNav() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-16 items-center justify-between px-6 max-w-7xl mx-auto">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 max-w-7xl mx-auto gap-3">
         {/* Left: Brand */}
-        <div className="flex items-center gap-6">
-          <Link href="/student" className="flex items-center gap-2.5 group">
-            <div className="relative">
-              {activeTenant.logoUrl ? (
-                <div className="w-9 h-9 rounded-xl overflow-hidden bg-background border border-border/80 shadow-xs flex items-center justify-center transition-transform group-hover:scale-105">
-                  <img
-                    src={activeTenant.logoUrl}
-                    alt={activeTenant.name}
-                    className="w-full h-full object-contain p-0.5"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/logo.png?v=2";
-                    }}
-                  />
-                </div>
-              ) : (
-                <img
-                  src="/logo.png?v=2"
-                  alt="PlaceFlow Logo"
-                  className="w-9 h-9 rounded-xl object-cover shadow-xs transition-transform group-hover:scale-105"
-                />
-              )}
-            </div>
+        <div className="flex items-center gap-4 min-w-0">
+          <Link href="/student" className="flex items-center gap-2.5 group shrink-0">
+            <TenantLogo
+              name={activeTenant.name}
+              logoUrl={activeTenant.logoUrl}
+              primaryColor={activeTenant.primaryColor}
+              size="md"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base tracking-tight">PlaceFlow</span>
