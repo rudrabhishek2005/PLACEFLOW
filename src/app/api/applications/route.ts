@@ -1,18 +1,65 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { verifyAccessToken } from "@/lib/jwt";
+import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
 
 export const dynamic = "force-dynamic";
+
+async function getCallerSession() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    if (token) {
+      const verified = verifyAccessToken(token);
+      if (verified.valid && verified.payload) {
+        return {
+          userId: verified.payload.sub,
+          role: verified.payload.role,
+          tenantId: verified.payload.tenantId || null,
+        };
+      }
+    }
+    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
+    if (legacyUserCookie) {
+      const u = JSON.parse(legacyUserCookie);
+      return {
+        userId: u.id,
+        role: u.role,
+        tenantId: u.tenantId || null,
+      };
+    }
+  } catch {}
+  return null;
+}
 
 // GET /api/applications?studentId=... or ?driveId=...
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const studentId = searchParams.get("studentId");
-    const driveId = searchParams.get("driveId");
+    const paramStudentId = searchParams.get("studentId");
+    const paramDriveId = searchParams.get("driveId");
+    const paramTenantId = searchParams.get("tenantId");
 
+    const session = await getCallerSession();
     const whereClause: any = {};
-    if (studentId) whereClause.studentId = studentId;
-    if (driveId) whereClause.driveId = driveId;
+
+    if (session?.role === "STUDENT") {
+      whereClause.studentId = session.userId;
+    } else if (session?.role === "COLLEGE_ADMIN") {
+      if (session.tenantId) {
+        whereClause.drive = { tenantId: session.tenantId };
+      }
+    } else if (paramTenantId && paramTenantId !== "ALL") {
+      whereClause.drive = { tenantId: paramTenantId };
+    }
+
+    if (paramStudentId && session?.role !== "STUDENT") {
+      whereClause.studentId = paramStudentId;
+    }
+    if (paramDriveId) {
+      whereClause.driveId = paramDriveId;
+    }
 
     const applications = await prisma.application.findMany({
       where: whereClause,
@@ -36,8 +83,13 @@ export async function GET(request: Request) {
 // POST /api/applications - Submit an application
 export async function POST(request: Request) {
   try {
+    const session = await getCallerSession();
     const body = await request.json();
-    const { driveId, studentId } = body;
+    let { driveId, studentId } = body;
+
+    if (session?.role === "STUDENT") {
+      studentId = session.userId;
+    }
 
     const existing = await prisma.application.findUnique({
       where: {
@@ -61,6 +113,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Drive not found." }, { status: 404 });
     }
 
+    const student = await prisma.user.findUnique({
+      where: { id: studentId },
+      include: { studentProfile: true },
+    });
+    if (!student || !student.studentProfile) {
+      return NextResponse.json({ success: false, error: "Student profile not found." }, { status: 404 });
+    }
+
+    // Strict Campus Isolation Check: Student can only apply to drives created for their campus
+    if (drive.tenantId && student.tenantId && drive.tenantId !== student.tenantId) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Campus Isolation Violation: You can only apply to placement drives posted for your college campus.",
+        },
+        { status: 403 }
+      );
+    }
+
     // Deadline Check: Block applications if deadline timestamp has passed
     if (drive.deadline && new Date(drive.deadline).getTime() < Date.now()) {
       const formattedDeadline = new Date(drive.deadline).toLocaleString("en-US", {
@@ -77,14 +148,6 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
-    }
-
-    const student = await prisma.user.findUnique({
-      where: { id: studentId },
-      include: { studentProfile: true },
-    });
-    if (!student || !student.studentProfile) {
-      return NextResponse.json({ success: false, error: "Student profile not found." }, { status: 404 });
     }
 
     // Policy Check: Check if candidate reached maximum campus offers

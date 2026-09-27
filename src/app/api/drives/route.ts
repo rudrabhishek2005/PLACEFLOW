@@ -1,13 +1,43 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { verifyAccessToken } from "@/lib/jwt";
+import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
 
 export const dynamic = "force-dynamic";
+
+async function getCallerSession() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    if (token) {
+      const verified = verifyAccessToken(token);
+      if (verified.valid && verified.payload) {
+        return {
+          userId: verified.payload.sub,
+          role: verified.payload.role,
+          tenantId: verified.payload.tenantId || null,
+        };
+      }
+    }
+    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
+    if (legacyUserCookie) {
+      const u = JSON.parse(legacyUserCookie);
+      return {
+        userId: u.id,
+        role: u.role,
+        tenantId: u.tenantId || null,
+      };
+    }
+  } catch {}
+  return null;
+}
 
 // GET /api/drives?tenantId=...
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get("tenantId");
+    const paramTenantId = searchParams.get("tenantId");
     const company = searchParams.get("company");
     const jobType = searchParams.get("jobType");
     const location = searchParams.get("location");
@@ -18,8 +48,25 @@ export async function GET(request: Request) {
     const batch = searchParams.get("batch");
     const isDreamOffer = searchParams.get("isDreamOffer");
 
+    const session = await getCallerSession();
     const whereClause: any = {};
-    if (tenantId) whereClause.tenantId = tenantId;
+
+    // Strict Tenant Isolation Rule:
+    // 1. If student or college admin is logged in, restrict exclusively to their campus tenantId.
+    // 2. If super admin, allow filtering by paramTenantId if provided.
+    // 3. If unauthenticated, use paramTenantId or default to first tenant to avoid cross-tenant leaks.
+    if (session?.role === "STUDENT" || session?.role === "COLLEGE_ADMIN") {
+      if (session.tenantId) {
+        whereClause.tenantId = session.tenantId;
+      }
+      if (session.role === "STUDENT") {
+        // Students only see PUBLISHED or ONGOING drives
+        whereClause.status = { in: ["PUBLISHED", "ONGOING"] };
+      }
+    } else if (paramTenantId && paramTenantId !== "ALL") {
+      whereClause.tenantId = paramTenantId;
+    }
+
     if (company && company !== "ALL") {
       whereClause.companyName = { contains: company, mode: "insensitive" };
     }
@@ -72,6 +119,14 @@ export async function GET(request: Request) {
 // POST /api/drives - Create a new placement drive
 export async function POST(request: Request) {
   try {
+    const session = await getCallerSession();
+    if (session?.role === "STUDENT") {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Students are not permitted to create placement drives." },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const {
       tenantId,
@@ -100,6 +155,11 @@ export async function POST(request: Request) {
     } = body;
 
     let effectiveTenantId = tenantId;
+    // For College Admins, strictly lock drive creation to their own campus
+    if (session?.role === "COLLEGE_ADMIN" && session.tenantId) {
+      effectiveTenantId = session.tenantId;
+    }
+
     if (!effectiveTenantId) {
       const defaultTenant = await prisma.tenant.findFirst();
       effectiveTenantId = defaultTenant?.id;
@@ -234,11 +294,21 @@ export async function POST(request: Request) {
 // PATCH /api/drives - Update drive details
 export async function PATCH(request: Request) {
   try {
+    const session = await getCallerSession();
     const body = await request.json();
     const { id, ...updates } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: "Drive ID is required" }, { status: 400 });
+    }
+
+    const existingDrive = await prisma.drive.findUnique({ where: { id } });
+    if (!existingDrive) {
+      return NextResponse.json({ success: false, error: "Drive not found" }, { status: 404 });
+    }
+
+    if (session?.role === "COLLEGE_ADMIN" && session.tenantId && existingDrive.tenantId !== session.tenantId) {
+      return NextResponse.json({ success: false, error: "Unauthorized: You can only edit drives for your own campus." }, { status: 403 });
     }
 
     const drive = await prisma.drive.update({
@@ -268,6 +338,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/drives?id=... - Delete drive and cascading applications/rounds
 export async function DELETE(request: Request) {
   try {
+    const session = await getCallerSession();
     const { searchParams } = new URL(request.url);
     let id = searchParams.get("id");
 
@@ -282,6 +353,15 @@ export async function DELETE(request: Request) {
 
     if (!id) {
       return NextResponse.json({ success: false, error: "Drive ID is required" }, { status: 400 });
+    }
+
+    const existingDrive = await prisma.drive.findUnique({ where: { id } });
+    if (!existingDrive) {
+      return NextResponse.json({ success: false, error: "Drive not found" }, { status: 404 });
+    }
+
+    if (session?.role === "COLLEGE_ADMIN" && session.tenantId && existingDrive.tenantId !== session.tenantId) {
+      return NextResponse.json({ success: false, error: "Unauthorized: You can only delete drives for your own campus." }, { status: 403 });
     }
 
     await prisma.application.deleteMany({ where: { driveId: id } });

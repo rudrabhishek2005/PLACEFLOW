@@ -24,9 +24,17 @@ export default function AnalyticsReportsPage() {
   const { activeTenant, students, drives } = useAppState();
   const [isPlacementReportModalOpen, setIsPlacementReportModalOpen] = useState(false);
 
-  // Compute real branch-wise stats from actual student data
+  // Strictly isolate data to active campus
+  const campusStudents = students.filter(
+    (s) => !activeTenant?.id || activeTenant.id === "default" || s.tenantId === activeTenant.id
+  );
+  const campusDrives = drives.filter(
+    (d) => !activeTenant?.id || activeTenant.id === "default" || d.tenantId === activeTenant.id
+  );
+
+  // Compute real branch-wise stats from actual campus student data
   const branchMap: Record<string, { total: number; placed: number; totalPkg: number }> = {};
-  students.forEach((s) => {
+  campusStudents.forEach((s) => {
     if (!branchMap[s.branch]) branchMap[s.branch] = { total: 0, placed: 0, totalPkg: 0 };
     branchMap[s.branch].total++;
     if (s.isPlaced) {
@@ -41,14 +49,14 @@ export default function AnalyticsReportsPage() {
     return { branch, total, placed, rate, avgCtc };
   });
 
-  // Compute real salary band distribution from placed students
+  // Compute real salary band distribution from placed campus students
   const bands = [
     { band: "> 25 LPA (Super Dream)", min: 25, max: Infinity, fill: "#4f46e5", count: 0 },
     { band: "15 - 25 LPA (Dream)", min: 15, max: 25, fill: "#06b6d4", count: 0 },
     { band: "8 - 15 LPA (Core/Product)", min: 8, max: 15, fill: "#10b981", count: 0 },
     { band: "< 8 LPA (Mass/General)", min: 0, max: 8, fill: "#f59e0b", count: 0 },
   ];
-  students.forEach((s) => {
+  campusStudents.forEach((s) => {
     if (s.isPlaced && s.placedPackageLpa) {
       const pkg = s.placedPackageLpa;
       for (const band of bands) {
@@ -62,7 +70,7 @@ export default function AnalyticsReportsPage() {
   const salaryBands = bands.filter((b) => b.count > 0);
 
   // Summary stats
-  const placedStudents = students.filter((s) => s.isPlaced);
+  const placedStudents = campusStudents.filter((s) => s.isPlaced);
   const avgPackage = placedStudents.length > 0
     ? (placedStudents.reduce((sum, s) => sum + (s.placedPackageLpa || 0), 0) / placedStudents.length).toFixed(1)
     : null;

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/tenants - Get all college tenants with aggregated statistics
+// GET /api/tenants - Get all college tenants with accurate, real aggregated statistics
 export async function GET() {
   try {
     const tenants = await prisma.tenant.findMany({
@@ -14,11 +14,70 @@ export async function GET() {
             drives: true,
           },
         },
+        drives: {
+          select: {
+            id: true,
+            status: true,
+            _count: { select: { applications: true } },
+          },
+        },
+        users: {
+          where: { role: "STUDENT" },
+          select: {
+            id: true,
+            studentProfile: {
+              select: {
+                isPlaced: true,
+                placedPackageLpa: true,
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ success: true, data: tenants });
+    const enrichedTenants = tenants.map((t) => {
+      const studentUsers = t.users || [];
+      const totalStudents = studentUsers.length;
+      
+      const placedStudentsList = studentUsers.filter((u) => u.studentProfile?.isPlaced);
+      const placedStudents = placedStudentsList.length;
+
+      const packages = placedStudentsList
+        .map((u) => u.studentProfile?.placedPackageLpa)
+        .filter((pkg): pkg is number => typeof pkg === "number" && pkg > 0);
+
+      const highestPackageLpa = packages.length > 0 ? Math.max(...packages) : 0;
+      const avgPackageLpa =
+        packages.length > 0
+          ? Math.round((packages.reduce((sum, p) => sum + p, 0) / packages.length) * 10) / 10
+          : 0;
+
+      const activeDrives = (t.drives || []).filter(
+        (d) => d.status === "PUBLISHED" || d.status === "ONGOING"
+      ).length;
+
+      const totalApplications = (t.drives || []).reduce(
+        (acc, d) => acc + (d._count?.applications || 0),
+        0
+      );
+
+      const { users, drives, ...tenantData } = t;
+
+      return {
+        ...tenantData,
+        totalStudents,
+        placedStudents,
+        activeDrives,
+        totalDrives: (t.drives || []).length,
+        totalApplications,
+        highestPackageLpa,
+        avgPackageLpa,
+      };
+    });
+
+    return NextResponse.json({ success: true, data: enrichedTenants });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

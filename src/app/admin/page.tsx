@@ -31,14 +31,22 @@ import {
 export default function CollegeAdminDashboard() {
   const { activeTenant, drives, students, applications } = useAppState();
 
-  const totalStudents = students.length;
-  const placedStudents = students.filter((s) => s.isPlaced).length;
-  const placementRate = totalStudents > 0 ? Math.round((placedStudents / totalStudents) * 100) : 0;
-  const activeDrivesCount = drives.filter((d) => d.status === "PUBLISHED" || d.status === "ONGOING").length;
+  // Strictly isolate data to active campus
+  const campusStudents = students.filter(
+    (s) => !activeTenant?.id || activeTenant.id === "default" || s.tenantId === activeTenant.id
+  );
+  const campusDrives = drives.filter(
+    (d) => !activeTenant?.id || activeTenant.id === "default" || d.tenantId === activeTenant.id
+  );
 
-  // Compute real branch data from actual students
+  const totalStudents = campusStudents.length;
+  const placedStudents = campusStudents.filter((s) => s.isPlaced).length;
+  const placementRate = totalStudents > 0 ? Math.round((placedStudents / totalStudents) * 100) : 0;
+  const activeDrivesCount = campusDrives.filter((d) => d.status === "PUBLISHED" || d.status === "ONGOING").length;
+
+  // Compute real branch data from actual campus students
   const branchMap: Record<string, { total: number; placed: number }> = {};
-  students.forEach((s) => {
+  campusStudents.forEach((s) => {
     if (!branchMap[s.branch]) branchMap[s.branch] = { total: 0, placed: 0 };
     branchMap[s.branch].total++;
     if (s.isPlaced) branchMap[s.branch].placed++;
@@ -49,9 +57,9 @@ export default function CollegeAdminDashboard() {
     placed,
   }));
 
-  // Compute real sector distribution from actual drives
+  // Compute real sector distribution from actual campus drives
   const sectorMap: Record<string, number> = {};
-  drives.forEach((d) => {
+  campusDrives.forEach((d) => {
     const label = d.sector
       .replace(/_/g, " ")
       .toLowerCase()
@@ -68,17 +76,16 @@ export default function CollegeAdminDashboard() {
   // Drives closing within 7 days
   const now = new Date();
   const sevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const closingSoon = drives.filter((d) => {
+  const closingSoon = campusDrives.filter((d) => {
     const deadline = new Date(d.deadline);
     return deadline > now && deadline <= sevenDays;
   }).length;
 
-  const highestPkg = activeTenant.highestPackageLpa
-    || (students.reduce((max, s) => Math.max(max, s.placedPackageLpa || 0), 0) || 0);
-  const avgPkg = activeTenant.avgPackageLpa
-    || (placedStudents > 0
-      ? Math.round((students.reduce((sum, s) => sum + (s.placedPackageLpa || 0), 0) / placedStudents) * 10) / 10
-      : 0);
+  const highestPkg = campusStudents.reduce((max, s) => Math.max(max, s.placedPackageLpa || 0), 0) || activeTenant?.highestPackageLpa || 0;
+  const avgPkg =
+    placedStudents > 0
+      ? Math.round((campusStudents.reduce((sum, s) => sum + (s.placedPackageLpa || 0), 0) / placedStudents) * 10) / 10
+      : (activeTenant?.avgPackageLpa || 0);
 
   const [pendingCgpaCount, setPendingCgpaCount] = React.useState(0);
 

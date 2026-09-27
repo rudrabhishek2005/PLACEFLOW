@@ -5,14 +5,55 @@ import { BCRYPT_SALT_ROUNDS } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
+import { cookies } from "next/headers";
+import { verifyAccessToken } from "@/lib/jwt";
+import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+
+async function getCallerSession() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    if (token) {
+      const verified = verifyAccessToken(token);
+      if (verified.valid && verified.payload) {
+        return {
+          userId: verified.payload.sub,
+          role: verified.payload.role,
+          tenantId: verified.payload.tenantId || null,
+        };
+      }
+    }
+    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
+    if (legacyUserCookie) {
+      const u = JSON.parse(legacyUserCookie);
+      return {
+        userId: u.id,
+        role: u.role,
+        tenantId: u.tenantId || null,
+      };
+    }
+  } catch {}
+  return null;
+}
+
 // GET /api/students?tenantId=...
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get("tenantId");
+    const paramTenantId = searchParams.get("tenantId");
 
+    const session = await getCallerSession();
     const whereClause: any = { role: "STUDENT" };
-    if (tenantId) whereClause.tenantId = tenantId;
+
+    // Strict Tenant Isolation:
+    // If college admin or student is logged in, restrict exclusively to their own campus.
+    if (session?.role === "COLLEGE_ADMIN" || session?.role === "STUDENT") {
+      if (session.tenantId) {
+        whereClause.tenantId = session.tenantId;
+      }
+    } else if (paramTenantId && paramTenantId !== "ALL") {
+      whereClause.tenantId = paramTenantId;
+    }
 
     const students = await prisma.user.findMany({
       where: whereClause,

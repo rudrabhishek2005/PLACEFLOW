@@ -140,18 +140,24 @@ export default function StudentDrivesPage() {
     return evaluateEligibility(activeStudent, drive);
   };
 
+  // Strictly isolate drives to the student's campus
+  const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
+  const campusDrives = drives.filter(
+    (d) => !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId
+  );
+
   // Derive unique options dynamically
-  const uniqueCompanies = Array.from(new Set(drives.map((d) => d.companyName).filter(Boolean))).sort();
-  const uniqueLocations = Array.from(new Set(drives.map((d) => d.location).filter(Boolean))).sort();
+  const uniqueCompanies = Array.from(new Set(campusDrives.map((d) => d.companyName).filter(Boolean))).sort();
+  const uniqueLocations = Array.from(new Set(campusDrives.map((d) => d.location).filter(Boolean))).sort();
   const uniqueBranches = Array.from(
     new Set([
       ...(activeTenant?.branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"]),
-      ...drives.flatMap((d) => d.eligibleBranches || []),
+      ...campusDrives.flatMap((d) => d.eligibleBranches || []),
     ])
   ).sort();
   const uniqueBatches = Array.from(
     new Set([
-      ...(drives.flatMap((d) => d.eligibleBatches || [])),
+      ...(campusDrives.flatMap((d) => d.eligibleBatches || [])),
       activeStudent?.batch || 2025,
       2024,
       2025,
@@ -189,7 +195,7 @@ export default function StudentDrivesPage() {
   };
 
   // Combinable filtering
-  const filteredDrives = drives.filter((drive) => {
+  const filteredDrives = campusDrives.filter((drive) => {
     // 1. Search keyword (company, role, location, description)
     const matchesSearch =
       !searchTerm.trim() ||

@@ -169,7 +169,15 @@ function DrivesContent() {
     }
   };
 
-  const selectedDrive = drives.find((d) => d.id === selectedDriveId) || drives[0];
+  // Strictly isolate drives and students to the active campus
+  const campusDrives = drives.filter(
+    (d) => !activeTenant?.id || activeTenant.id === "default" || d.tenantId === activeTenant.id
+  );
+  const campusStudents = students.filter(
+    (s) => !activeTenant?.id || activeTenant.id === "default" || s.tenantId === activeTenant.id
+  );
+
+  const selectedDrive = campusDrives.find((d) => d.id === selectedDriveId) || campusDrives[0];
 
   // Applications for the selected drive
   const driveApplications = applications.filter((a) => a.driveId === selectedDrive?.id);
@@ -179,7 +187,7 @@ function DrivesContent() {
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
 
   // Eligibility Engine Metrics for Selected Drive
-  const evaluatedStudents = students.map((s) => ({
+  const evaluatedStudents = campusStudents.map((s) => ({
     ...s,
     evaluation: evaluateEligibility(s, selectedDrive),
   }));
@@ -753,11 +761,11 @@ function DrivesContent() {
         {/* Left Column: Drives Directory */}
         <div className="lg:col-span-5 space-y-3">
           <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
-            Active Placement Drives ({drives.length})
+            Active Placement Drives ({campusDrives.length})
           </div>
 
           <div className="space-y-2.5">
-            {drives.map((drive) => {
+            {campusDrives.map((drive) => {
               const isSelected = selectedDrive?.id === drive.id;
               const appCount = applications.filter((a) => a.driveId === drive.id).length;
 

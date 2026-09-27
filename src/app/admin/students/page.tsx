@@ -92,8 +92,13 @@ function StudentsDirectoryContent() {
   const [resendingStudentId, setResendingStudentId] = useState<string | null>(null);
   const [emailFeedback, setEmailFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
+  // Strictly isolate students to the active campus
+  const campusStudents = students.filter(
+    (s) => !activeTenant?.id || activeTenant.id === "default" || s.tenantId === activeTenant.id
+  );
+
   // Filter students
-  const filteredStudents = students.filter((student) => {
+  const filteredStudents = campusStudents.filter((student) => {
     const matchesSearch =
       searchTerm === "" ||
       student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -118,10 +123,10 @@ function StudentsDirectoryContent() {
     return matchesSearch && matchesBranch && matchesPlaced && matchesBacklog && matchesFreeze;
   });
 
-  const totalStudentsCount = students.length;
-  const placedStudentsCount = students.filter((s) => s.isPlaced).length;
+  const totalStudentsCount = campusStudents.length;
+  const placedStudentsCount = campusStudents.filter((s) => s.isPlaced).length;
   const unplacedStudentsCount = totalStudentsCount - placedStudentsCount;
-  const frozenStudentsCount = students.filter((s) => s.isFrozen).length;
+  const frozenStudentsCount = campusStudents.filter((s) => s.isFrozen).length;
 
   // Handle single student freeze submit
   const handleConfirmSingleFreeze = async () => {
