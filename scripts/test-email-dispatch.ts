@@ -1,67 +1,43 @@
-import "dotenv/config";
-import dns from "node:dns";
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
-import { sendEmail } from "../src/lib/email";
+import dotenv from "dotenv";
+dotenv.config();
 
-async function testEmailDispatch() {
-  console.log("==================================================================");
-  console.log("📧 TESTING REAL SMTP EMAIL DISPATCH WITH MOCK STUDENT DATA");
-  console.log("==================================================================\n");
+import { sendEmail, generateStudentWelcomeHtml } from "../src/lib/email";
 
-  const mockCandidate = {
-    name: "Palisetty Rudrabhishek",
-    email: "rudrabhishekpalisetty2005@gmail.com",
-    rollNo: "AV.SC.U4CSE23233",
-    college: "Amrita Vishwa Vidyapeetham",
-    tempPassword: "PlaceFlow#2026@Secure",
-    portalUrl: "https://placeflow-a889.onrender.com/login",
-  };
+async function runEmailTest() {
+  console.log("==================================================");
+  console.log("📨 TESTING SMTP EMAIL DISPATCH SYSTEM");
+  console.log("==================================================");
 
-  console.log(`Mock Candidate Data:`);
-  console.log(`- Candidate Name:     ${mockCandidate.name}`);
-  console.log(`- Recipient Email:    ${mockCandidate.email}`);
-  console.log(`- College:            ${mockCandidate.college}`);
-  console.log(`- Roll Number:        ${mockCandidate.rollNo}`);
-  console.log(`- Generated Temp Pwd: ${mockCandidate.tempPassword}\n`);
+  console.log("SMTP_HOST:", process.env.SMTP_HOST || "gmail (service)");
+  console.log("SMTP_USER:", process.env.SMTP_USER);
 
-  console.log("Attempting SMTP dispatch via nodemailer...");
+  const welcomeHtml = generateStudentWelcomeHtml({
+    name: "Rudra Test Student",
+    email: "test-student@placeflow.in",
+    tempPassword: "TempPassword123!",
+    collegeName: "Amrita Vishwa Vidyapeetham",
+    rollNo: "CB.EN.U4CSE21001",
+    branch: "Computer Science and Engineering",
+    batch: 2025,
+    loginUrl: "https://placeflow.vercel.app/login",
+  });
 
-  try {
-    const result = await sendEmail({
-      to: mockCandidate.email,
-      subject: `Welcome to PlaceFlow — Your Student Account Credentials (${mockCandidate.college})`,
-      text: `Hello ${mockCandidate.name},
+  console.log("\n🚀 Dispatching welcome & credential email...");
+  const result = await sendEmail({
+    to: "rudrabhishekpalisetty2005@gmail.com", // Sending to verified mailbox
+    subject: "PlaceFlow Account Provisioned: Your Login Credentials",
+    html: welcomeHtml,
+  });
 
-Your student placement account has been created on PlaceFlow for ${mockCandidate.college}.
+  console.log("\n📬 Dispatch Result:", result);
 
-Login Details:
-• Student Email: ${mockCandidate.email}
-• Roll Number: ${mockCandidate.rollNo}
-• Temporary Password: ${mockCandidate.tempPassword}
-
-Please sign in at: ${mockCandidate.portalUrl}
-
-Security Notice: For your account security, you are required to change your password immediately upon your first login.
-
-Best regards,
-Placement Admissions & Corporate Relations Cell
-PlaceFlow Campus Management Platform`,
-      link: mockCandidate.portalUrl,
-    });
-
-    console.log("\n==================================================================");
-    console.log("✅ EMAIL DISPATCH TEST RESULT:");
-    console.log(`   Success:    ${result.success}`);
-    console.log(`   Message ID: ${result.id}`);
-    console.log("==================================================================");
-    console.log("\n📬 Check your inbox at rudrabhishekpalisetty2005@gmail.com!");
-    console.log("Notice that:");
-    console.log('1. The sender name displays as: "PlaceFlow Campus Admissions & Placement Cell"');
-    console.log('2. The From / Reply-To is: <no-reply@placeflow.in>');
-    console.log("3. The body contains only the PlaceFlow official branding.\n");
-  } catch (error) {
-    console.error("❌ Email dispatch failed with error:", error);
+  if (result.success) {
+    console.log(`\n✅ SUCCESS: Email was successfully transmitted through SMTP with MessageId: ${result.id}`);
+    process.exit(0);
+  } else {
+    console.error(`\n❌ FAILED: ${result.error}`);
+    process.exit(1);
   }
 }
 
-testEmailDispatch();
+runEmailTest();
