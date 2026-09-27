@@ -60,7 +60,7 @@ export function setAuthCookies(response: NextResponse, params: SetAuthCookiesPar
     maxAge: TOKEN_EXPIRY.ACCESS_TOKEN_SECONDS,
     httpOnly: true,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 
   // 2. Long-Lived Refresh Token Cookie
@@ -71,7 +71,7 @@ export function setAuthCookies(response: NextResponse, params: SetAuthCookiesPar
     maxAge: TOKEN_EXPIRY.REFRESH_TOKEN_SECONDS,
     httpOnly: true,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 
   // 3. CSRF Token Cookie (Double Submit Pattern)
@@ -89,7 +89,7 @@ export function setAuthCookies(response: NextResponse, params: SetAuthCookiesPar
         maxAge: TOKEN_EXPIRY.REFRESH_TOKEN_SECONDS,
         httpOnly: false, // Accessible to client-side UI components for rendering name/role/avatar
         secure: isProduction,
-        sameSite: "strict",
+        sameSite: "lax",
       }
     );
   }
@@ -108,7 +108,7 @@ export function clearAuthCookies(response: NextResponse) {
     maxAge: 0,
     httpOnly: true,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 
   // Expire Refresh Token (must match exact scoped path '/api/auth/refresh')
@@ -118,7 +118,7 @@ export function clearAuthCookies(response: NextResponse) {
     maxAge: 0,
     httpOnly: true,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 
   // Also clear root path refresh token if any legacy cookie existed
@@ -128,7 +128,7 @@ export function clearAuthCookies(response: NextResponse) {
     maxAge: 0,
     httpOnly: true,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 
   // Expire User Session Cookie
@@ -138,7 +138,7 @@ export function clearAuthCookies(response: NextResponse) {
     maxAge: 0,
     httpOnly: false,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 
   // Expire CSRF Cookie
@@ -148,6 +148,6 @@ export function clearAuthCookies(response: NextResponse) {
     maxAge: 0,
     httpOnly: false,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: "lax",
   });
 }
