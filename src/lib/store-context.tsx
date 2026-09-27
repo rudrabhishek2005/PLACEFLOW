@@ -128,8 +128,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // 2. Refresh Real Data from Neon PostgreSQL (Parallel High-Performance Fetch)
-  const refreshData = useCallback(async () => {
-    setIsLoading(true);
+  const refreshData = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [tenantsRes, drivesRes, studentsRes, appsRes] = await Promise.all([
         fetch("/api/tenants").catch(() => null),
@@ -334,6 +334,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateDrive = async (driveId: string, updates: Partial<DriveData> | any) => {
+    // Optimistically update local drive in memory for instantaneous UI response
+    setDrives((prev) =>
+      prev.map((d) => (d.id === driveId ? { ...d, ...updates } : d))
+    );
     try {
       const res = await fetch("/api/drives", {
         method: "PATCH",
@@ -342,35 +346,45 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
+        refreshData(true);
         return { success: true, data: data.data };
       }
+      refreshData(true);
       return { success: false, error: data.error };
     } catch (e: any) {
       console.error("Failed to update drive:", e);
+      refreshData(true);
       return { success: false, error: e.message };
     }
   };
 
   const deleteDrive = async (driveId: string) => {
+    // Optimistically remove drive from state
+    setDrives((prev) => prev.filter((d) => d.id !== driveId));
     try {
       await fetch(`/api/drives?id=${driveId}`, { method: "DELETE" });
-      await refreshData();
+      refreshData(true);
     } catch (e) {
       console.error("Failed to delete drive:", e);
+      refreshData(true);
     }
   };
 
   const updateStudentProfile = async (studentId: string, updates: Partial<StudentData>) => {
+    // Optimistically update student profile in state
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, ...updates } : s))
+    );
     try {
       await fetch("/api/students", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studentId, ...updates }),
       });
-      await refreshData();
+      refreshData(true);
     } catch (e) {
       console.error("Failed to update student profile in PostgreSQL:", e);
+      refreshData(true);
     }
   };
 
@@ -383,7 +397,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
+        await refreshData(true);
         return { success: true, count: data.count };
       }
       return { success: false, error: data.error };
@@ -393,6 +407,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const freezeStudent = async (studentId: string, isFrozen: boolean, reason?: string) => {
+    // Optimistically toggle frozen state
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, isFrozen, frozenReason: reason || null } : s))
+    );
     try {
       const res = await fetch("/api/students/freeze", {
         method: "POST",
@@ -401,16 +419,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
+        refreshData(true);
         return { success: true };
       }
+      refreshData(true);
       return { success: false, error: data.error || "Failed to update freeze status" };
     } catch (e: any) {
+      refreshData(true);
       return { success: false, error: e.message || "Network error" };
     }
   };
 
   const bulkFreezeStudents = async (studentIds: string[], isFrozen: boolean, reason?: string) => {
+    // Optimistically toggle frozen state for list
+    setStudents((prev) =>
+      prev.map((s) => (studentIds.includes(s.id) ? { ...s, isFrozen, frozenReason: reason || null } : s))
+    );
     try {
       const res = await fetch("/api/students/freeze", {
         method: "POST",
@@ -419,11 +443,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
+        refreshData(true);
         return { success: true, count: data.count };
       }
+      refreshData(true);
       return { success: false, error: data.error || "Failed to bulk update freeze status" };
     } catch (e: any) {
+      refreshData(true);
       return { success: false, error: e.message || "Network error" };
     }
   };
@@ -437,7 +463,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
+        refreshData(true);
         return { success: true, message: "Application submitted successfully to PostgreSQL!" };
       }
       return { success: false, message: data.error || "Failed to submit application." };
@@ -451,15 +477,28 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     status: ApplicationData["status"],
     currentRound?: number
   ) => {
+    // Optimistically update application in memory
+    setApplications((prev) =>
+      prev.map((a) =>
+        a.id === applicationId
+          ? {
+              ...a,
+              status,
+              currentRound: currentRound !== undefined ? currentRound : a.currentRound,
+            }
+          : a
+      )
+    );
     try {
       await fetch("/api/applications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ applicationId, status, currentRound }),
       });
-      await refreshData();
+      refreshData(true);
     } catch (e) {
       console.error("Failed to update application status in PostgreSQL:", e);
+      refreshData(true);
     }
   };
 
