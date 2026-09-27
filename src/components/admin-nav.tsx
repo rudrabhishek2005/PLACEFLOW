@@ -24,6 +24,7 @@ import {
   X,
   LogOut,
   ChevronRight,
+  HelpCircle,
 } from "lucide-react";
 
 import { TenantLogo } from "@/components/tenant-logo";
@@ -41,6 +42,7 @@ export function AdminNav() {
     { href: "/admin/drives", label: "Drives", icon: Briefcase },
     { href: "/admin/companies", label: "Companies", icon: Building2 },
     { href: "/admin/students", label: "Students", icon: Users },
+    { href: "/admin/enquiries", label: "Enquiries", icon: HelpCircle },
     { href: "/admin/notices", label: "Notices", icon: Bell },
     { href: "/admin/calendar", label: "Calendar", icon: Calendar },
     { href: "/admin/attendance", label: "Attendance & QR", icon: QrCode },

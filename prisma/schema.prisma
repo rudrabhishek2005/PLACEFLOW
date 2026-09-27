@@ -67,6 +67,12 @@ enum RequestStatus {
   REJECTED
 }
 
+enum EnquiryStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
 model Tenant {
   id              String         @id @default(uuid())
   name            String
@@ -86,6 +92,7 @@ model Tenant {
   companies       Company[]
   notifications   Notification[]
   cgpaRequests    CgpaUpdateRequest[]
+  enquiries       Enquiry[]
 }
 
 model User {
@@ -114,6 +121,7 @@ model User {
   notifications  Notification[]
   cgpaRequests   CgpaUpdateRequest[]
   refreshTokens  RefreshToken[]
+  enquiries      Enquiry[]
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -212,6 +220,7 @@ model Drive {
   
   rounds           DriveRound[]
   applications     Application[]
+  enquiries        Enquiry[]
 
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
@@ -309,4 +318,32 @@ model Company {
   drives          Drive[]
 
   @@unique([tenantId, name])
+}
+
+model Enquiry {
+  id              String         @id @default(uuid())
+  tenantId        String
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  studentId       String
+  student         User           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  subject         String
+  category        String         @default("GENERAL") // GENERAL, ELIGIBILITY, SCHEDULE, POLICY, RESUME, TECHNICAL
+  question        String
+  priority        String         @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  
+  driveId         String?
+  drive           Drive?         @relation(fields: [driveId], references: [id], onDelete: SetNull)
+  
+  status          EnquiryStatus  @default(OPEN)
+  answer          String?
+  answeredBy      String?        // Name or ID of placement officer
+  answeredAt      DateTime?
+  isPublic        Boolean        @default(false) // If marked as campus FAQ
+  
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([tenantId])
+  @@index([studentId])
 }
