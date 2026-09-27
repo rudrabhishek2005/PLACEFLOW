@@ -60,10 +60,15 @@ export default function StudentDashboardPage() {
       ? "Level 2 • In Progress ⚡"
       : "Level 1 • Getting Started 🌱";
 
+  const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
+  const campusDrives = drives.filter(
+    (d) => !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId
+  );
+
   // Eligible drives calculation (empty if frozen)
   const eligibleDrives = isStudentFrozen
     ? []
-    : drives.filter((drive) => {
+    : campusDrives.filter((drive) => {
         const branchMatch = !drive.eligibleBranches || drive.eligibleBranches.length === 0 || drive.eligibleBranches.includes(activeStudent.branch);
         const cgpaMatch = activeStudent.cgpa >= drive.minCgpa;
         const backlogMatch = activeStudent.activeBacklogs <= drive.maxBacklogs;

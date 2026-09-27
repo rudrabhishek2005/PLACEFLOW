@@ -51,14 +51,26 @@ export async function GET(request: Request) {
     const session = await getCallerSession();
     const whereClause: any = {};
 
-    // Strict Tenant Isolation Rule:
-    // 1. If student or college admin is logged in, restrict exclusively to their campus tenantId.
-    // 2. If super admin, allow filtering by paramTenantId if provided.
-    // 3. If unauthenticated, use paramTenantId or default to first tenant to avoid cross-tenant leaks.
+    // Strict Multi-Tenant Campus Isolation Rule:
+    // 1. Students and College Admins ONLY see drives belonging to their own university campus.
+    // 2. Cross-tenant leakage is strictly blocked.
+    // 3. Super Admins can view all drives or filter by paramTenantId.
     if (session?.role === "STUDENT" || session?.role === "COLLEGE_ADMIN") {
-      if (session.tenantId) {
-        whereClause.tenantId = session.tenantId;
+      let userTenantId = session.tenantId;
+      if (!userTenantId && session.userId) {
+        const u = await prisma.user.findUnique({
+          where: { id: session.userId },
+          select: { tenantId: true },
+        });
+        userTenantId = u?.tenantId || null;
       }
+
+      if (userTenantId) {
+        whereClause.tenantId = userTenantId;
+      } else {
+        whereClause.tenantId = "__NO_TENANT_ACCESS__"; // Safeguard against null tenantId
+      }
+
       if (session.role === "STUDENT") {
         // Students only see PUBLISHED or ONGOING drives
         whereClause.status = { in: ["PUBLISHED", "ONGOING"] };

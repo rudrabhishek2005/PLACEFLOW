@@ -48,8 +48,18 @@ export async function GET(request: Request) {
     // Strict Tenant Isolation:
     // If college admin or student is logged in, restrict exclusively to their own campus.
     if (session?.role === "COLLEGE_ADMIN" || session?.role === "STUDENT") {
-      if (session.tenantId) {
-        whereClause.tenantId = session.tenantId;
+      let userTenantId = session.tenantId;
+      if (!userTenantId && session.userId) {
+        const u = await prisma.user.findUnique({
+          where: { id: session.userId },
+          select: { tenantId: true },
+        });
+        userTenantId = u?.tenantId || null;
+      }
+      if (userTenantId) {
+        whereClause.tenantId = userTenantId;
+      } else {
+        whereClause.tenantId = "__NO_TENANT_ACCESS__";
       }
     } else if (paramTenantId && paramTenantId !== "ALL") {
       whereClause.tenantId = paramTenantId;
@@ -77,8 +87,27 @@ export async function GET(request: Request) {
 // POST /api/students - Bulk onboarding from CSV or single student create
 export async function POST(request: Request) {
   try {
+    const session = await getCallerSession();
     const body = await request.json();
     const { tenantId, students, singleStudent } = body;
+
+    // Enforce Tenant ID: College Admins can ONLY onboard students to their own college campus
+    let effectiveTenantId = tenantId;
+    if (session?.role === "COLLEGE_ADMIN") {
+      effectiveTenantId = session.tenantId;
+      if (!effectiveTenantId && session.userId) {
+        const u = await prisma.user.findUnique({
+          where: { id: session.userId },
+          select: { tenantId: true },
+        });
+        effectiveTenantId = u?.tenantId || null;
+      }
+    }
+
+    if (!effectiveTenantId) {
+      const defaultTenant = await prisma.tenant.findFirst();
+      effectiveTenantId = defaultTenant?.id;
+    }
 
     const { generateTempPassword } = await import("@/lib/passwords");
     const { sendEmail } = await import("@/lib/email");
@@ -89,9 +118,9 @@ export async function POST(request: Request) {
 
     // Fetch tenant name for email branding
     let collegeName = "Your University";
-    if (tenantId) {
+    if (effectiveTenantId) {
       const tenantRecord = await prisma.tenant.findUnique({
-        where: { id: tenantId },
+        where: { id: effectiveTenantId },
         select: { name: true },
       });
       if (tenantRecord?.name) collegeName = tenantRecord.name;
@@ -108,14 +137,17 @@ export async function POST(request: Request) {
 
         const user = await prisma.user.upsert({
           where: { email: studentEmail },
-          update: { name: item.name },
+          update: {
+            name: item.name,
+            tenantId: effectiveTenantId,
+          },
           create: {
             email: studentEmail,
             name: item.name,
             passwordHash: studentPasswordHash,
             role: "STUDENT",
             mustChangePassword: true,
-            tenantId,
+            tenantId: effectiveTenantId,
           },
         });
 
@@ -193,7 +225,7 @@ export async function POST(request: Request) {
           passwordHash: studentPasswordHash,
           role: "STUDENT",
           mustChangePassword: true,
-          tenantId,
+          tenantId: effectiveTenantId,
           studentProfile: {
             create: {
               rollNo: singleStudent.rollNo,
