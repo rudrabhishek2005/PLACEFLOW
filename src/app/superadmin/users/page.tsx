@@ -103,6 +103,34 @@ export default function SuperAdminUsersPage() {
     }
   };
 
+  const [isBulkSendingEmails, setIsBulkSendingEmails] = useState(false);
+
+  const handleBulkResendUserEmails = async () => {
+    if (selectedUserIds.length === 0) return;
+    if (!confirm(`Generate and email fresh login credentials to ${selectedUserIds.length} selected user account(s)?`)) {
+      return;
+    }
+    setIsBulkSendingEmails(true);
+    try {
+      const res = await fetch("/api/auth/resend-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userIds: selectedUserIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showFeedback(true, data.message);
+        setSelectedUserIds([]);
+      } else {
+        showFeedback(false, data.error || "Failed to deliver emails.");
+      }
+    } catch (err: any) {
+      showFeedback(false, err.message || "Network error.");
+    } finally {
+      setIsBulkSendingEmails(false);
+    }
+  };
+
   // Sync password default when role or email changes
   const handleRoleChange = (newRole: "SUPER_ADMIN" | "COLLEGE_ADMIN" | "STUDENT") => {
     setRole(newRole);
@@ -948,12 +976,29 @@ export default function SuperAdminUsersPage() {
             <CheckSquare className="w-4 h-4" />
             <span>{selectedUserIds.length} user account(s) selected</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleBulkResendUserEmails}
+              disabled={isBulkSendingEmails}
+              className="text-xs h-7 gap-1.5 bg-white text-primary hover:bg-white/90 font-semibold"
+            >
+              {isBulkSendingEmails ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Dispatching...
+                </>
+              ) : (
+                <>
+                  <Mail className="w-3.5 h-3.5" /> Email Credentials to Selected ({selectedUserIds.length})
+                </>
+              )}
+            </Button>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setSelectedUserIds([])}
-              className="text-xs h-7"
+              className="text-xs h-7 bg-primary-foreground/20 hover:bg-primary-foreground/30 text-primary-foreground"
             >
               Deselect All
             </Button>

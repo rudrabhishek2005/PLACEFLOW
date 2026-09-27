@@ -168,6 +168,36 @@ function StudentsDirectoryContent() {
     }
   };
 
+  // Handle bulk resending welcome/login credentials to all selected students
+  const [isBulkSendingCredentials, setIsBulkSendingCredentials] = useState(false);
+  const handleBulkResendCredentials = async () => {
+    if (selectedStudentIds.length === 0) return;
+    if (!confirm(`Generate and email fresh login credentials to ${selectedStudentIds.length} selected student(s)?`)) {
+      return;
+    }
+    setIsBulkSendingCredentials(true);
+    setEmailFeedback(null);
+    try {
+      const res = await fetch("/api/auth/resend-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userIds: selectedStudentIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEmailFeedback({ success: true, message: data.message });
+        setSelectedStudentIds([]);
+      } else {
+        setEmailFeedback({ success: false, message: data.error || "Failed to deliver emails." });
+      }
+    } catch (err: any) {
+      setEmailFeedback({ success: false, message: err.message || "Network error." });
+    } finally {
+      setIsBulkSendingCredentials(false);
+      setTimeout(() => setEmailFeedback(null), 8000);
+    }
+  };
+
   // Handle single student unfreeze
   const handleUnfreezeStudent = async (student: StudentData) => {
     if (!confirm(`Unfreeze ${student.name}'s placement portal account? Drives will become visible to this student again.`)) {
@@ -578,6 +608,22 @@ function StudentsDirectoryContent() {
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               size="sm"
+              onClick={handleBulkResendCredentials}
+              disabled={isBulkSendingCredentials}
+              className="text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs"
+            >
+              {isBulkSendingCredentials ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Sending Emails...
+                </>
+              ) : (
+                <>
+                  <Mail className="w-3.5 h-3.5" /> Email Credentials to Selected ({selectedStudentIds.length})
+                </>
+              )}
+            </Button>
+            <Button
+              size="sm"
               variant="outline"
               onClick={() => {
                 setBulkFreezeAction("FREEZE");
@@ -585,7 +631,7 @@ function StudentsDirectoryContent() {
               }}
               className="text-xs gap-1.5 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 font-semibold"
             >
-              <Snowflake className="w-3.5 h-3.5" /> Freeze Selected (Hide Drives)
+              <Snowflake className="w-3.5 h-3.5" /> Freeze Selected
             </Button>
             <Button
               size="sm"

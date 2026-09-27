@@ -12,7 +12,7 @@ export interface EmailOptions {
   link?: string;
 }
 
-// Build SMTP transporter with dynamic recovery
+// Build SMTP transporter with connection pooling and dynamic recovery
 let cachedTransporter: nodemailer.Transporter | null = null;
 
 function createTransporter() {
@@ -30,6 +30,10 @@ function createTransporter() {
     if (isGmail) {
       cachedTransporter = nodemailer.createTransport({
         service: "gmail",
+        pool: true,
+        maxConnections: 5,
+        maxMessages: 100,
+        rateLimit: 10, // 10 msgs/sec for Gmail
         auth: {
           user: SMTP_USER,
           pass: SMTP_PASS,
@@ -43,6 +47,8 @@ function createTransporter() {
         host: SMTP_HOST,
         port: Number(SMTP_PORT || 587),
         secure: SMTP_SECURE === "true",
+        pool: true,
+        maxConnections: 5,
         auth: { user: SMTP_USER, pass: SMTP_PASS },
         tls: {
           rejectUnauthorized: false,
