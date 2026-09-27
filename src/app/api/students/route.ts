@@ -43,8 +43,21 @@ export async function POST(request: Request) {
     const { sendEmail } = await import("@/lib/email");
 
     const currentYear = new Date().getFullYear();
+    const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
+    const loginUrl = `${portalUrl}/login`;
+
+    // Fetch tenant name for email branding
+    let collegeName = "Your University";
+    if (tenantId) {
+      const tenantRecord = await prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true },
+      });
+      if (tenantRecord?.name) collegeName = tenantRecord.name;
+    }
 
     if (students && Array.isArray(students)) {
+      const { generateStudentWelcomeHtml } = await import("@/lib/email");
       const results = [];
       for (const item of students) {
         const studentEmail = item.email.toLowerCase().trim();
@@ -87,29 +100,46 @@ export async function POST(request: Request) {
           },
         });
 
-        const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
-
-        await sendEmail({
-          to: user.email,
-          userId: user.id,
-          tenantId: user.tenantId,
-          subject: "Welcome to PlaceFlow — Your Student Account Credentials",
-          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${portalUrl}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-          link: `${portalUrl}/login`,
-          notificationType: "INFO",
+        const subject = `Welcome to PlaceFlow — Your Student Account Credentials (${collegeName})`;
+        const text = `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${collegeName}.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${loginUrl}\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`;
+        const html = generateStudentWelcomeHtml({
+          name: user.name,
+          email: user.email,
+          tempPassword,
+          collegeName,
+          rollNo: item.rollNo,
+          branch: item.branch,
+          batch: studentBatch,
+          loginUrl,
         });
+
+        try {
+          await sendEmail({
+            to: user.email,
+            userId: user.id,
+            tenantId: user.tenantId,
+            subject,
+            text,
+            html,
+            link: loginUrl,
+            notificationType: "INFO",
+          });
+        } catch (emailErr) {
+          console.error(`Error sending credentials email to ${user.email}:`, emailErr);
+        }
 
         results.push(user);
       }
 
       return NextResponse.json({
         success: true,
-        message: `Successfully onboarded ${results.length} students into PostgreSQL!`,
+        message: `Successfully onboarded ${results.length} students into PostgreSQL and dispatched welcome emails!`,
         count: results.length,
       });
     }
 
     if (singleStudent) {
+      const { generateStudentWelcomeHtml } = await import("@/lib/email");
       const studentEmail = singleStudent.email.toLowerCase().trim();
       const tempPassword = singleStudent.password?.trim() || generateTempPassword();
       const studentPasswordHash = await bcrypt.hash(tempPassword, BCRYPT_SALT_ROUNDS);
@@ -136,15 +166,28 @@ export async function POST(request: Request) {
         include: { studentProfile: true, tenant: true },
       });
 
-      const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
+      const effectiveCollegeName = user.tenant?.name || collegeName;
+      const subject = `Welcome to PlaceFlow — Your Student Account Credentials (${effectiveCollegeName})`;
+      const text = `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${effectiveCollegeName}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || singleStudent.rollNo}\n• Branch: ${user.studentProfile?.branch || singleStudent.branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${loginUrl}\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`;
+      const html = generateStudentWelcomeHtml({
+        name: user.name,
+        email: user.email,
+        tempPassword,
+        collegeName: effectiveCollegeName,
+        rollNo: user.studentProfile?.rollNo || singleStudent.rollNo,
+        branch: user.studentProfile?.branch || singleStudent.branch,
+        batch: user.studentProfile?.batch || studentBatch,
+        loginUrl,
+      });
 
       await sendEmail({
         to: user.email,
         userId: user.id,
         tenantId: user.tenantId,
-        subject: `Welcome to PlaceFlow — Your Student Account Credentials`,
-        text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${user.tenant?.name || "your college"}.\n\nAcademic Profile:\n• Roll Number: ${user.studentProfile?.rollNo || singleStudent.rollNo}\n• Branch: ${user.studentProfile?.branch || singleStudent.branch}\n• Graduation Batch: Class of ${user.studentProfile?.batch || studentBatch}\n\nYour login credentials:\n• Email: ${user.email}\n• Temporary Password: ${tempPassword}\n\nPlease sign in at: ${portalUrl}/login\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-        link: `${portalUrl}/login`,
+        subject,
+        text,
+        html,
+        link: loginUrl,
         notificationType: "INFO",
       });
 

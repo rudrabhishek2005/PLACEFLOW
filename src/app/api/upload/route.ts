@@ -78,49 +78,28 @@ export async function POST(request: Request) {
         }
       }
 
-      // 2. For images and logos: Always generate a permanent Base64 Data URI when S3 is unavailable
-      // This ensures 100% visibility on Render/Vercel without static 404s or filesystem wipeouts
-      if (fileMimeType.startsWith("image/") || folder === "college_logos") {
-        const base64Data = buffer.toString("base64");
-        const dataUri = `data:${fileMimeType};base64,${base64Data}`;
+      // 2. For images, logos, and documents when S3 is unavailable:
+      // Always generate a permanent Base64 Data URI alongside local disk write.
+      // This ensures 100% visibility & downloadability on Render/Vercel without static 404s or filesystem wipeouts
+      const base64Data = buffer.toString("base64");
+      const dataUri = `data:${fileMimeType};base64,${base64Data}`;
 
-        return NextResponse.json({
-          success: true,
-          url: dataUri,
-          fileUrl: dataUri,
-          filename: file.name,
-          key: `${folder}/${safeFilename}`,
-        });
-      }
-
-      // 3. Fallback for non-image documents (PDFs, docs)
       try {
         const uploadDir = path.join(process.cwd(), "public", "uploads", folder);
         await fs.mkdir(uploadDir, { recursive: true });
-
         const filePath = path.join(uploadDir, safeFilename);
         await fs.writeFile(filePath, buffer);
-
-        const localUrl = `/uploads/${folder}/${safeFilename}`;
-        return NextResponse.json({
-          success: true,
-          url: localUrl,
-          fileUrl: localUrl,
-          filename: file.name,
-          key: `${folder}/${safeFilename}`,
-        });
-      } catch (fsErr: any) {
-        const base64Data = buffer.toString("base64");
-        const dataUri = `data:${fileMimeType};base64,${base64Data}`;
-
-        return NextResponse.json({
-          success: true,
-          url: dataUri,
-          fileUrl: dataUri,
-          filename: file.name,
-          key: `${folder}/${safeFilename}`,
-        });
+      } catch (fsErr) {
+        // Continue with dataUri fallback
       }
+
+      return NextResponse.json({
+        success: true,
+        url: dataUri,
+        fileUrl: dataUri,
+        filename: file.name,
+        key: `${folder}/${safeFilename}`,
+      });
     }
 
     // Case 2: JSON payload for pre-signed URL negotiation

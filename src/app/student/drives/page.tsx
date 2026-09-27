@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useAppState } from "@/lib/store-context";
 import { DriveData } from "@/lib/mock-data";
@@ -42,13 +42,55 @@ import {
   AlertCircle,
   ExternalLink,
   Calculator,
+  Upload,
+  Eye,
+  FileUp,
+  Loader2,
 } from "lucide-react";
 import { AtsScoreModal } from "@/components/ats-score-modal";
 
 export default function StudentDrivesPage() {
-  const { activeStudent, activeTenant, drives, applications, applyToDrive } = useAppState();
+  const { activeStudent, activeTenant, drives, applications, applyToDrive, updateStudentProfile, refreshData } = useAppState();
 
   const isStudentFrozen = Boolean(activeStudent.isFrozen);
+
+  // Resume Upload & Viewer State for Apply Flow
+  const resumeFileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
+  const [resumeViewerUrl, setResumeViewerUrl] = useState<string | null>(null);
+  const [resumeUploadError, setResumeUploadError] = useState<string | null>(null);
+
+  const handleResumeUpload = async (file: File) => {
+    setIsUploadingResume(true);
+    setResumeUploadError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "resumes");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const fileUrl = data.fileUrl || data.url || "";
+        const filename = data.filename || file.name;
+        await updateStudentProfile(activeStudent.id, {
+          resumeUrl: fileUrl,
+          resumeName: filename,
+        });
+        await refreshData();
+      } else {
+        setResumeUploadError(data.error || "Failed to upload resume.");
+      }
+    } catch (err: any) {
+      setResumeUploadError(err.message || "Failed to upload resume file.");
+    } finally {
+      setIsUploadingResume(false);
+    }
+  };
 
   // Combinable Filter States (Feature 7)
   const [searchTerm, setSearchTerm] = useState("");
@@ -642,12 +684,23 @@ export default function StudentDrivesPage() {
                 </div>
 
                 {/* Buttons Bar */}
-                <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-2 pt-1 flex-wrap" onClick={(e) => e.stopPropagation()}>
+                  <a
+                    href={`/api/drives/download-jd?id=${drive.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download={`PlaceFlow_${drive.companyName.replace(/[^a-zA-Z0-9]/g, "_")}_JD.html`}
+                    title="Download Official Job Description Specification Document"
+                    className="inline-flex items-center justify-center gap-1 text-[11px] h-8.5 px-3 rounded-xl border border-border/80 bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground font-semibold transition-colors shadow-2xs"
+                  >
+                    <Download className="w-3.5 h-3.5 text-primary" />
+                    <span>JD Doc</span>
+                  </a>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setAtsModalDrive(drive)}
-                    className="flex-1 text-[11px] h-8.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold rounded-xl"
+                    className="flex-1 text-[11px] h-8.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold rounded-xl shadow-2xs"
                   >
                     <Sparkles className="w-3.5 h-3.5" /> AI ATS Match
                   </Button>
@@ -939,27 +992,26 @@ export default function StudentDrivesPage() {
                 </div>
 
                 {/* 2. Job Description & Role Overview */}
-                <div className="space-y-2">
-                  <h4 className="font-extrabold text-xs uppercase tracking-wider text-foreground flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-primary" /> Full Job Description &amp; Role Details
-                  </h4>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h4 className="font-extrabold text-xs uppercase tracking-wider text-foreground flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-primary" /> Full Job Description &amp; Role Details
+                    </h4>
+                    <a
+                      href={`/api/drives/download-jd?id=${applyingDrive.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={`PlaceFlow_${applyingDrive.companyName.replace(/[^a-zA-Z0-9]/g, "_")}_JD.html`}
+                      className="inline-flex items-center gap-1.5 text-xs text-primary font-bold hover:underline bg-primary/10 hover:bg-primary/20 transition-colors px-3 py-1.5 rounded-xl border border-primary/20 shadow-2xs"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Official JD Document</span>
+                    </a>
+                  </div>
+
                   <div className="p-4 sm:p-5 rounded-2xl bg-muted/40 border border-border/80 leading-relaxed whitespace-pre-line text-muted-foreground text-xs shadow-inner">
                     {applyingDrive.jobDescription}
                   </div>
-
-                  {applyingDrive.attachmentUrl && (
-                    <div className="pt-1">
-                      <a
-                        href={applyingDrive.attachmentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-xs text-primary font-bold hover:underline bg-primary/10 hover:bg-primary/20 transition-colors px-3.5 py-2 rounded-xl border border-primary/20 shadow-2xs"
-                      >
-                        <Download className="w-4 h-4" />
-                        <span>Download Official JD Attachment ({applyingDrive.attachmentName || "PDF Document"})</span>
-                      </a>
-                    </div>
-                  )}
                 </div>
 
                 {/* 3. Selection Process & Evaluation Rounds */}
@@ -990,9 +1042,9 @@ export default function StudentDrivesPage() {
                   </div>
                 )}
 
-                {/* 4. Verified Uploaded Resume Section with AI ATS Match Launcher */}
+                {/* 4. Verified Uploaded Resume Section with AI ATS Match & View/Upload Controls */}
                 <div className="space-y-3 pt-2 border-t border-border">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
                     <h4 className="font-extrabold text-xs uppercase tracking-wider text-foreground flex items-center gap-2">
                       <FileText className="w-4 h-4 text-emerald-600" /> Attached Student Resume &amp; AI Analysis
                     </h4>
@@ -1006,25 +1058,107 @@ export default function StudentDrivesPage() {
                     </Button>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 flex items-center justify-between shadow-2xs">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                        <FileText className="w-5 h-5" />
+                  {/* Hidden File Input for Resume Upload */}
+                  <input
+                    ref={resumeFileInputRef}
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleResumeUpload(file);
+                    }}
+                  />
+
+                  {resumeUploadError && (
+                    <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 text-xs font-medium flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" /> {resumeUploadError}
+                    </div>
+                  )}
+
+                  {!activeStudent.resumeUrl && !activeStudent.resumeName ? (
+                    /* Case A: No Resume Uploaded Yet */
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 flex items-center justify-center shrink-0 border border-amber-500/30">
+                          <AlertTriangle className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="font-bold text-foreground text-xs">
+                            No Resume Attached to Your Student Profile
+                          </div>
+                          <div className="text-[11px] text-muted-foreground mt-0.5">
+                            Upload your resume (PDF or DOCX) to apply for this campus drive and enable AI ATS matching.
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-bold text-foreground">
-                          {activeStudent.resumeName || "Verified_Student_Resume.pdf"}
+
+                      <Button
+                        size="sm"
+                        onClick={() => resumeFileInputRef.current?.click()}
+                        disabled={isUploadingResume}
+                        className="text-xs font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 rounded-xl px-4 shadow-xs"
+                      >
+                        {isUploadingResume ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        {isUploadingResume ? "Uploading Resume..." : "Upload Resume Now"}
+                      </Button>
+                    </div>
+                  ) : (
+                    /* Case B: Resume Already Linked */
+                    <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                          <FileText className="w-5 h-5" />
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
-                          Linked to student profile • Auto-attached for recruiter screening
+                        <div>
+                          <div className="font-bold text-foreground text-xs flex items-center gap-2">
+                            <span>{activeStudent.resumeName || "Student_Resume.pdf"}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] border border-emerald-500/20">
+                              ✓ Attached
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground mt-0.5">
+                            Auto-attached for recruiter screening • Review or replace before submission
+                          </div>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                        {activeStudent.resumeUrl && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (activeStudent.resumeUrl) {
+                                setResumeViewerUrl(activeStudent.resumeUrl);
+                              }
+                            }}
+                            className="text-xs font-semibold gap-1.5 rounded-xl h-8 border-border bg-background hover:bg-muted"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-primary" /> View Resume
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => resumeFileInputRef.current?.click()}
+                          disabled={isUploadingResume}
+                          className="text-xs font-semibold gap-1.5 rounded-xl h-8 border-border bg-background hover:bg-muted text-muted-foreground"
+                        >
+                          {isUploadingResume ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          {isUploadingResume ? "Uploading..." : "Replace Resume"}
+                        </Button>
                       </div>
                     </div>
-
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] border border-emerald-500/20">
-                      ✓ Profile Resume Verified
-                    </span>
-                  </div>
+                  )}
                 </div>
 
                 {/* 5. Confirmation Verification Checkbox */}
@@ -1077,6 +1211,15 @@ export default function StudentDrivesPage() {
                     <Button disabled variant="outline" size="sm" className="text-xs font-bold opacity-50 cursor-not-allowed rounded-xl">
                       <Lock className="w-4 h-4 mr-1.5" /> Ineligible to Apply
                     </Button>
+                  ) : !activeStudent.resumeUrl && !activeStudent.resumeName ? (
+                    <Button
+                      size="sm"
+                      onClick={() => resumeFileInputRef.current?.click()}
+                      disabled={isUploadingResume}
+                      className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold gap-2 rounded-xl px-5 h-9"
+                    >
+                      <Upload className="w-4 h-4" /> Upload Resume to Apply
+                    </Button>
                   ) : (
                     <Button
                       size="sm"
@@ -1093,6 +1236,48 @@ export default function StudentDrivesPage() {
           </div>
         );
       })()}
+
+      {/* Embedded Resume Viewer Modal */}
+      {resumeViewerUrl && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="w-full max-w-3xl border-border shadow-2xl animate-in zoom-in-95 h-[85vh] flex flex-col overflow-hidden bg-card">
+            <CardHeader className="p-4 bg-muted/40 border-b border-border flex flex-row items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-emerald-600" />
+                <CardTitle className="text-sm font-bold">
+                  {activeStudent.resumeName || "Attached Student Resume"}
+                </CardTitle>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={resumeViewerUrl}
+                  download={activeStudent.resumeName || "Student_Resume.pdf"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-2xs"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </a>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setResumeViewerUrl(null)}
+                  className="h-8 w-8 p-0"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0 flex-1 bg-muted/20 overflow-hidden">
+              <iframe
+                src={resumeViewerUrl}
+                title="Student Resume Preview"
+                className="w-full h-full border-none"
+              />
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* AI ATS Resume & JD Matcher Modal */}
       {atsModalDrive && (

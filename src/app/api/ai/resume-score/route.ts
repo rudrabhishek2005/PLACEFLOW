@@ -16,6 +16,7 @@ export async function POST(request: Request) {
     let roleTitle = customRoleTitle || "Software Engineer";
     let jobDescription = customJobDescription || "";
     let studentSkills: string[] = customSkills || [];
+    let resumeSource: string | undefined = body.resumeText || body.resumeUrl;
     let studentCgpa: number | undefined;
     let minCgpa: number | undefined;
     let studentBranch: string | undefined;
@@ -43,9 +44,12 @@ export async function POST(request: Request) {
       });
 
       if (user?.studentProfile) {
-        studentSkills = Array.isArray(user.studentProfile.skills) ? user.studentProfile.skills : [];
+        studentSkills = studentSkills.length > 0 ? studentSkills : (Array.isArray(user.studentProfile.skills) ? user.studentProfile.skills : []);
         studentCgpa = user.studentProfile.cgpa ? Number(user.studentProfile.cgpa) : undefined;
         studentBranch = user.studentProfile.branch || undefined;
+        if (!resumeSource && user.studentProfile.resumeUrl) {
+          resumeSource = user.studentProfile.resumeUrl;
+        }
       }
     }
 
@@ -54,7 +58,7 @@ export async function POST(request: Request) {
       jobDescription,
       roleTitle,
       studentSkills,
-      undefined,
+      resumeSource,
       {
         cgpa: studentCgpa,
         minCgpa,

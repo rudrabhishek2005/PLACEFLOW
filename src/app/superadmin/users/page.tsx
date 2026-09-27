@@ -75,10 +75,32 @@ export default function SuperAdminUsersPage() {
   const [skills, setSkills] = useState("React, Python, SQL");
 
   const [feedback, setFeedback] = useState<{ success: boolean; message: string } | null>(null);
+  const [resendingUserId, setResendingUserId] = useState<string | null>(null);
 
   const showFeedback = (success: boolean, message: string) => {
     setFeedback({ success, message });
     setTimeout(() => setFeedback(null), 6000);
+  };
+
+  const handleResendUserEmail = async (u: any) => {
+    setResendingUserId(u.id);
+    try {
+      const res = await fetch("/api/auth/resend-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: u.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showFeedback(true, data.message);
+      } else {
+        showFeedback(false, data.error || "Failed to deliver email.");
+      }
+    } catch (err: any) {
+      showFeedback(false, err.message || "Network error.");
+    } finally {
+      setResendingUserId(null);
+    }
   };
 
   // Sync password default when role or email changes
@@ -1094,25 +1116,39 @@ export default function SuperAdminUsersPage() {
                       </td>
 
                       <td className="p-3.5 text-right">
-                        {isPrimarySuperAdmin ? (
-                          <span className="text-[10px] text-muted-foreground italic px-2">
-                            Protected
-                          </span>
-                        ) : (
+                        <div className="flex items-center justify-end gap-1">
                           <button
-                            onClick={() =>
-                              setUserToDelete({
-                                id: u.id,
-                                name: u.name,
-                                email: u.email,
-                              })
-                            }
-                            title="Delete User"
-                            className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-600 transition-colors"
+                            onClick={() => handleResendUserEmail(u)}
+                            disabled={resendingUserId === u.id}
+                            title="Resend welcome login credentials email"
+                            className="p-1.5 rounded-lg hover:bg-primary/10 text-primary transition-colors disabled:opacity-50"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {resendingUserId === u.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Mail className="w-4 h-4" />
+                            )}
                           </button>
-                        )}
+                          {isPrimarySuperAdmin ? (
+                            <span className="text-[10px] text-muted-foreground italic px-2">
+                              Protected
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() =>
+                                setUserToDelete({
+                                  id: u.id,
+                                  name: u.name,
+                                  email: u.email,
+                                })
+                              }
+                              title="Delete User"
+                              className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-600 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

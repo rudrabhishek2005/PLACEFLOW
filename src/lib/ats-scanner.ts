@@ -19,51 +19,72 @@ export interface AtsScoreResult {
   suggestions: string[];
 }
 
-// Common dictionary of standard technical and domain keywords
+// Comprehensive dictionary of technical, domain, and modern engineering keywords
 const KEYWORD_DICTIONARY = [
   // Programming Languages
-  "javascript", "typescript", "python", "java", "c++", "c#", "c", "golang", "go", "rust", "ruby", "php", "swift", "kotlin", "scala", "dart", "sql", "r",
-  // Frontend
-  "react", "react.js", "next.js", "nextjs", "vue", "vue.js", "angular", "svelte", "html", "html5", "css", "css3", "tailwind", "tailwindcss", "bootstrap", "redux", "zustand", "graphql", "rest", "rest api", "webpack", "vite",
+  "javascript", "typescript", "python", "java", "c++", "c#", "c", "golang", "go", "rust", "ruby", "php", "swift", "kotlin", "scala", "dart", "sql", "r", "bash", "shell", "powershell",
+  // Frontend Frameworks & Libraries
+  "react", "react.js", "next.js", "nextjs", "vue", "vue.js", "angular", "svelte", "html", "html5", "css", "css3", "tailwind", "tailwindcss", "bootstrap", "redux", "zustand", "graphql", "rest", "rest api", "webpack", "vite", "sass", "material ui", "shadcn",
   // Backend & Runtime
-  "node", "node.js", "nodejs", "express", "express.js", "nest.js", "nestjs", "django", "flask", "fastapi", "spring", "spring boot", "springboot", "asp.net", "laravel", "rails", "microservices", "grpc", "websockets",
+  "node", "node.js", "nodejs", "express", "express.js", "nest.js", "nestjs", "django", "flask", "fastapi", "spring", "spring boot", "springboot", "asp.net", ".net", "laravel", "rails", "microservices", "grpc", "websockets", "kafka", "rabbitmq", "celery",
   // Databases & Storage
-  "postgresql", "postgres", "mysql", "mongodb", "redis", "elasticsearch", "sqlite", "dynamodb", "cassandra", "oracle", "prisma", "typeorm", "hibernate", "firebase", "supabase", "s3",
-  // Cloud & DevOps
-  "aws", "amazon web services", "azure", "gcp", "google cloud", "docker", "kubernetes", "k8s", "ci/cd", "github actions", "jenkins", "terraform", "ansible", "linux", "nginx", "serverless",
-  // AI, Data & ML
-  "machine learning", "deep learning", "nlp", "computer vision", "tensorflow", "pytorch", "pandas", "numpy", "scikit-learn", "data analysis", "llm", "genai", "generative ai", "spark", "hadoop", "kafka",
-  // Core CS & Architecture
-  "data structures", "algorithms", "dsa", "system design", "object oriented programming", "oops", "design patterns", "operating systems", "dbms", "computer networks", "multithreading", "concurrency",
+  "postgresql", "postgres", "mysql", "mongodb", "redis", "elasticsearch", "sqlite", "dynamodb", "cassandra", "oracle", "prisma", "typeorm", "hibernate", "firebase", "supabase", "s3", "blob storage", "couchdb",
+  // Cloud & DevOps & Platforms
+  "aws", "amazon web services", "azure", "gcp", "google cloud", "docker", "kubernetes", "k8s", "ci/cd", "github actions", "jenkins", "terraform", "ansible", "linux", "nginx", "serverless", "cloud computing", "lambda", "ecs", "ec2", "helm",
+  // AI, Data Science & Machine Learning
+  "machine learning", "deep learning", "nlp", "computer vision", "tensorflow", "pytorch", "pandas", "numpy", "scikit-learn", "data analysis", "llm", "genai", "generative ai", "spark", "hadoop", "pyspark", "data science", "neural networks", "bert", "rag", "langchain", "huggingface", "data engineering", "etl", "powerbi", "tableau",
+  // Cybersecurity & Testing
+  "cybersecurity", "penetration testing", "cryptography", "oauth", "jwt", "owasp", "unit testing", "jest", "cypress", "playwright", "selenium", "mocha", "junit", "postman",
+  // Core CS, Architecture & Mobile
+  "data structures", "algorithms", "dsa", "system design", "object oriented programming", "oops", "design patterns", "operating systems", "dbms", "computer networks", "multithreading", "concurrency", "distributed systems", "react native", "flutter", "android", "ios",
   // Soft & Professional Skills
-  "problem solving", "communication", "team collaboration", "agile", "scrum", "git", "github", "code review", "debugging", "unit testing", "jest", "cypress"
+  "problem solving", "analytical thinking", "communication", "team collaboration", "agile", "scrum", "git", "github", "gitlab", "code review", "debugging", "leadership", "adaptability", "critical thinking"
 ];
 
 /**
- * Extracts normalized keywords from freeform text
+ * Extracts normalized keywords from freeform text using dictionary tokenization
  */
 export function extractKeywords(text: string): string[] {
   if (!text) return [];
   const normalized = text.toLowerCase().replace(/[^a-z0-9+#./\s-]/g, " ");
-  const words = normalized.split(/\s+/).map((w) => w.trim()).filter(Boolean);
-  
   const foundKeywords = new Set<string>();
 
-  // Check dictionary multi-word and single-word keywords
+  // Check multi-word and exact matches from dictionary
   for (const kw of KEYWORD_DICTIONARY) {
     if (normalized.includes(kw)) {
       foundKeywords.add(kw);
     }
   }
 
-  // Also include domain-specific alphanumeric tech terms
-  for (const word of words) {
-    if (word.length > 2 && KEYWORD_DICTIONARY.includes(word)) {
-      foundKeywords.add(word);
+  // Also extract standard alphanumeric technical tokens (e.g. "sql", "aws", "dsa")
+  const tokens = normalized.split(/\s+/).map((t) => t.trim()).filter(Boolean);
+  for (const token of tokens) {
+    if (KEYWORD_DICTIONARY.includes(token)) {
+      foundKeywords.add(token);
     }
   }
 
   return Array.from(foundKeywords);
+}
+
+/**
+ * Helper to decode base64 or Data URI resumes and extract text/tokens
+ */
+export function extractTextFromResumeSource(resumeSource?: string | null): string {
+  if (!resumeSource) return "";
+  if (resumeSource.startsWith("data:")) {
+    try {
+      const base64Part = resumeSource.split(",")[1];
+      if (base64Part) {
+        const decoded = Buffer.from(base64Part, "base64").toString("utf-8");
+        // Extract visible ASCII characters and text streams
+        return decoded.replace(/[^a-zA-Z0-9\s.,+#-]/g, " ");
+      }
+    } catch {
+      return resumeSource;
+    }
+  }
+  return resumeSource;
 }
 
 /**
@@ -81,23 +102,24 @@ export function analyzeResumeAgainstJd(
 
   // If JD has few keywords, add standard baseline from role title
   if (jdKeywords.length === 0) {
-    jdKeywords.push("problem solving", "communication", "data structures", "git");
+    jdKeywords.push("problem solving", "communication", "data structures", "git", "python", "sql");
   }
 
-  // Combine student signals
+  // Parse and combine student resume text & profile skills
+  const parsedResumeText = extractTextFromResumeSource(studentResumeText);
   const combinedStudentText = [
     ...(studentSkills || []),
-    studentResumeText || "",
+    parsedResumeText,
   ].join(" ").toLowerCase();
 
-  const studentKeywords = extractKeywords(combinedStudentText);
-  // Also include raw student skill tokens
+  const studentExtractedKeywords = extractKeywords(combinedStudentText);
+  // Also include raw student skills
   studentSkills.forEach((s) => {
     const clean = s.toLowerCase().trim();
-    if (clean) studentKeywords.push(clean);
+    if (clean) studentExtractedKeywords.push(clean);
   });
 
-  const studentKeywordSet = new Set(studentKeywords.map((k) => k.toLowerCase()));
+  const studentKeywordSet = new Set(studentExtractedKeywords.map((k) => k.toLowerCase()));
 
   const matchedKeywords: string[] = [];
   const missingKeywords: string[] = [];
@@ -111,12 +133,16 @@ export function analyzeResumeAgainstJd(
   });
 
   // Calculate percentage weights
-  const keywordRatio = jdKeywords.length > 0 ? matchedKeywords.length / jdKeywords.length : 0.8;
+  const keywordRatio = jdKeywords.length > 0 ? matchedKeywords.length / jdKeywords.length : 0.75;
   let baseScore = Math.round(keywordRatio * 75);
 
-  // Bonus for strong profile signals
+  // Profile quality signals
   if (studentSkills.length >= 6) baseScore += 10;
   else if (studentSkills.length >= 3) baseScore += 5;
+
+  if (parsedResumeText && parsedResumeText.length > 50) {
+    baseScore += 5; // Verified resume document attached
+  }
 
   if (extraContext?.cgpa && extraContext?.minCgpa && extraContext.cgpa >= extraContext.minCgpa) {
     baseScore += 10;
@@ -124,7 +150,7 @@ export function analyzeResumeAgainstJd(
     baseScore += 5;
   }
 
-  // Ensure score stays bounded [20, 98]
+  // Ensure score stays bounded [25, 98]
   const finalScore = Math.min(98, Math.max(25, baseScore));
 
   // Category breakdowns
@@ -164,7 +190,11 @@ export function analyzeResumeAgainstJd(
     suggestions.push("Add at least 5-8 verified technical competencies to your PlaceFlow student profile.");
   }
 
-  suggestions.push(`Ensure your resume PDF details hands-on projects directly utilizing ${matchedKeywords.slice(0, 3).join(", ") || "core technologies"}.`);
+  if (!parsedResumeText || parsedResumeText.length < 50) {
+    suggestions.push("Upload your latest PDF resume to enable in-depth ATS text parsing & recruiter ranking.");
+  }
+
+  suggestions.push(`Ensure your resume details hands-on projects directly utilizing ${matchedKeywords.slice(0, 3).join(", ") || "core technologies"}.`);
   suggestions.push("Quantify your project outcomes with metrics (e.g. 'Improved latency by 30%', 'Served 500+ users').");
 
   return {
@@ -177,9 +207,9 @@ export function analyzeResumeAgainstJd(
       coreFoundations: coreFoundationsScore,
       softSkills: softSkillsScore,
     },
-    matchedKeywords: matchedKeywords.slice(0, 12),
-    missingKeywords: missingKeywords.slice(0, 10),
-    allExtractedJdKeywords: jdKeywords.slice(0, 20),
-    suggestions: suggestions.slice(0, 4),
+    matchedKeywords: matchedKeywords.slice(0, 15),
+    missingKeywords: missingKeywords.slice(0, 15),
+    allExtractedJdKeywords: jdKeywords.slice(0, 25),
+    suggestions: suggestions.slice(0, 5),
   };
 }

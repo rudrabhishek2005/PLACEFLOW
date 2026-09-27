@@ -143,37 +143,73 @@ export async function POST(request: Request) {
 
       const portalBaseUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
       const loginUrl = `${portalBaseUrl}/login`;
-      const { sendEmail } = await import("@/lib/email");
+      const { 
+        sendEmail, 
+        generateStudentWelcomeHtml, 
+        generateCollegeAdminWelcomeHtml 
+      } = await import("@/lib/email");
 
-      if (role === "STUDENT") {
-        await sendEmail({
-          to: user.email,
-          userId: user.id,
-          tenantId: user.tenantId,
-          subject: "Welcome to PlaceFlow — Your Student Account Credentials",
-          text: `Hello ${user.name},\n\nYour student account has been created on PlaceFlow.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`,
-          link: loginUrl,
-          notificationType: "INFO",
-        });
-      } else if (role === "COLLEGE_ADMIN") {
-        await sendEmail({
-          to: user.email,
-          userId: user.id,
-          tenantId: user.tenantId,
-          subject: "Welcome to PlaceFlow — Campus Administrator Credentials",
-          text: `Hello ${user.name},\n\nYour Campus Placement Administrator account has been provisioned on PlaceFlow.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}`,
-          link: loginUrl,
-          notificationType: "INFO",
-        });
-      } else if (role === "SUPER_ADMIN") {
-        await sendEmail({
-          to: user.email,
-          userId: user.id,
-          subject: "PlaceFlow — Super Administrator Access Granted",
-          text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}`,
-          link: loginUrl,
-          notificationType: "INFO",
-        });
+      // Find tenant name
+      const collegeName = allTenants.find((t) => t.id === tenantId)?.name || "Your University";
+
+      try {
+        if (role === "STUDENT") {
+          const subject = `Welcome to PlaceFlow — Your Student Account Credentials (${collegeName})`;
+          const text = `Hello ${user.name},\n\nYour student account has been created on PlaceFlow for ${collegeName}.\n\nAcademic Profile:\n• Roll Number: ${item.rollNo || "NOT_SET"}\n• Branch: ${item.branch || "CSE"}\n• Graduation Batch: Class of ${studentBatch}\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}\n\nSecurity Notice: For your account security, you are required to reset your password immediately upon your first login.`;
+          const html = generateStudentWelcomeHtml({
+            name: user.name,
+            email: user.email,
+            tempPassword: effectivePassword,
+            collegeName,
+            rollNo: item.rollNo,
+            branch: item.branch,
+            batch: studentBatch,
+            loginUrl,
+          });
+
+          await sendEmail({
+            to: user.email,
+            userId: user.id,
+            tenantId: user.tenantId,
+            subject,
+            text,
+            html,
+            link: loginUrl,
+            notificationType: "INFO",
+          });
+        } else if (role === "COLLEGE_ADMIN") {
+          const subject = `Welcome to PlaceFlow — Campus Administrator Credentials (${collegeName})`;
+          const text = `Hello ${user.name},\n\nYour Campus Placement Administrator account has been provisioned on PlaceFlow for ${collegeName}.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}\n\nSecurity Notice: For your security, you are required to change this temporary password upon your first sign in.`;
+          const html = generateCollegeAdminWelcomeHtml({
+            name: user.name,
+            email: user.email,
+            tempPassword: effectivePassword,
+            collegeName,
+            loginUrl,
+          });
+
+          await sendEmail({
+            to: user.email,
+            userId: user.id,
+            tenantId: user.tenantId,
+            subject,
+            text,
+            html,
+            link: loginUrl,
+            notificationType: "INFO",
+          });
+        } else if (role === "SUPER_ADMIN") {
+          await sendEmail({
+            to: user.email,
+            userId: user.id,
+            subject: "PlaceFlow — Super Administrator Access Granted",
+            text: `Hello ${user.name},\n\nYou have been granted Super Administrator privileges on PlaceFlow.\n\nYour Login Credentials:\n• Email: ${user.email}\n• Temporary Password: ${effectivePassword}\n• Portal URL: ${loginUrl}\n\nPlease sign in at: ${loginUrl}`,
+            link: loginUrl,
+            notificationType: "INFO",
+          });
+        }
+      } catch (emailErr) {
+        console.error(`Failed to send onboarding email to ${user.email}:`, emailErr);
       }
 
       createdUsers.push(user);

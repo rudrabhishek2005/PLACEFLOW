@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +18,13 @@ import {
   RefreshCw,
   Lightbulb,
   FileText,
+  Eye,
+  Upload,
+  Plus,
+  Check,
 } from "lucide-react";
 import { AtsScoreResult } from "@/lib/ats-scanner";
+import { useAppState } from "@/lib/store-context";
 
 interface AtsScoreModalProps {
   isOpen: boolean;
@@ -46,13 +51,34 @@ export function AtsScoreModal({
   resumeName,
   resumeUrl,
 }: AtsScoreModalProps) {
+  const { updateStudentProfile, refreshData } = useAppState();
+
   const [result, setResult] = useState<AtsScoreResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"overview" | "keywords" | "suggestions">("overview");
 
-  const fetchScore = async () => {
+  // Dynamic Skill Testing & Optimization State
+  const [activeSkillsList, setActiveSkillsList] = useState<string[]>(studentSkills || []);
+  const [newSkillInput, setNewSkillInput] = useState("");
+  const [isSavingSkills, setIsSavingSkills] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Resume Upload State within ATS
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
+  const [currentResumeUrl, setCurrentResumeUrl] = useState<string | null>(resumeUrl || null);
+  const [currentResumeName, setCurrentResumeName] = useState<string | null>(resumeName || null);
+
+  useEffect(() => {
+    setActiveSkillsList(studentSkills || []);
+    setCurrentResumeUrl(resumeUrl || null);
+    setCurrentResumeName(resumeName || null);
+  }, [studentSkills, resumeUrl, resumeName]);
+
+  const fetchScore = async (skillsOverride?: string[], resumeUrlOverride?: string | null) => {
     setIsLoading(true);
     try {
+      const skillsToScan = skillsOverride || activeSkillsList;
       const res = await fetch("/api/ai/resume-score", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,9 +87,9 @@ export function AtsScoreModal({
           studentId,
           customRoleTitle: roleTitle,
           customJobDescription: jobDescription,
-          customSkills: studentSkills,
-          resumeName,
-          resumeUrl,
+          customSkills: skillsToScan,
+          resumeName: currentResumeName,
+          resumeUrl: resumeUrlOverride !== undefined ? resumeUrlOverride : currentResumeUrl,
         }),
       });
 
@@ -84,11 +110,84 @@ export function AtsScoreModal({
     }
   }, [isOpen, driveId, studentId, roleTitle]);
 
+  const handleAddSkill = async (skillToAdd: string) => {
+    const clean = skillToAdd.trim();
+    if (!clean || activeSkillsList.some((s) => s.toLowerCase() === clean.toLowerCase())) return;
+
+    const updated = [...activeSkillsList, clean];
+    setActiveSkillsList(updated);
+    setNewSkillInput("");
+    await fetchScore(updated);
+  };
+
+  const handleSaveSkillsToProfile = async () => {
+    if (!studentId) return;
+    setIsSavingSkills(true);
+    try {
+      await updateStudentProfile(studentId, { skills: activeSkillsList });
+      await refreshData();
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (e) {
+      console.error("Failed to save skills:", e);
+    } finally {
+      setIsSavingSkills(false);
+    }
+  };
+
+  const handleResumeUpload = async (file: File) => {
+    setIsUploadingResume(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "resumes");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const fileUrl = data.fileUrl || data.url || "";
+        const filename = data.filename || file.name;
+        setCurrentResumeUrl(fileUrl);
+        setCurrentResumeName(filename);
+
+        if (studentId) {
+          await updateStudentProfile(studentId, {
+            resumeUrl: fileUrl,
+            resumeName: filename,
+          });
+          await refreshData();
+        }
+
+        await fetchScore(activeSkillsList, fileUrl);
+      }
+    } catch (err) {
+      console.error("Failed to upload resume from ATS:", err);
+    } finally {
+      setIsUploadingResume(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
       <Card className="w-full max-w-2xl border-border shadow-2xl animate-in zoom-in-95 max-h-[90vh] flex flex-col overflow-hidden bg-card">
+        {/* Hidden File Input for Resume Upload */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.doc,.docx"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleResumeUpload(file);
+          }}
+        />
+
         {/* Header */}
         <CardHeader className="bg-primary/5 border-b border-border/80 p-5 shrink-0">
           <div className="flex items-center justify-between">
@@ -98,7 +197,7 @@ export function AtsScoreModal({
               </div>
               <div>
                 <CardTitle className="text-base font-bold flex items-center gap-2">
-                  AI ATS Resume & JD Matcher
+                  AI ATS Resume &amp; JD Matcher
                   <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                     Live Analyzer
                   </span>
@@ -115,7 +214,7 @@ export function AtsScoreModal({
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 mt-4 pt-1">
+          <div className="flex items-center gap-2 mt-4 pt-1 flex-wrap">
             <button
               onClick={() => setActiveTab("overview")}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
@@ -134,7 +233,7 @@ export function AtsScoreModal({
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
-              Keyword Analysis ({result ? result.matchedKeywords.length : 0}/{result ? result.allExtractedJdKeywords.length : 0})
+              Keyword Match ({result ? result.matchedKeywords.length : 0}/{result ? result.allExtractedJdKeywords.length : 0})
             </button>
             <button
               onClick={() => setActiveTab("suggestions")}
@@ -196,29 +295,49 @@ export function AtsScoreModal({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={fetchScore}
+                      onClick={() => fetchScore()}
                       className="text-xs gap-1.5 shadow-2xs shrink-0"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" /> Re-Scan Profile
+                      <RefreshCw className="w-3.5 h-3.5" /> Re-Scan
                     </Button>
                   </div>
 
                   {/* Scanned Uploaded Resume Status Banner */}
-                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between text-xs">
+                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
                         <FileText className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="text-[11px] text-muted-foreground">Scanned Student Resume:</div>
-                        <div className="font-semibold text-foreground truncate max-w-[280px] sm:max-w-[360px]">
-                          {resumeName || "Uploaded_Student_Resume.pdf"}
+                        <div className="font-semibold text-foreground truncate max-w-[240px] sm:max-w-[320px]">
+                          {currentResumeName || "Profile_Verified_Resume.pdf"}
                         </div>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 text-[10px] font-bold border border-emerald-500/20 flex items-center gap-1 shrink-0">
-                      <CheckCircle2 className="w-3 h-3" /> Scanned for ATS
-                    </span>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {currentResumeUrl && (
+                        <a
+                          href={currentResumeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-background border border-border text-foreground text-[11px] font-semibold hover:bg-muted"
+                        >
+                          <Eye className="w-3 h-3 text-primary" /> View Resume
+                        </a>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploadingResume}
+                        className="h-7 text-[11px] px-2.5 gap-1 border-border"
+                      >
+                        {isUploadingResume ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                        {isUploadingResume ? "Uploading..." : "Upload New"}
+                      </Button>
+                    </div>
                   </div>
 
                   {/* Category Breakdown Bars */}
@@ -246,7 +365,7 @@ export function AtsScoreModal({
                       <div className="p-3.5 rounded-xl bg-card border border-border shadow-2xs space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold flex items-center gap-1.5">
-                            <Layers className="w-3.5 h-3.5 text-indigo-500" /> Frameworks & Tools
+                            <Layers className="w-3.5 h-3.5 text-indigo-500" /> Frameworks &amp; Tools
                           </span>
                           <span className="font-mono font-bold">{result.categoryScores.frameworksAndTools}%</span>
                         </div>
@@ -261,7 +380,7 @@ export function AtsScoreModal({
                       <div className="p-3.5 rounded-xl bg-card border border-border shadow-2xs space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold flex items-center gap-1.5">
-                            <Brain className="w-3.5 h-3.5 text-emerald-500" /> CS Foundations & DSA
+                            <Brain className="w-3.5 h-3.5 text-emerald-500" /> CS Foundations &amp; Architecture
                           </span>
                           <span className="font-mono font-bold">{result.categoryScores.coreFoundations}%</span>
                         </div>
@@ -276,7 +395,7 @@ export function AtsScoreModal({
                       <div className="p-3.5 rounded-xl bg-card border border-border shadow-2xs space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold flex items-center gap-1.5">
-                            <MessageSquare className="w-3.5 h-3.5 text-amber-500" /> Soft Skills & Communication
+                            <MessageSquare className="w-3.5 h-3.5 text-amber-500" /> Soft Skills &amp; Communication
                           </span>
                           <span className="font-mono font-bold">{result.categoryScores.softSkills}%</span>
                         </div>
@@ -294,6 +413,36 @@ export function AtsScoreModal({
 
               {activeTab === "keywords" && (
                 <div className="space-y-6">
+                  {/* Missing Keywords with Quick-Add */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <h4 className="text-xs font-bold text-amber-600 flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4" /> Missing Keywords from JD ({result.missingKeywords.length})
+                      </h4>
+                      <span className="text-[11px] text-muted-foreground">Click any keyword to add to your test profile</span>
+                    </div>
+
+                    {result.missingKeywords.length === 0 ? (
+                      <p className="text-xs text-emerald-600 font-semibold p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                        🎉 Outstanding! You have covered all high-priority keywords extracted from this Job Description.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {result.missingKeywords.map((kw) => (
+                          <button
+                            key={kw}
+                            onClick={() => handleAddSkill(kw)}
+                            title={`Click to add "${kw}" to profile skills`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 hover:bg-amber-500/20 transition-colors uppercase cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3 text-amber-600" />
+                            {kw}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Matched Keywords */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
@@ -322,31 +471,60 @@ export function AtsScoreModal({
                     )}
                   </div>
 
-                  {/* Missing Keywords */}
-                  <div className="space-y-2.5">
+                  {/* Live Skills Editor & Save */}
+                  <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-amber-600 flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4" /> High-Value Keywords Missing from Profile ({result.missingKeywords.length})
-                      </h4>
-                      <span className="text-[11px] text-muted-foreground">Add to resume before applying</span>
+                      <span className="text-xs font-bold text-foreground">Current Active Skills ({activeSkillsList.length})</span>
+                      {saveSuccess ? (
+                        <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> Saved to Profile!
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={handleSaveSkillsToProfile}
+                          disabled={isSavingSkills}
+                          className="h-7 text-[11px] px-2.5 font-bold"
+                        >
+                          {isSavingSkills ? "Saving..." : "Save Skills to Profile"}
+                        </Button>
+                      )}
                     </div>
 
-                    {result.missingKeywords.length === 0 ? (
-                      <p className="text-xs text-emerald-600 font-semibold p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                        🎉 Outstanding! You have covered all high-priority keywords extracted from this JD.
-                      </p>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {result.missingKeywords.map((kw) => (
-                          <span
-                            key={kw}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 uppercase"
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Type custom skill..."
+                        value={newSkillInput}
+                        onChange={(e) => setNewSkillInput(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleAddSkill(newSkillInput)}
+                        className="h-8 text-xs px-3 rounded-md border border-input bg-background flex-1"
+                      />
+                      <Button size="sm" onClick={() => handleAddSkill(newSkillInput)} className="h-8 text-xs">
+                        Add
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeSkillsList.map((skill, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground text-[11px] font-medium"
+                        >
+                          {skill}
+                          <button
+                            onClick={() => {
+                              const filtered = activeSkillsList.filter((_, i) => i !== idx);
+                              setActiveSkillsList(filtered);
+                              fetchScore(filtered);
+                            }}
+                            className="hover:text-red-500 ml-1"
                           >
-                            + {kw}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}

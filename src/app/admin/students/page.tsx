@@ -33,6 +33,8 @@ import {
   Square,
   Flame,
   Award,
+  Mail,
+  Loader2,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
@@ -87,6 +89,8 @@ function StudentsDirectoryContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [importSuccessMessage, setImportSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [resendingStudentId, setResendingStudentId] = useState<string | null>(null);
+  const [emailFeedback, setEmailFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
   // Filter students
   const filteredStudents = students.filter((student) => {
@@ -132,6 +136,30 @@ function StudentsDirectoryContent() {
       alert("Failed to freeze student: " + e.message);
     } finally {
       setIsSubmittingFreeze(false);
+    }
+  };
+
+  // Handle resending welcome/login credentials email
+  const handleResendCredentials = async (student: StudentData) => {
+    setResendingStudentId(student.id);
+    setEmailFeedback(null);
+    try {
+      const res = await fetch("/api/auth/resend-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: student.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEmailFeedback({ success: true, message: data.message });
+      } else {
+        setEmailFeedback({ success: false, message: data.error || "Failed to deliver email." });
+      }
+    } catch (err: any) {
+      setEmailFeedback({ success: false, message: err.message || "Network error." });
+    } finally {
+      setResendingStudentId(null);
+      setTimeout(() => setEmailFeedback(null), 6000);
     }
   };
 
@@ -577,6 +605,32 @@ function StudentsDirectoryContent() {
         </div>
       )}
 
+      {/* Email Feedback Banner */}
+      {emailFeedback && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 animate-in fade-in ${
+            emailFeedback.success
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
+              : "bg-red-500/10 border-red-500/30 text-red-600"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {emailFeedback.success ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{emailFeedback.message}</span>
+          </div>
+          <button
+            onClick={() => setEmailFeedback(null)}
+            className="hover:opacity-80 p-1 rounded"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Filters Bar */}
       <Card className="shadow-2xs">
         <CardContent className="p-4">
@@ -776,6 +830,21 @@ function StudentsDirectoryContent() {
                       </td>
                       <td className="p-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleResendCredentials(student)}
+                            disabled={resendingStudentId === student.id}
+                            title="Resend welcome login credentials email to this student"
+                            className="h-7 text-[11px] px-2.5 gap-1 border-primary/30 text-primary hover:bg-primary/10 font-semibold"
+                          >
+                            {resendingStudentId === student.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Mail className="w-3 h-3" />
+                            )}
+                            Resend Email
+                          </Button>
                           {student.isFrozen ? (
                             <Button
                               size="sm"
