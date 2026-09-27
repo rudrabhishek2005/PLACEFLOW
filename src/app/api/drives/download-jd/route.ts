@@ -47,6 +47,8 @@ export async function GET(request: Request) {
           },
         });
       }
+    } else if (drive.attachmentUrl && (drive.attachmentUrl.startsWith("http") || drive.attachmentUrl.startsWith("/"))) {
+      return NextResponse.redirect(drive.attachmentUrl);
     }
 
     // 2. Generate an official, branded Job Description document (HTML / Printable PDF view)
