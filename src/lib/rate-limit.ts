@@ -41,6 +41,16 @@ export function checkRateLimit(ip: string, email?: string): {
   remainingAttempts: number;
   retryAfterSeconds?: number;
 } {
+  const isDev = process.env.NODE_ENV !== "production";
+  if (isDev && (ip === "127.0.0.1" || ip === "::1" || ip === "localhost" || ip.startsWith("::ffff:127.0.0.1"))) {
+    return {
+      allowed: true,
+      locked: false,
+      requiresCaptcha: false,
+      remainingAttempts: 100,
+    };
+  }
+
   const now = Date.now();
 
   // 1. Check Account Lockout if email provided

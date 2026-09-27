@@ -87,14 +87,32 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. User Lookup
-    const user = await prisma.user.findUnique({
-      where: { email: cleanEmail },
-      include: {
-        tenant: true,
-        studentProfile: true,
-      },
-    });
+    // 3. User Lookup with resilient retry
+    let user = null;
+    try {
+      user = await prisma.user.findUnique({
+        where: { email: cleanEmail },
+        include: {
+          tenant: true,
+          studentProfile: true,
+        },
+      });
+    } catch (dbErr: any) {
+      console.warn("Prisma user lookup retry on cold start:", dbErr.message);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        user = await prisma.user.findUnique({
+          where: { email: cleanEmail },
+          include: {
+            tenant: true,
+            studentProfile: true,
+          },
+        });
+      } catch (retryErr: any) {
+        console.error("Prisma lookup second attempt failed:", retryErr);
+        user = null;
+      }
+    }
 
     // 4. Constant-Time Credential Verification (Prevents User Enumeration via Timing Analysis)
     const dummyHash = "$2a$12$e8k8WnN8qY5C2B1D3F4G5H6J7K8L9M0N1P2Q3R4S5T6U7V8W9X0Y.";

@@ -70,7 +70,22 @@ export default function LoginPage() {
         }),
       });
 
-      const data = await res.json();
+      let data: any = null;
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+      }
+
+      if (!data) {
+        if (res.status >= 500) {
+          throw new Error("Login service is warming up or temporarily busy. Please retry in a few seconds.");
+        }
+        throw new Error("Unable to authenticate. Please check your credentials and try again.");
+      }
 
       // Handle CAPTCHA Challenge requirement
       if (data.requiresCaptcha) {
@@ -92,7 +107,11 @@ export default function LoginPage() {
       }
 
       setCurrentUser(data.user);
-      await refreshData();
+      try {
+        await refreshData();
+      } catch (refreshErr) {
+        console.warn("Background data refresh deferred:", refreshErr);
+      }
       router.push(data.redirectUrl || "/student");
     } catch (err: any) {
       setErrorMessage(err.message || "Authentication failed. Please check your email and password.");
