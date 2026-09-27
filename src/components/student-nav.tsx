@@ -26,6 +26,7 @@ import {
   ChevronRight,
   Calculator,
   HelpCircle,
+  FileText,
 } from "lucide-react";
 
 import { TenantLogo } from "@/components/tenant-logo";
@@ -41,6 +42,7 @@ export function StudentNav() {
   const navItems = [
     { href: "/student", label: "Dashboard", icon: Compass },
     { href: "/student/drives", label: "Drives", icon: Briefcase },
+    { href: "/student/resume-builder", label: "AI Resume", icon: FileText },
     { href: "/student/enquiries", label: "Enquiries", icon: HelpCircle },
     { href: "/student/tracker", label: "Tracker", icon: ListChecks },
     { href: "/student/companies", label: "Companies", icon: Building2 },

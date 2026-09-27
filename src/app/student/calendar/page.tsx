@@ -18,6 +18,8 @@ import {
   Filter,
   CheckCircle2,
   ArrowRight,
+  Download,
+  Share2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -103,7 +105,17 @@ export default function StudentCalendarPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <a
+              href="/api/calendar/ics"
+              download="PlaceFlow_Placement_Schedule.ics"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 hover:bg-purple-500/25 transition-all shadow-2xs"
+              title="Download RFC 5545 iCalendar file compatible with Google Calendar, Apple Calendar, and Outlook"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Sync to Calendar (.ics)</span>
+            </a>
+
             <div className="flex items-center p-1 rounded-2xl bg-card border border-border shadow-xs">
               <button
                 onClick={() => setCurrentView("AGENDA")}
