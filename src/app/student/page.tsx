@@ -61,18 +61,24 @@ export default function StudentDashboardPage() {
       : "Level 1 • Getting Started 🌱";
 
   const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
-  const campusDrives = drives.filter(
-    (d) => !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId
-  );
+  const studentBatch = activeStudent?.batch ? Number(activeStudent.batch) : null;
+  
+  // Strictly filter by campus AND batch targeting
+  const campusDrives = drives.filter((d) => {
+    const campusMatch = !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId;
+    const batchMatch = !d.eligibleBatches || d.eligibleBatches.length === 0 || (studentBatch && d.eligibleBatches.includes(studentBatch));
+    return campusMatch && batchMatch;
+  });
 
   // Eligible drives calculation (empty if frozen)
   const eligibleDrives = isStudentFrozen
     ? []
     : campusDrives.filter((drive) => {
         const branchMatch = !drive.eligibleBranches || drive.eligibleBranches.length === 0 || drive.eligibleBranches.includes(activeStudent.branch);
+        const batchMatch = !drive.eligibleBatches || drive.eligibleBatches.length === 0 || (studentBatch && drive.eligibleBatches.includes(studentBatch));
         const cgpaMatch = activeStudent.cgpa >= drive.minCgpa;
         const backlogMatch = activeStudent.activeBacklogs <= drive.maxBacklogs;
-        return branchMatch && cgpaMatch && backlogMatch;
+        return branchMatch && batchMatch && cgpaMatch && backlogMatch;
       });
 
   const featuredDrives = eligibleDrives.slice(0, 3);

@@ -140,11 +140,14 @@ export default function StudentDrivesPage() {
     return evaluateEligibility(activeStudent, drive);
   };
 
-  // Strictly isolate drives to the student's campus
+  // Strictly isolate drives to the student's campus and eligible batch
   const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
-  const campusDrives = drives.filter(
-    (d) => !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId
-  );
+  const studentBatch = activeStudent?.batch ? Number(activeStudent.batch) : null;
+  const campusDrives = drives.filter((d) => {
+    const campusMatch = !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId;
+    const batchMatch = !d.eligibleBatches || d.eligibleBatches.length === 0 || (studentBatch && d.eligibleBatches.includes(studentBatch));
+    return campusMatch && batchMatch;
+  });
 
   // Derive unique options dynamically
   const uniqueCompanies = Array.from(new Set(campusDrives.map((d) => d.companyName).filter(Boolean))).sort();

@@ -57,12 +57,17 @@ export async function GET(request: Request) {
     // 3. Super Admins can view all drives or filter by paramTenantId.
     if (session?.role === "STUDENT" || session?.role === "COLLEGE_ADMIN") {
       let userTenantId = session.tenantId;
-      if (!userTenantId && session.userId) {
+      let studentBatch: number | null = null;
+      if (session.userId) {
         const u = await prisma.user.findUnique({
           where: { id: session.userId },
-          select: { tenantId: true },
+          select: { 
+            tenantId: true,
+            studentProfile: { select: { batch: true } }
+          },
         });
-        userTenantId = u?.tenantId || null;
+        userTenantId = u?.tenantId || userTenantId;
+        studentBatch = u?.studentProfile?.batch || null;
       }
 
       if (userTenantId) {
@@ -74,6 +79,16 @@ export async function GET(request: Request) {
       if (session.role === "STUDENT") {
         // Students only see PUBLISHED or ONGOING drives
         whereClause.status = { in: ["PUBLISHED", "ONGOING"] };
+
+        // Strict Batch Isolation Guarantee:
+        // If a drive is targeted to specific batch(es) (e.g., 2027),
+        // only students of that batch will see the drive.
+        if (studentBatch) {
+          whereClause.OR = [
+            { eligibleBatches: { isEmpty: true } },
+            { eligibleBatches: { has: studentBatch } },
+          ];
+        }
       }
     } else if (paramTenantId && paramTenantId !== "ALL") {
       whereClause.tenantId = paramTenantId;
