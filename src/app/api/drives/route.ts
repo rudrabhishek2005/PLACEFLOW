@@ -296,13 +296,16 @@ export async function PATCH(request: Request) {
   try {
     const session = await getCallerSession();
     const body = await request.json();
-    const { id, ...updates } = body;
+    const { id, rounds, ...updates } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: "Drive ID is required" }, { status: 400 });
     }
 
-    const existingDrive = await prisma.drive.findUnique({ where: { id } });
+    const existingDrive = await prisma.drive.findUnique({
+      where: { id },
+      include: { rounds: true },
+    });
     if (!existingDrive) {
       return NextResponse.json({ success: false, error: "Drive not found" }, { status: 404 });
     }
@@ -311,25 +314,88 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: "Unauthorized: You can only edit drives for your own campus." }, { status: 403 });
     }
 
-    const drive = await prisma.drive.update({
+    // Auto-update or create company record if company name changed
+    if (updates.companyName && updates.companyName !== existingDrive.companyName) {
+      let companyRecord = await prisma.company.findFirst({
+        where: {
+          tenantId: existingDrive.tenantId,
+          name: { equals: updates.companyName.trim(), mode: "insensitive" },
+        },
+      });
+      if (!companyRecord) {
+        companyRecord = await prisma.company.create({
+          data: {
+            tenantId: existingDrive.tenantId,
+            name: updates.companyName.trim(),
+            logoUrl: updates.companyLogo || null,
+            website: updates.companyWebsite || null,
+            sector: updates.sector || existingDrive.sector || "IT_PRODUCT",
+            location: updates.location || existingDrive.location || null,
+          },
+        });
+      }
+      updates.companyId = companyRecord.id;
+    }
+
+    const updatedDrive = await prisma.drive.update({
       where: { id },
       data: {
-        companyName: updates.companyName || undefined,
-        roleTitle: updates.roleTitle || undefined,
-        jobDescription: updates.jobDescription || undefined,
-        location: updates.location || undefined,
-        ctcLpa: updates.ctcLpa !== undefined ? parseFloat(updates.ctcLpa) : undefined,
-        stipendPerMonth: updates.stipendPerMonth !== undefined ? parseInt(updates.stipendPerMonth) : undefined,
+        companyName: updates.companyName !== undefined ? updates.companyName : undefined,
+        companyLogo: updates.companyLogo !== undefined ? updates.companyLogo : undefined,
+        companyWebsite: updates.companyWebsite !== undefined ? updates.companyWebsite : undefined,
+        companyId: updates.companyId !== undefined ? updates.companyId : undefined,
+        roleTitle: updates.roleTitle !== undefined ? updates.roleTitle : undefined,
+        jobDescription: updates.jobDescription !== undefined ? updates.jobDescription : undefined,
+        location: updates.location !== undefined ? updates.location : undefined,
+        ctcLpa: updates.ctcLpa !== undefined ? (updates.ctcLpa ? parseFloat(updates.ctcLpa) : null) : undefined,
+        stipendPerMonth: updates.stipendPerMonth !== undefined ? (updates.stipendPerMonth ? parseInt(updates.stipendPerMonth) : null) : undefined,
+        isCtcConfidential: updates.isCtcConfidential !== undefined ? Boolean(updates.isCtcConfidential) : undefined,
+        offerTypes: updates.offerTypes !== undefined ? updates.offerTypes : undefined,
+        sector: updates.sector !== undefined ? updates.sector : undefined,
+        isDreamOffer: updates.isDreamOffer !== undefined ? Boolean(updates.isDreamOffer) : undefined,
         minCgpa: updates.minCgpa !== undefined ? parseFloat(updates.minCgpa) : undefined,
         maxBacklogs: updates.maxBacklogs !== undefined ? parseInt(updates.maxBacklogs) : undefined,
-        eligibleBranches: updates.eligibleBranches || undefined,
-        status: updates.status || undefined,
+        eligibleBranches: updates.eligibleBranches !== undefined ? updates.eligibleBranches : undefined,
+        eligibleBatches: updates.eligibleBatches !== undefined ? updates.eligibleBatches : undefined,
+        genderPreference: updates.genderPreference !== undefined ? updates.genderPreference : undefined,
+        customCriteria: updates.customCriteria !== undefined ? updates.customCriteria : undefined,
+        attachmentUrl: updates.attachmentUrl !== undefined ? updates.attachmentUrl : undefined,
+        attachmentName: updates.attachmentName !== undefined ? updates.attachmentName : undefined,
+        status: updates.status !== undefined ? updates.status : undefined,
         deadline: updates.deadline ? new Date(updates.deadline) : undefined,
+        driveDate: updates.driveDate ? new Date(updates.driveDate) : undefined,
       },
-      include: { rounds: true },
+      include: { rounds: true, company: true },
     });
 
-    return NextResponse.json({ success: true, data: drive });
+    // Sync hiring rounds if rounds array provided
+    if (rounds && Array.isArray(rounds)) {
+      await prisma.driveRound.deleteMany({ where: { driveId: id } });
+      if (rounds.length > 0) {
+        await prisma.driveRound.createMany({
+          data: rounds.map((r: any, idx: number) => ({
+            driveId: id,
+            roundNumber: idx + 1,
+            name: r.name || `Round ${idx + 1}`,
+            mode: r.mode || "ONLINE",
+            venue: r.venue || null,
+            date: r.date ? new Date(r.date) : null,
+            description: r.description || null,
+          })),
+        });
+      }
+    }
+
+    const freshDrive = await prisma.drive.findUnique({
+      where: { id },
+      include: {
+        rounds: { orderBy: { roundNumber: "asc" } },
+        company: true,
+        _count: { select: { applications: true } },
+      },
+    });
+
+    return NextResponse.json({ success: true, data: freshDrive, message: "Drive updated successfully!" });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

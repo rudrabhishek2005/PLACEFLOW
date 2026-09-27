@@ -33,6 +33,8 @@ import {
   FileText,
   Clock,
   Radio,
+  Edit3,
+  X,
 } from "lucide-react";
 import { evaluateEligibility } from "@/lib/eligibility";
 import { BroadcastModal } from "@/components/broadcast-modal";
@@ -55,6 +57,7 @@ function DrivesContent() {
     students,
     applications,
     addDrive,
+    updateDrive,
     updateApplicationStatus,
     deleteDrive,
   } = useAppState();
@@ -67,6 +70,167 @@ function DrivesContent() {
   const [driveToDelete, setDriveToDelete] = useState<DriveData | null>(null);
   const [isDeletingDrive, setIsDeletingDrive] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Edit Drive State
+  const [editingDrive, setEditingDrive] = useState<DriveData | null>(null);
+  const [editCompanyName, setEditCompanyName] = useState("");
+  const [editCompanyLogo, setEditCompanyLogo] = useState("");
+  const [editCompanyWebsite, setEditCompanyWebsite] = useState("");
+  const [editRoleTitle, setEditRoleTitle] = useState("");
+  const [editJobDescription, setEditJobDescription] = useState("");
+  const [editLocation, setEditLocation] = useState("");
+  const [editCtcLpa, setEditCtcLpa] = useState("");
+  const [editStipendPerMonth, setEditStipendPerMonth] = useState("");
+  const [editIsDreamOffer, setEditIsDreamOffer] = useState(false);
+  const [editSector, setEditSector] = useState<DriveData["sector"]>("IT_PRODUCT");
+  const [editMinCgpa, setEditMinCgpa] = useState("6.0");
+  const [editMaxBacklogs, setEditMaxBacklogs] = useState("0");
+  const [editSelectedBranches, setEditSelectedBranches] = useState<string[]>([]);
+  const [editEligibleBatches, setEditEligibleBatches] = useState<number[]>([]);
+  const [editDeadline, setEditDeadline] = useState("");
+  const [editDeadlineTime, setEditDeadlineTime] = useState("23:59");
+  const [editStatus, setEditStatus] = useState<DriveData["status"]>("PUBLISHED");
+  const [editRounds, setEditRounds] = useState<DriveRoundData[]>([]);
+  const [editAttachmentUrl, setEditAttachmentUrl] = useState("");
+  const [editAttachmentName, setEditAttachmentName] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [isUploadingEditJd, setIsUploadingEditJd] = useState(false);
+  const [editFeedback, setEditFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const handleOpenEditModal = (drive: DriveData) => {
+    setEditingDrive(drive);
+    setEditCompanyName(drive.companyName || "");
+    setEditCompanyLogo(drive.companyLogo || "");
+    setEditCompanyWebsite(drive.companyWebsite || "");
+    setEditRoleTitle(drive.roleTitle || "");
+    setEditJobDescription(drive.jobDescription || "");
+    setEditLocation(drive.location || "");
+    setEditCtcLpa(drive.ctcLpa !== undefined && drive.ctcLpa !== null ? drive.ctcLpa.toString() : "");
+    setEditStipendPerMonth(drive.stipendPerMonth !== undefined && drive.stipendPerMonth !== null ? drive.stipendPerMonth.toString() : "");
+    setEditIsDreamOffer(Boolean(drive.isDreamOffer));
+    setEditSector(drive.sector || "IT_PRODUCT");
+    setEditMinCgpa(drive.minCgpa !== undefined ? drive.minCgpa.toString() : "6.0");
+    setEditMaxBacklogs(drive.maxBacklogs !== undefined ? drive.maxBacklogs.toString() : "0");
+    setEditSelectedBranches(drive.eligibleBranches || []);
+    setEditEligibleBatches(drive.eligibleBatches || [new Date().getFullYear()]);
+    if (drive.deadline) {
+      const parts = new Date(drive.deadline).toISOString().split("T");
+      setEditDeadline(parts[0]);
+      if (parts[1]) setEditDeadlineTime(parts[1].slice(0, 5));
+    }
+    setEditStatus(drive.status || "PUBLISHED");
+    setEditRounds(drive.rounds && drive.rounds.length > 0 ? drive.rounds : [
+      { roundNumber: 1, name: "Online Assessment", mode: "ONLINE" },
+      { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
+    ]);
+    setEditAttachmentUrl(drive.attachmentUrl || "");
+    setEditAttachmentName(drive.attachmentName || "");
+    setEditFeedback(null);
+  };
+
+  const handleEditBranchToggle = (branch: string) => {
+    setEditSelectedBranches((prev) =>
+      prev.includes(branch) ? prev.filter((b) => b !== branch) : [...prev, branch]
+    );
+  };
+
+  const handleAddEditRound = () => {
+    setEditRounds((prev) => [
+      ...prev,
+      {
+        roundNumber: prev.length + 1,
+        name: `Round ${prev.length + 1}`,
+        mode: "ONLINE",
+      },
+    ]);
+  };
+
+  const handleRemoveEditRound = (idx: number) => {
+    setEditRounds((prev) => prev.filter((_, i) => i !== idx).map((r, i) => ({ ...r, roundNumber: i + 1 })));
+  };
+
+  const handleEditJdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploadingEditJd(true);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "job_descriptions");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const uploadedUrl = json.fileUrl || json.url || "";
+        setEditAttachmentUrl(uploadedUrl);
+        setEditAttachmentName(json.filename || file.name);
+      } else {
+        alert(json.error || "Failed to upload JD document.");
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to upload file.");
+    } finally {
+      setIsUploadingEditJd(false);
+    }
+  };
+
+  const handleSaveEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDrive || !editCompanyName || !editRoleTitle) return;
+
+    setIsSavingEdit(true);
+    setEditFeedback(null);
+
+    try {
+      const combinedDeadline = editDeadline ? `${editDeadline}T${editDeadlineTime || "23:59"}:00` : undefined;
+      const res = await updateDrive(editingDrive.id, {
+        companyName: editCompanyName,
+        companyLogo: editCompanyLogo || undefined,
+        companyWebsite: editCompanyWebsite || undefined,
+        roleTitle: editRoleTitle,
+        jobDescription: editJobDescription,
+        location: editLocation,
+        ctcLpa: editCtcLpa ? parseFloat(editCtcLpa) : null,
+        stipendPerMonth: editStipendPerMonth ? parseInt(editStipendPerMonth) : null,
+        isDreamOffer: editIsDreamOffer,
+        sector: editSector,
+        minCgpa: parseFloat(editMinCgpa) || 0,
+        maxBacklogs: parseInt(editMaxBacklogs) || 0,
+        eligibleBranches: editSelectedBranches.length > 0 ? editSelectedBranches : activeTenant.branches,
+        eligibleBatches: editEligibleBatches.length > 0 ? editEligibleBatches : [2025, 2026],
+        deadline: combinedDeadline ? new Date(combinedDeadline).toISOString() : undefined,
+        status: editStatus,
+        attachmentUrl: editAttachmentUrl || undefined,
+        attachmentName: editAttachmentName || undefined,
+        rounds: editRounds,
+      });
+
+      if (res && !res.success) {
+        setEditFeedback({ type: "error", message: res.error || "Failed to update placement drive." });
+        setIsSavingEdit(false);
+        return;
+      }
+
+      setEditFeedback({
+        type: "success",
+        message: `Placement Drive for ${editCompanyName} (${editRoleTitle}) updated successfully!`,
+      });
+
+      setTimeout(() => {
+        setEditingDrive(null);
+        setEditFeedback(null);
+      }, 1200);
+    } catch (err: any) {
+      setEditFeedback({ type: "error", message: err.message || "An unexpected error occurred." });
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
 
   const handleConfirmDeleteDrive = async () => {
     if (!driveToDelete) return;
@@ -806,6 +970,17 @@ function DrivesContent() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
+                          handleOpenEditModal(drive);
+                        }}
+                        title="Edit Placement Drive"
+                        className="p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setDriveToDelete(drive);
                         }}
                         title="Delete Placement Drive"
@@ -846,6 +1021,14 @@ function DrivesContent() {
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenEditModal(selectedDrive)}
+                    className="gap-1.5 text-xs shadow-xs text-primary border-primary/30 hover:bg-primary/10 font-semibold"
+                  >
+                    <Edit3 className="w-3.5 h-3.5 text-primary" /> Edit Drive
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -1255,6 +1438,412 @@ function DrivesContent() {
           targetCount={applications.filter((a) => a.driveId === broadcastModalDrive.id).length || students.length}
         />
       )}
+
+      {/* EDIT PLACEMENT DRIVE MODAL */}
+      <Dialog open={!!editingDrive} onOpenChange={(open) => !open && setEditingDrive(null)}>
+        {editingDrive && (
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8">
+            <DialogHeader className="border-b border-border pb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Edit3 className="w-5 h-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-xl font-black text-foreground">
+                    Edit Placement Drive
+                  </DialogTitle>
+                  <DialogDescription className="text-xs">
+                    Update job specifications, eligibility criteria, compensation, hiring rounds, and status for {editingDrive.companyName}.
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            {editFeedback && (
+              <div
+                className={`mt-4 p-4 rounded-xl border text-xs font-semibold flex items-center gap-2 animate-in fade-in ${
+                  editFeedback.type === "success"
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                    : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                }`}
+              >
+                {editFeedback.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>{editFeedback.message}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditSubmit} className="space-y-6 pt-4">
+              {/* Basic Info */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editCompanyName">Company Name *</Label>
+                  <Input
+                    id="editCompanyName"
+                    placeholder="e.g. Google, Microsoft, Adobe"
+                    value={editCompanyName}
+                    onChange={(e) => setEditCompanyName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editRoleTitle">Job Role / Designation *</Label>
+                  <Input
+                    id="editRoleTitle"
+                    placeholder="e.g. Software Engineer, AI Research Intern"
+                    value={editRoleTitle}
+                    onChange={(e) => setEditRoleTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editCompanyLogo">Company Logo URL</Label>
+                  <Input
+                    id="editCompanyLogo"
+                    placeholder="https://..."
+                    value={editCompanyLogo}
+                    onChange={(e) => setEditCompanyLogo(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editLocation">Job Location</Label>
+                  <Input
+                    id="editLocation"
+                    value={editLocation}
+                    onChange={(e) => setEditLocation(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editCtcLpa">Annual CTC (in Lakhs INR)</Label>
+                  <Input
+                    id="editCtcLpa"
+                    type="number"
+                    step="0.5"
+                    value={editCtcLpa}
+                    onChange={(e) => setEditCtcLpa(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editStipend">Monthly Internship Stipend (₹)</Label>
+                  <Input
+                    id="editStipend"
+                    type="number"
+                    value={editStipendPerMonth}
+                    onChange={(e) => setEditStipendPerMonth(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Status, Sector, Deadline & Dream Offer */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-muted/40 border border-border">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editStatus">Drive Status</Label>
+                  <select
+                    id="editStatus"
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                  >
+                    <option value="PUBLISHED">Published (Open)</option>
+                    <option value="UPCOMING">Upcoming</option>
+                    <option value="REGISTRATION_CLOSED">Registration Closed</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editSector">Sector / Domain</Label>
+                  <select
+                    id="editSector"
+                    value={editSector}
+                    onChange={(e) => setEditSector(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                  >
+                    <option value="IT_PRODUCT">IT Product & SaaS</option>
+                    <option value="IT_SERVICES">IT Services & Tech Consulting</option>
+                    <option value="CORE_ENGINEERING">Core Engineering</option>
+                    <option value="ANALYTICS_DATA_SCIENCE">Analytics & Data Science</option>
+                    <option value="FINANCE_FINTECH">Finance & FinTech</option>
+                    <option value="MANAGEMENT_CONSULTING">Management Consulting</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editDeadline" className="flex items-center gap-1 font-semibold text-xs">
+                    <Calendar className="w-3.5 h-3.5 text-primary" /> Deadline Date
+                  </Label>
+                  <Input
+                    id="editDeadline"
+                    type="date"
+                    value={editDeadline}
+                    onChange={(e) => setEditDeadline(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editDeadlineTime" className="flex items-center gap-1 font-semibold text-xs">
+                    <Clock className="w-3.5 h-3.5 text-primary" /> Deadline Time
+                  </Label>
+                  <Input
+                    id="editDeadlineTime"
+                    type="time"
+                    value={editDeadlineTime}
+                    onChange={(e) => setEditDeadlineTime(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-1">
+                <input
+                  type="checkbox"
+                  id="editDreamOffer"
+                  checked={editIsDreamOffer}
+                  onChange={(e) => setEditIsDreamOffer(e.target.checked)}
+                  className="w-4 h-4 text-primary rounded"
+                />
+                <Label htmlFor="editDreamOffer" className="font-semibold text-xs cursor-pointer">
+                  ✨ Mark as Dream Offer (Quota Exemption)
+                </Label>
+              </div>
+
+              {/* Eligibility Criteria */}
+              <div className="space-y-3">
+                <Label className="font-bold text-sm">Branch Eligibility (Multi-select)</Label>
+                <div className="flex flex-wrap gap-2">
+                  {activeTenant.branches.map((branch) => {
+                    const isSelected = editSelectedBranches.includes(branch);
+                    return (
+                      <button
+                        type="button"
+                        key={branch}
+                        onClick={() => handleEditBranchToggle(branch)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {branch}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="editMinCgpa">Minimum CGPA Required</Label>
+                    <Input
+                      id="editMinCgpa"
+                      type="number"
+                      step="0.1"
+                      value={editMinCgpa}
+                      onChange={(e) => setEditMinCgpa(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="editMaxBacklogs">Max Active Backlogs Allowed</Label>
+                    <Input
+                      id="editMaxBacklogs"
+                      type="number"
+                      value={editMaxBacklogs}
+                      onChange={(e) => setEditMaxBacklogs(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Eligible Batches */}
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="font-semibold text-xs">Eligible Graduation Batches</Label>
+                    <span className="text-[11px] text-muted-foreground">
+                      Selected: {editEligibleBatches.length > 0 ? editEligibleBatches.map(b => `Class of ${b}`).join(", ") : "All Batches"}
+                    </span>
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center gap-2">
+                    {availableBatchOptions.map((b) => {
+                      const isSel = editEligibleBatches.includes(b);
+                      return (
+                        <button
+                          type="button"
+                          key={b}
+                          onClick={() => {
+                            setEditEligibleBatches((prev) =>
+                              isSel ? prev.filter((x) => x !== b) : [...prev, b].sort((x, y) => x - y)
+                            );
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                            isSel
+                              ? "bg-primary text-primary-foreground border-primary shadow-2xs ring-1 ring-primary/40"
+                              : "bg-background text-muted-foreground border-border hover:bg-muted"
+                          }`}
+                        >
+                          Class of {b}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* JD Attachment Document */}
+              <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="font-bold text-sm flex items-center gap-1.5">
+                    <Paperclip className="w-4 h-4 text-primary" /> Job Description Attachment (PDF/DOCX)
+                  </Label>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.txt"
+                        onChange={handleEditJdUpload}
+                        className="hidden"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploadingEditJd}
+                        className="text-xs gap-1.5 pointer-events-none"
+                      >
+                        <FileUp className="w-3.5 h-3.5" />
+                        {isUploadingEditJd ? "Uploading..." : "Upload New JD Document"}
+                      </Button>
+                    </label>
+                    {editAttachmentUrl && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                          <CheckCircle2 className="w-4 h-4" /> {editAttachmentName || "Attached"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditAttachmentUrl("");
+                            setEditAttachmentName("");
+                          }}
+                          className="text-xs text-muted-foreground hover:text-rose-600 p-1"
+                          title="Remove attachment"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Hiring Rounds Configurator */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="font-bold text-sm">Hiring Process & Rounds</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddEditRound}
+                    className="text-xs gap-1"
+                  >
+                    + Add Round
+                  </Button>
+                </div>
+
+                <div className="space-y-2">
+                  {editRounds.map((round, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border"
+                    >
+                      <span className="w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <Input
+                        value={round.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setEditRounds((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, name: val } : r))
+                          );
+                        }}
+                        className="h-8 text-sm"
+                        placeholder="Round Title"
+                      />
+                      <select
+                        value={round.mode}
+                        onChange={(e) => {
+                          const val = e.target.value as any;
+                          setEditRounds((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, mode: val } : r))
+                          );
+                        }}
+                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="ONLINE">Online Assessment</option>
+                        <option value="VIDEO_CALL">Video Call</option>
+                        <option value="OFFLINE">On-Campus / Offline</option>
+                        <option value="HYBRID">Hybrid</option>
+                      </select>
+                      {editRounds.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveEditRound(idx)}
+                          className="p-1 hover:text-red-500 text-muted-foreground transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Job Description */}
+              <div className="space-y-1.5">
+                <Label htmlFor="editJobDesc">Job Description & Responsibilities</Label>
+                <textarea
+                  id="editJobDesc"
+                  rows={4}
+                  value={editJobDescription}
+                  onChange={(e) => setEditJobDescription(e.target.value)}
+                  placeholder="Describe the role requirements, technology stack, and expectations..."
+                  className="w-full rounded-md border border-input bg-background p-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSavingEdit}
+                  onClick={() => setEditingDrive(null)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSavingEdit} className="gap-2 bg-primary text-primary-foreground">
+                  {isSavingEdit ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" /> Saving Changes...
+                    </>
+                  ) : (
+                    "Save & Update Drive"
+                  )}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
 
       {/* Delete Placement Drive Confirmation Modal */}
       <Dialog open={!!driveToDelete} onOpenChange={() => setDriveToDelete(null)}>

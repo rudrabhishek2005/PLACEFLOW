@@ -83,9 +83,9 @@ interface AppStateContextType {
   addTenant: (tenant: any) => Promise<{ success: boolean; data?: any; error?: string }>;
   bulkAddTenants: (tenants: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
   updateTenantSettings: (tenantId: string, updates: Partial<TenantData>) => Promise<void>;
-  deleteTenant: (tenantId: string) => Promise<{ success: boolean; error?: string; message?: string }>;
+  deleteTenant: (tenantId: string) => Promise<{ success: boolean; message?: string; error?: string }>;
   addDrive: (drive: any) => Promise<{ success: boolean; data?: any; error?: string }>;
-  updateDrive: (driveId: string, updates: Partial<DriveData>) => Promise<void>;
+  updateDrive: (driveId: string, updates: Partial<DriveData> | any) => Promise<{ success: boolean; data?: any; error?: string }>;
   deleteDrive: (driveId: string) => Promise<void>;
   updateStudentProfile: (studentId: string, updates: Partial<StudentData>) => Promise<void>;
   bulkAddStudents: (tenantId: string, newStudents: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
@@ -333,16 +333,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateDrive = async (driveId: string, updates: Partial<DriveData>) => {
+  const updateDrive = async (driveId: string, updates: Partial<DriveData> | any) => {
     try {
-      await fetch("/api/drives", {
+      const res = await fetch("/api/drives", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: driveId, ...updates }),
       });
-      await refreshData();
-    } catch (e) {
+      const data = await res.json();
+      if (data.success) {
+        await refreshData();
+        return { success: true, data: data.data };
+      }
+      return { success: false, error: data.error };
+    } catch (e: any) {
       console.error("Failed to update drive:", e);
+      return { success: false, error: e.message };
     }
   };
 
