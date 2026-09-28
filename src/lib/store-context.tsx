@@ -64,6 +64,8 @@ interface AppStateContextType {
   currentRole: CurrentUserRole | null;
   currentTenantId: string | null;
   setCurrentTenantId: (tenantId: string) => void;
+  selectedStudentId: string | null;
+  setSelectedStudentId: (studentId: string | null) => void;
   
   // Real Database Data State
   tenants: TenantData[];
@@ -113,6 +115,24 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setSelectedTenantIdState(tenantId);
     if (typeof window !== "undefined") {
       localStorage.setItem("placeflow_active_tenant_id", tenantId);
+    }
+  };
+
+  const [selectedStudentId, setSelectedStudentIdState] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("placeflow_active_student_id") || null;
+    }
+    return null;
+  });
+
+  const setSelectedStudentId = (studentId: string | null) => {
+    setSelectedStudentIdState(studentId);
+    if (typeof window !== "undefined") {
+      if (studentId) {
+        localStorage.setItem("placeflow_active_student_id", studentId);
+      } else {
+        localStorage.removeItem("placeflow_active_student_id");
+      }
     }
   };
   const [tenants, setTenants] = useState<TenantData[]>([]);
@@ -255,9 +275,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   // Scoped active student resolver:
   // 1. If active user is logged in as a STUDENT, use their authentic profile.
-  // 2. If Super Admin or College Admin is previewing the student view:
-  //    Select an authentic enrolled student from that particular university (tenant).
-  // 3. If no student is enrolled in that university yet, generate a realistic preview student scoped to that campus.
+  // 2. If Super Admin or College Admin (TPO) is previewing the student view:
+  //    Check if a specific student is chosen via selectedStudentId.
+  // 3. Otherwise select the first student from that particular campus (tenant).
+  // 4. If no student is enrolled in that university yet, generate a realistic preview student scoped to that campus.
   const activeStudent: StudentData =
     (currentUser?.role === "STUDENT" && students.find((s) => s.id === currentUser?.id)) ||
     (currentUser?.studentProfile
@@ -285,6 +306,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           frozenAt: currentUser.studentProfile.frozenAt || null,
         }
       : null) ||
+    (selectedStudentId ? students.find((s) => s.id === selectedStudentId && s.tenantId === activeTenant.id) : null) ||
     students.find((s) => s.tenantId === activeTenant.id) ||
     {
       id: `preview-student-${activeTenant.id}`,
@@ -625,6 +647,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         currentRole,
         currentTenantId,
         setCurrentTenantId: setSelectedTenantId,
+        selectedStudentId,
+        setSelectedStudentId,
         tenants,
         drives,
         students,

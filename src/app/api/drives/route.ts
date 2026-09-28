@@ -195,25 +195,34 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "No college tenant found to attach drive to." }, { status: 400 });
     }
 
-    // Auto-sync company to campus directory (Feature 4)
-    let companyRecord = await prisma.company.findFirst({
+    if (!companyName || !companyName.trim()) {
+      return NextResponse.json(
+        { success: false, error: "Company name is required." },
+        { status: 400 }
+      );
+    }
+
+    // Require company to be pre-registered in the campus Companies directory
+    const companyRecord = await prisma.company.findFirst({
       where: {
         tenantId: effectiveTenantId,
-        name: { equals: companyName.trim(), mode: "insensitive" },
+        OR: [
+          { name: { equals: companyName.trim(), mode: "insensitive" } },
+          ...(body.companyId ? [{ id: body.companyId }] : []),
+        ],
       },
     });
 
     if (!companyRecord) {
-      companyRecord = await prisma.company.create({
-        data: {
-          tenantId: effectiveTenantId,
-          name: companyName.trim(),
-          logoUrl: companyLogo || null,
-          website: companyWebsite || null,
-          sector: sector || "IT_PRODUCT",
-          location: location || null,
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Company '${companyName.trim()}' is not registered in the Companies Directory. You must register the company under the Companies tab first before posting a drive.`,
+          requiresRegistration: true,
+          unregisteredCompanyName: companyName.trim(),
         },
-      });
+        { status: 400 }
+      );
     }
 
     let parsedDeadline = new Date(deadline);
@@ -341,25 +350,26 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: "Unauthorized: You can only edit drives for your own campus." }, { status: 403 });
     }
 
-    // Auto-update or create company record if company name changed
+    // Validate company is registered if company name changed
     if (updates.companyName && updates.companyName !== existingDrive.companyName) {
-      let companyRecord = await prisma.company.findFirst({
+      const companyRecord = await prisma.company.findFirst({
         where: {
           tenantId: existingDrive.tenantId,
-          name: { equals: updates.companyName.trim(), mode: "insensitive" },
+          OR: [
+            { name: { equals: updates.companyName.trim(), mode: "insensitive" } },
+            ...(updates.companyId ? [{ id: updates.companyId }] : []),
+          ],
         },
       });
       if (!companyRecord) {
-        companyRecord = await prisma.company.create({
-          data: {
-            tenantId: existingDrive.tenantId,
-            name: updates.companyName.trim(),
-            logoUrl: updates.companyLogo || null,
-            website: updates.companyWebsite || null,
-            sector: updates.sector || existingDrive.sector || "IT_PRODUCT",
-            location: updates.location || existingDrive.location || null,
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Company '${updates.companyName.trim()}' is not registered in the Companies Directory. Please register this company first under the Companies tab.`,
+            requiresRegistration: true,
           },
-        });
+          { status: 400 }
+        );
       }
       updates.companyId = companyRecord.id;
     }

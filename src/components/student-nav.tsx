@@ -33,11 +33,28 @@ import { TenantLogo } from "@/components/tenant-logo";
 
 export function StudentNav() {
   const pathname = usePathname();
-  const { currentUser, tenants, setCurrentTenantId, activeTenant, activeStudent, notifications, markAllNotificationsAsRead, logout } = useAppState();
+  const {
+    currentUser,
+    tenants,
+    setCurrentTenantId,
+    activeTenant,
+    activeStudent,
+    selectedStudentId,
+    setSelectedStudentId,
+    students,
+    notifications,
+    markAllNotificationsAsRead,
+    logout,
+  } = useAppState();
   const [showNotifications, setShowNotifications] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const unreadNotifs = notifications.filter((n) => !n.isRead);
+
+  // Filter students for active tenant
+  const campusStudents = students.filter(
+    (s) => !activeTenant?.id || activeTenant.id === "default" || s.tenantId === activeTenant.id
+  );
 
   const navItems = [
     { href: "/student", label: "Dashboard", icon: Compass },
@@ -64,30 +81,58 @@ export function StudentNav() {
 
   return (
     <>
-      {/* Super Admin Campus Switcher Top Banner */}
+      {/* Super Admin Top Banner with Campus & Student Switcher */}
       {currentUser?.role === "SUPER_ADMIN" && (
-        <div className="bg-purple-950/90 text-purple-200 border-b border-purple-800/60 px-3 sm:px-6 py-2 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 backdrop-blur-md shadow-sm z-50">
+        <div className="bg-purple-950 text-purple-200 border-b border-purple-800/80 px-3 sm:px-6 py-2 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 backdrop-blur-md shadow-sm z-50">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-extrabold uppercase tracking-wider text-[10px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-md shadow-xs">
+            <span className="font-extrabold uppercase tracking-wider text-[10px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-md shadow-xs shrink-0">
               👑 Super Admin Mode
             </span>
-            <span className="text-purple-300 font-medium">Viewing Student Portal for:</span>
-            <select
-              value={activeTenant.id}
-              onChange={(e) => setCurrentTenantId(e.target.value)}
-              className="bg-purple-900/95 text-white font-bold border border-purple-600 rounded-lg px-2.5 py-1 text-xs shadow-inner cursor-pointer"
-            >
-              {tenants.map((t) => (
-                <option key={t.id} value={t.id} className="bg-purple-950 text-white">
-                  {t.name} ({t.subdomain}.placeflow.in)
-                </option>
-              ))}
-            </select>
+            
+            {/* Campus Switcher */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-purple-300 font-medium text-[11px]">Campus:</span>
+              <select
+                value={activeTenant.id}
+                onChange={(e) => {
+                  setCurrentTenantId(e.target.value);
+                  setSelectedStudentId(null);
+                }}
+                className="bg-purple-900 text-white font-bold border border-purple-600 rounded-lg px-2 py-1 text-xs shadow-inner cursor-pointer"
+              >
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id} className="bg-purple-950 text-white">
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Candidate Switcher */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-purple-300 font-medium text-[11px]">Viewing Student:</span>
+              <select
+                value={activeStudent?.id || ""}
+                onChange={(e) => setSelectedStudentId(e.target.value || null)}
+                className="bg-purple-900 text-emerald-300 font-bold border border-purple-600 rounded-lg px-2.5 py-1 text-xs shadow-inner cursor-pointer max-w-[220px] truncate"
+              >
+                {campusStudents.length === 0 ? (
+                  <option value="">No enrolled students (Demo Preview)</option>
+                ) : (
+                  campusStudents.map((s) => (
+                    <option key={s.id} value={s.id} className="bg-purple-950 text-white">
+                      {s.name} ({s.rollNo}) · {s.branch} · CGPA {s.cgpa} {s.isPlaced ? "✓ Placed" : ""}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
           </div>
+
           <div className="flex items-center gap-3">
             <Link
               href="/admin"
-              className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition-colors"
+              className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition-colors text-xs"
             >
               Enter Campus Admin View →
             </Link>
@@ -96,6 +141,65 @@ export function StudentNav() {
               className="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1 rounded-lg shadow-xs transition-all text-xs"
             >
               Super Admin Console
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* TPO / College Admin Top Banner with Campus Student Switcher */}
+      {currentUser?.role === "COLLEGE_ADMIN" && (
+        <div className="bg-slate-900 text-slate-100 border-b border-indigo-500/40 px-3 sm:px-6 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 backdrop-blur-md shadow-md z-50">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="font-black uppercase tracking-wider text-[10px] bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 px-2.5 py-0.5 rounded-lg shadow-xs flex items-center gap-1 shrink-0">
+              🎓 TPO Student Preview Mode
+            </span>
+            <span className="text-slate-300 font-semibold hidden md:inline text-[11px]">
+              {activeTenant.name}:
+            </span>
+            
+            {/* Student Candidate Switcher */}
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="tpo-student-select" className="text-indigo-200 font-medium text-[11px]">
+                Access Candidate View:
+              </label>
+              <select
+                id="tpo-student-select"
+                value={activeStudent?.id || ""}
+                onChange={(e) => setSelectedStudentId(e.target.value || null)}
+                className="bg-slate-800 text-emerald-400 font-bold border border-indigo-500/60 rounded-lg px-2.5 py-1 text-xs shadow-inner cursor-pointer max-w-[260px] sm:max-w-[340px] truncate focus:ring-1 focus:ring-indigo-400"
+              >
+                {campusStudents.length === 0 ? (
+                  <option value="">No enrolled students (Demo Preview)</option>
+                ) : (
+                  campusStudents.map((s) => (
+                    <option key={s.id} value={s.id} className="bg-slate-900 text-white font-normal">
+                      {s.name} ({s.rollNo}) · {s.branch} · CGPA {s.cgpa} {s.isPlaced ? "· [Placed]" : ""}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            {/* Active Student Badge */}
+            {activeStudent && (
+              <span className="hidden lg:inline-flex items-center gap-1 text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-md font-mono">
+                Active: {activeStudent.name} ({activeStudent.rollNo})
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href="/admin/students"
+              className="text-slate-300 hover:text-white text-xs underline font-medium"
+            >
+              Students Directory
+            </Link>
+            <Link
+              href="/admin"
+              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1 rounded-lg shadow-xs transition-all text-xs flex items-center gap-1"
+            >
+              ← Return to TPO Console
             </Link>
           </div>
         </div>

@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { TenantLogo } from "@/components/tenant-logo";
+import { PlacementReportModal } from "@/components/placement-report-modal";
 import {
   Sparkles,
   Briefcase,
@@ -37,11 +38,13 @@ import {
   ListChecks,
   Calculator,
   HelpCircle,
+  FileSpreadsheet,
 } from "lucide-react";
 import { evaluateEligibility } from "@/lib/eligibility";
 
 export default function StudentDashboardPage() {
   const { activeStudent, activeTenant, drives, applications } = useAppState();
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const isStudentFrozen = Boolean(activeStudent.isFrozen);
   const studentApps = applications.filter((a) => a.studentId === activeStudent.id);
@@ -163,6 +166,13 @@ export default function StudentDashboardPage() {
                 <FileCheck className="w-4 h-4 text-emerald-600" /> Track Stages
               </Button>
             </Link>
+            <Button
+              variant="outline"
+              onClick={() => setIsReportModalOpen(true)}
+              className="gap-1.5 text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 bg-card"
+            >
+              <FileSpreadsheet className="w-4 h-4" /> Placement Report &amp; PDF
+            </Button>
           </div>
         </div>
       </div>
@@ -525,6 +535,14 @@ export default function StudentDashboardPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Student Placement Report Modal */}
+      <PlacementReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        currentTenantId={activeTenant.id}
+        userRole="STUDENT"
+      />
     </div>
   );
 }

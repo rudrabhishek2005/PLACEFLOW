@@ -57,7 +57,7 @@ function StudentsDirectoryContent() {
   const searchParams = useSearchParams();
   const action = searchParams.get("action");
 
-  const { activeTenant, students, applications, bulkAddStudents, freezeStudent, bulkFreezeStudents } = useAppState();
+  const { activeTenant, students, applications, bulkAddStudents, freezeStudent, bulkFreezeStudents, setSelectedStudentId } = useAppState();
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(action === "import");
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -881,6 +881,18 @@ function StudentsDirectoryContent() {
                       </td>
                       <td className="p-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedStudentId(student.id);
+                              window.location.href = "/student";
+                            }}
+                            title={`Open student portal view as ${student.name}`}
+                            className="h-7 text-[11px] px-2.5 gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold"
+                          >
+                            <GraduationCap className="w-3 h-3" /> View Portal
+                          </Button>
                           <Button
                             size="sm"
                             variant="outline"

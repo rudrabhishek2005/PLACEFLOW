@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAppState } from "@/lib/store-context";
 import { DriveData, DriveRoundData } from "@/lib/mock-data";
@@ -46,6 +47,17 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
+interface RegisteredCompany {
+  id: string;
+  name: string;
+  logoUrl?: string | null;
+  website?: string | null;
+  sector?: string | null;
+  tier?: string | null;
+  location?: string | null;
+  description?: string | null;
+}
+
 function DrivesContent() {
   const searchParams = useSearchParams();
   const initialDriveId = searchParams.get("driveId");
@@ -70,6 +82,75 @@ function DrivesContent() {
   const [driveToDelete, setDriveToDelete] = useState<DriveData | null>(null);
   const [isDeletingDrive, setIsDeletingDrive] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Registered Companies in Campus Directory
+  const [registeredCompanies, setRegisteredCompanies] = useState<RegisteredCompany[]>([]);
+  const [isLoadingCompanies, setIsLoadingCompanies] = useState(false);
+
+  // Quick Register Modal State
+  const [showQuickRegisterModal, setShowQuickRegisterModal] = useState(false);
+  const [quickRegName, setQuickRegName] = useState("");
+  const [quickRegWebsite, setQuickRegWebsite] = useState("");
+  const [quickRegLogo, setQuickRegLogo] = useState("");
+  const [quickRegSector, setQuickRegSector] = useState("IT_PRODUCT");
+  const [quickRegLocation, setQuickRegLocation] = useState("");
+  const [quickRegTier, setQuickRegTier] = useState("TIER_1");
+  const [quickRegDescription, setQuickRegDescription] = useState("");
+  const [isQuickRegistering, setIsQuickRegistering] = useState(false);
+  const [quickRegError, setQuickRegError] = useState<string | null>(null);
+
+  const fetchRegisteredCompanies = async () => {
+    if (!activeTenant?.id) return;
+    try {
+      setIsLoadingCompanies(true);
+      const res = await fetch(`/api/companies?tenantId=${activeTenant.id}`);
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setRegisteredCompanies(json.data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch registered companies:", err);
+    } finally {
+      setIsLoadingCompanies(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRegisteredCompanies();
+  }, [activeTenant?.id]);
+
+  // New Drive Form State
+  const [companyName, setCompanyName] = useState("");
+  const [companyLogo, setCompanyLogo] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [roleTitle, setRoleTitle] = useState("");
+  const [jobDescription, setJobDescription] = useState("");
+  const [location, setLocation] = useState("");
+  const [ctcLpa, setCtcLpa] = useState("");
+  const [stipendPerMonth, setStipendPerMonth] = useState("");
+  const [isDreamOffer, setIsDreamOffer] = useState(false);
+  const [sector, setSector] = useState<DriveData["sector"]>("IT_PRODUCT");
+  const [minCgpa, setMinCgpa] = useState("6.0");
+  const [maxBacklogs, setMaxBacklogs] = useState("0");
+  const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
+  const [deadline, setDeadline] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 14);
+    return d.toISOString().split("T")[0];
+  });
+  const [deadlineTime, setDeadlineTime] = useState("23:59");
+  const [isSubmittingDrive, setIsSubmittingDrive] = useState(false);
+  const [driveFeedback, setDriveFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [rounds, setRounds] = useState<DriveRoundData[]>([
+    { roundNumber: 1, name: "Online Assessment", mode: "ONLINE" },
+    { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
+  ]);
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
+  const [isUploadingJd, setIsUploadingJd] = useState(false);
+  const [eligibleBatches, setEligibleBatches] = useState<number[]>([new Date().getFullYear()]);
+  const [customBatchInput, setCustomBatchInput] = useState("");
+  const [availableBatchOptions, setAvailableBatchOptions] = useState<number[]>([2024, 2025, 2026, 2027, 2028, 2029, 2030]);
 
   // Edit Drive State
   const [editingDrive, setEditingDrive] = useState<DriveData | null>(null);
@@ -96,6 +177,104 @@ function DrivesContent() {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isUploadingEditJd, setIsUploadingEditJd] = useState(false);
   const [editFeedback, setEditFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const isCompanyRegistered = Boolean(
+    companyName?.trim() &&
+    registeredCompanies.some(
+      (c) => c.name.trim().toLowerCase() === companyName.trim().toLowerCase()
+    )
+  );
+
+  const isEditCompanyRegistered = Boolean(
+    editCompanyName?.trim() &&
+    registeredCompanies.some(
+      (c) => c.name.trim().toLowerCase() === editCompanyName.trim().toLowerCase()
+    )
+  );
+
+  const handleSelectCompany = (selectedName: string) => {
+    setCompanyName(selectedName);
+    const found = registeredCompanies.find(
+      (c) => c.name.trim().toLowerCase() === selectedName.trim().toLowerCase()
+    );
+    if (found) {
+      if (found.logoUrl && !companyLogo) setCompanyLogo(found.logoUrl);
+      if (found.website && !companyWebsite) setCompanyWebsite(found.website);
+      if (found.location && !location) setLocation(found.location);
+      if (found.sector) setSector(found.sector as any);
+    }
+  };
+
+  const handleSelectEditCompany = (selectedName: string) => {
+    setEditCompanyName(selectedName);
+    const found = registeredCompanies.find(
+      (c) => c.name.trim().toLowerCase() === selectedName.trim().toLowerCase()
+    );
+    if (found) {
+      if (found.logoUrl) setEditCompanyLogo(found.logoUrl);
+      if (found.website) setEditCompanyWebsite(found.website);
+      if (found.location) setEditLocation(found.location);
+      if (found.sector) setEditSector(found.sector as any);
+    }
+  };
+
+  const handleQuickRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickRegName.trim()) return;
+    setIsQuickRegistering(true);
+    setQuickRegError(null);
+
+    try {
+      const res = await fetch("/api/companies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenantId: activeTenant.id,
+          name: quickRegName.trim(),
+          website: quickRegWebsite.trim() || undefined,
+          logoUrl: quickRegLogo.trim() || undefined,
+          sector: quickRegSector,
+          tier: quickRegTier,
+          location: quickRegLocation.trim() || undefined,
+          description: quickRegDescription.trim() || undefined,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to register company.");
+      }
+
+      const createdCompany = json.data;
+      await fetchRegisteredCompanies();
+
+      // Automatically populate into current form
+      setCompanyName(createdCompany.name);
+      if (createdCompany.logoUrl) setCompanyLogo(createdCompany.logoUrl);
+      if (createdCompany.website) setCompanyWebsite(createdCompany.website);
+      if (createdCompany.location) setLocation(createdCompany.location);
+      if (createdCompany.sector) setSector(createdCompany.sector as any);
+
+      if (editingDrive) {
+        setEditCompanyName(createdCompany.name);
+        if (createdCompany.logoUrl) setEditCompanyLogo(createdCompany.logoUrl);
+        if (createdCompany.website) setEditCompanyWebsite(createdCompany.website);
+        if (createdCompany.location) setEditLocation(createdCompany.location);
+        if (createdCompany.sector) setEditSector(createdCompany.sector as any);
+      }
+
+      setShowQuickRegisterModal(false);
+      setQuickRegName("");
+      setQuickRegWebsite("");
+      setQuickRegLogo("");
+      setQuickRegLocation("");
+      setQuickRegDescription("");
+    } catch (err: any) {
+      setQuickRegError(err.message || "An error occurred during company registration.");
+    } finally {
+      setIsQuickRegistering(false);
+    }
+  };
 
   const handleOpenEditModal = (drive: DriveData) => {
     setEditingDrive(drive);
@@ -183,6 +362,14 @@ function DrivesContent() {
     e.preventDefault();
     if (!editingDrive || !editCompanyName || !editRoleTitle) return;
 
+    if (!isEditCompanyRegistered) {
+      setEditFeedback({
+        type: "error",
+        message: `Cannot update drive: "${editCompanyName}" is not registered in the Companies Directory. Please register the company first.`,
+      });
+      return;
+    }
+
     setIsSavingEdit(true);
     setEditFeedback(null);
 
@@ -249,39 +436,6 @@ function DrivesContent() {
       setIsDeletingDrive(false);
     }
   };
-
-  // New Drive Form State
-  const [companyName, setCompanyName] = useState("");
-  const [companyLogo, setCompanyLogo] = useState("");
-  const [companyWebsite, setCompanyWebsite] = useState("");
-  const [roleTitle, setRoleTitle] = useState("");
-  const [jobDescription, setJobDescription] = useState("");
-  const [location, setLocation] = useState("");
-  const [ctcLpa, setCtcLpa] = useState("");
-  const [stipendPerMonth, setStipendPerMonth] = useState("");
-  const [isDreamOffer, setIsDreamOffer] = useState(false);
-  const [sector, setSector] = useState<DriveData["sector"]>("IT_PRODUCT");
-  const [minCgpa, setMinCgpa] = useState("6.0");
-  const [maxBacklogs, setMaxBacklogs] = useState("0");
-  const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
-  const [deadline, setDeadline] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 14);
-    return d.toISOString().split("T")[0];
-  });
-  const [deadlineTime, setDeadlineTime] = useState("23:59");
-  const [isSubmittingDrive, setIsSubmittingDrive] = useState(false);
-  const [driveFeedback, setDriveFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
-  const [rounds, setRounds] = useState<DriveRoundData[]>([
-    { roundNumber: 1, name: "Online Assessment", mode: "ONLINE" },
-    { roundNumber: 2, name: "Technical Interview", mode: "VIDEO_CALL" },
-  ]);
-  const [attachmentUrl, setAttachmentUrl] = useState("");
-  const [attachmentName, setAttachmentName] = useState("");
-  const [isUploadingJd, setIsUploadingJd] = useState(false);
-  const [eligibleBatches, setEligibleBatches] = useState<number[]>([new Date().getFullYear()]);
-  const [customBatchInput, setCustomBatchInput] = useState("");
-  const [availableBatchOptions, setAvailableBatchOptions] = useState<number[]>([2024, 2025, 2026, 2027, 2028, 2029, 2030]);
 
   const handleAddCustomBatch = () => {
     const val = parseInt(customBatchInput.trim(), 10);
@@ -412,6 +566,14 @@ function DrivesContent() {
   const handleCreateDriveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!companyName || !roleTitle || !deadline) return;
+
+    if (!isCompanyRegistered) {
+      setDriveFeedback({
+        type: "error",
+        message: `Cannot post drive: "${companyName}" is not registered in the campus directory. You must register the company first before posting the drive.`,
+      });
+      return;
+    }
 
     setIsSubmittingDrive(true);
     setDriveFeedback(null);
@@ -555,15 +717,89 @@ function DrivesContent() {
             <form onSubmit={handleCreateDriveSubmit} className="space-y-6">
               {/* Basic Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="companyName">Company Name *</Label>
-                  <Input
-                    id="companyName"
-                    placeholder="e.g. NVIDIA, Oracle, Adobe"
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    required
-                  />
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="companyName" className="font-semibold text-xs flex items-center gap-1">
+                      <Building2 className="w-3.5 h-3.5 text-primary" /> Registered Company *
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickRegName(companyName.trim());
+                        setShowQuickRegisterModal(true);
+                      }}
+                      className="text-[11px] text-primary hover:underline font-bold flex items-center gap-0.5"
+                    >
+                      <PlusCircle className="w-3 h-3" /> Register New
+                    </button>
+                  </div>
+
+                  <div className="relative">
+                    <Input
+                      id="companyName"
+                      list="registered-companies-list"
+                      placeholder="Select or type registered company..."
+                      value={companyName}
+                      onChange={(e) => handleSelectCompany(e.target.value)}
+                      required
+                      className={
+                        companyName.trim()
+                          ? isCompanyRegistered
+                            ? "border-emerald-500/50 pr-8 bg-emerald-500/[0.02]"
+                            : "border-amber-500/50 pr-8 bg-amber-500/[0.02]"
+                          : ""
+                      }
+                    />
+                    <datalist id="registered-companies-list">
+                      {registeredCompanies.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.sector ? `${c.sector} · ${c.location || "On-Campus"}` : ""}
+                        </option>
+                      ))}
+                    </datalist>
+                    {companyName.trim() && (
+                      <div className="absolute right-2.5 top-2.5 pointer-events-none">
+                        {isCompanyRegistered ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Registered Company Status Badge or Warning */}
+                  {companyName.trim() ? (
+                    isCompanyRegistered ? (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Registered company verified in directory
+                      </p>
+                    ) : (
+                      <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs space-y-1.5 animate-in fade-in">
+                        <div className="flex items-start gap-1.5 font-semibold text-[11px]">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>&quot;{companyName.trim()}&quot; is not registered. You cannot post a drive until this company is registered.</span>
+                        </div>
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              setQuickRegName(companyName.trim());
+                              setShowQuickRegisterModal(true);
+                            }}
+                            className="h-6 text-[11px] bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-md px-2 gap-1"
+                          >
+                            <PlusCircle className="w-3 h-3" /> Register &quot;{companyName.trim()}&quot; Now
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      Pick a company from {registeredCompanies.length} registered campus partner(s).
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -905,11 +1141,17 @@ function DrivesContent() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmittingDrive} className="gap-2">
+                <Button
+                  type="submit"
+                  disabled={isSubmittingDrive || !isCompanyRegistered}
+                  className="gap-2"
+                >
                   {isSubmittingDrive ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" /> Publishing Drive...
                     </>
+                  ) : !isCompanyRegistered && companyName.trim() ? (
+                    "Register Company First to Publish"
                   ) : (
                     "Publish Placement Drive"
                   )}
@@ -1479,15 +1721,76 @@ function DrivesContent() {
             <form onSubmit={handleSaveEditSubmit} className="space-y-6 pt-4">
               {/* Basic Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="editCompanyName">Company Name *</Label>
-                  <Input
-                    id="editCompanyName"
-                    placeholder="e.g. Google, Microsoft, Adobe"
-                    value={editCompanyName}
-                    onChange={(e) => setEditCompanyName(e.target.value)}
-                    required
-                  />
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="editCompanyName" className="font-semibold text-xs flex items-center gap-1">
+                      <Building2 className="w-3.5 h-3.5 text-primary" /> Registered Company *
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickRegName(editCompanyName.trim());
+                        setShowQuickRegisterModal(true);
+                      }}
+                      className="text-[11px] text-primary hover:underline font-bold flex items-center gap-0.5"
+                    >
+                      <PlusCircle className="w-3 h-3" /> Register New
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      id="editCompanyName"
+                      list="edit-registered-companies-list"
+                      placeholder="Select or type registered company..."
+                      value={editCompanyName}
+                      onChange={(e) => handleSelectEditCompany(e.target.value)}
+                      required
+                      className={
+                        editCompanyName.trim()
+                          ? isEditCompanyRegistered
+                            ? "border-emerald-500/50 pr-8 bg-emerald-500/[0.02]"
+                            : "border-amber-500/50 pr-8 bg-amber-500/[0.02]"
+                          : ""
+                      }
+                    />
+                    <datalist id="edit-registered-companies-list">
+                      {registeredCompanies.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.sector ? `${c.sector} · ${c.location || "On-Campus"}` : ""}
+                        </option>
+                      ))}
+                    </datalist>
+                    {editCompanyName.trim() && (
+                      <div className="absolute right-2.5 top-2.5 pointer-events-none">
+                        {isEditCompanyRegistered ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {editCompanyName.trim() && !isEditCompanyRegistered && (
+                    <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs space-y-1.5 animate-in fade-in">
+                      <div className="flex items-start gap-1.5 font-semibold text-[11px]">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>&quot;{editCompanyName.trim()}&quot; is not registered. Please register the company first.</span>
+                      </div>
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => {
+                            setQuickRegName(editCompanyName.trim());
+                            setShowQuickRegisterModal(true);
+                          }}
+                          className="h-6 text-[11px] bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-md px-2 gap-1"
+                        >
+                          <PlusCircle className="w-3 h-3" /> Register &quot;{editCompanyName.trim()}&quot; Now
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -1830,11 +2133,17 @@ function DrivesContent() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSavingEdit} className="gap-2 bg-primary text-primary-foreground">
+                <Button
+                  type="submit"
+                  disabled={isSavingEdit || !isEditCompanyRegistered}
+                  className="gap-2 bg-primary text-primary-foreground"
+                >
                   {isSavingEdit ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" /> Saving Changes...
                     </>
+                  ) : !isEditCompanyRegistered ? (
+                    "Register Company First"
                   ) : (
                     "Save & Update Drive"
                   )}
@@ -1843,6 +2152,144 @@ function DrivesContent() {
             </form>
           </DialogContent>
         )}
+      </Dialog>
+
+      {/* Quick Register Company Modal */}
+      <Dialog open={showQuickRegisterModal} onOpenChange={setShowQuickRegisterModal}>
+        <DialogContent className="max-w-md rounded-3xl p-6">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-lg font-black text-foreground">
+                  Register New Company
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  Register this organization in your campus directory to enable posting placement drives.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {quickRegError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{quickRegError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleQuickRegisterSubmit} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="quickRegName" className="text-xs font-semibold">Company Name *</Label>
+              <Input
+                id="quickRegName"
+                placeholder="e.g. Google, Microsoft, Adobe"
+                value={quickRegName}
+                onChange={(e) => setQuickRegName(e.target.value)}
+                required
+                className="text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="quickRegSector" className="text-xs font-semibold">Sector / Domain</Label>
+                <select
+                  id="quickRegSector"
+                  value={quickRegSector}
+                  onChange={(e) => setQuickRegSector(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                >
+                  <option value="IT_PRODUCT">IT Product & SaaS</option>
+                  <option value="IT_SERVICES">IT Services & Tech Consulting</option>
+                  <option value="CORE_ENGINEERING">Core Engineering</option>
+                  <option value="ANALYTICS_DATA_SCIENCE">Analytics & Data Science</option>
+                  <option value="FINANCE_FINTECH">Finance & FinTech</option>
+                  <option value="MANAGEMENT_CONSULTING">Management Consulting</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="quickRegTier" className="text-xs font-semibold">Company Tier</Label>
+                <select
+                  id="quickRegTier"
+                  value={quickRegTier}
+                  onChange={(e) => setQuickRegTier(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                >
+                  <option value="TIER_1">Tier 1 (Dream / Super Dream)</option>
+                  <option value="TIER_2">Tier 2 (Core / Marquee)</option>
+                  <option value="TIER_3">Tier 3 (Mass / Regular)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="quickRegWebsite" className="text-xs font-semibold">Official Website</Label>
+                <Input
+                  id="quickRegWebsite"
+                  placeholder="https://..."
+                  value={quickRegWebsite}
+                  onChange={(e) => setQuickRegWebsite(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="quickRegLocation" className="text-xs font-semibold">Headquarters / Location</Label>
+                <Input
+                  id="quickRegLocation"
+                  placeholder="e.g. Bangalore, Hyderabad"
+                  value={quickRegLocation}
+                  onChange={(e) => setQuickRegLocation(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="quickRegLogo" className="text-xs font-semibold">Company Logo URL (Optional)</Label>
+              <Input
+                id="quickRegLogo"
+                placeholder="https://... (SVG / PNG)"
+                value={quickRegLogo}
+                onChange={(e) => setQuickRegLogo(e.target.value)}
+                className="text-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isQuickRegistering}
+                onClick={() => setShowQuickRegisterModal(false)}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isQuickRegistering || !quickRegName.trim()}
+                className="text-xs gap-1.5 bg-primary text-primary-foreground font-bold"
+              >
+                {isQuickRegistering ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Registering...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Register & Continue
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
       </Dialog>
 
       {/* Delete Placement Drive Confirmation Modal */}
