@@ -219,42 +219,44 @@ export default function StudentDashboardPage() {
       {/* Elevated Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4.5">
         {/* Metric 1: CGPA */}
-        <Card className="glow-card border-border/80 hover:border-primary/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200 hover:-translate-y-0.5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-4">
+        <Card className="glow-card border-border/80 border-t-4 border-t-primary hover:border-primary/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
               Academic CGPA
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shadow-2xs">
               <Award className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent className="p-4 pt-0">
+          <CardContent className="p-5 pt-0">
             <div className="text-3xl font-black tracking-tight text-foreground">{activeStudent.cgpa.toFixed(2)}</div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1.5">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
               <span>Active Backlogs:</span>
               <strong className={`font-mono font-bold ${activeStudent.activeBacklogs === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"}`}>
                 {activeStudent.activeBacklogs}
               </strong>
               {activeStudent.activeBacklogs === 0 && (
-                <span className="px-1.5 py-0.2 rounded-md bg-emerald-500/10 text-emerald-600 text-[10px] font-bold">✓ Clear</span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
+                  ✓ Clear
+                </span>
               )}
             </div>
           </CardContent>
         </Card>
 
         {/* Metric 2: Active Applications */}
-        <Card className="glow-card border-border/80 hover:border-indigo-500/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200 hover:-translate-y-0.5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-4">
+        <Card className="glow-card border-border/80 border-t-4 border-t-indigo-500 hover:border-indigo-500/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
               My Applications
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold shadow-2xs">
               <FileCheck className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent className="p-4 pt-0">
+          <CardContent className="p-5 pt-0">
             <div className="text-3xl font-black tracking-tight text-indigo-600 dark:text-indigo-400">{studentApps.length}</div>
-            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
+            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5">
               <span>In active rounds:</span>
               <strong className="text-foreground font-bold font-mono">
                 {studentApps.filter((a) => a.status === "IN_PROGRESS" || a.status === "SHORTLISTED" || a.status === "APPLIED").length}
@@ -264,37 +266,37 @@ export default function StudentDashboardPage() {
         </Card>
 
         {/* Metric 3: Eligible Drives */}
-        <Card className="glow-card border-border/80 hover:border-emerald-500/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200 hover:-translate-y-0.5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-4">
+        <Card className="glow-card border-border/80 border-t-4 border-t-emerald-500 hover:border-emerald-500/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
               Eligible Openings
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold shadow-2xs">
               <Briefcase className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent className="p-4 pt-0">
+          <CardContent className="p-5 pt-0">
             <div className="text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">{eligibleDrives.length}</div>
-            <p className="text-xs text-muted-foreground mt-1.5">
-              Criteria match with your branch ({activeStudent.branch})
+            <p className="text-xs text-muted-foreground mt-2">
+              Criteria match with branch ({activeStudent.branch})
             </p>
           </CardContent>
         </Card>
 
         {/* Metric 4: Dream Offers */}
-        <Card className="glow-card border-border/80 hover:border-amber-500/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200 hover:-translate-y-0.5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-4">
+        <Card className="glow-card border-border/80 border-t-4 border-t-amber-500 hover:border-amber-500/50 shadow-sm bg-card/95 backdrop-blur-md rounded-2xl transition-all duration-200">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
               Dream Tier Drives
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold shadow-2xs">
               <Sparkles className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent className="p-4 pt-0">
+          <CardContent className="p-5 pt-0">
             <div className="text-3xl font-black tracking-tight text-amber-600 dark:text-amber-400">{dreamDrivesCount}</div>
-            <p className="text-xs text-muted-foreground mt-1.5">
-              High CTC (≥ 15 LPA) or Super Dream
+            <p className="text-xs text-muted-foreground mt-2">
+              High CTC (≥ 15 LPA) &amp; Super Dream
             </p>
           </CardContent>
         </Card>

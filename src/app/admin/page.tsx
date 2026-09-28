@@ -178,20 +178,20 @@ export default function CollegeAdminDashboard() {
 
       {/* KPI Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
-        <Card className="glow-card border-border/70 hover:border-primary/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <Card className="glow-card border-border/80 border-t-4 border-t-primary hover:border-primary/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Total Students
             </CardTitle>
-            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-              <Users className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shadow-2xs">
+              <Users className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-extrabold tracking-tight">{totalStudents}</div>
-            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+          <CardContent className="p-5 pt-0">
+            <div className="text-3xl font-black tracking-tight text-foreground">{totalStudents}</div>
+            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
               {placedStudents > 0 ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                   {placedStudents} placed so far
                 </span>
               ) : (
@@ -201,35 +201,35 @@ export default function CollegeAdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glow-card border-border/70 hover:border-emerald-500/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <Card className="glow-card border-border/80 border-t-4 border-t-emerald-500 hover:border-emerald-500/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Placement Rate
             </CardTitle>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
-              <GraduationCap className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold shadow-2xs">
+              <GraduationCap className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-extrabold tracking-tight text-emerald-600">{placementRate}%</div>
-            <p className="text-xs text-muted-foreground mt-1.5">
+          <CardContent className="p-5 pt-0">
+            <div className="text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">{placementRate}%</div>
+            <p className="text-xs text-muted-foreground mt-2">
               <span className="font-bold text-foreground">{placedStudents}</span> of {totalStudents} batch students placed
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glow-card border-border/70 hover:border-indigo-500/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <Card className="glow-card border-border/80 border-t-4 border-t-indigo-500 hover:border-indigo-500/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Active Drives
             </CardTitle>
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold">
-              <Briefcase className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold shadow-2xs">
+              <Briefcase className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-extrabold tracking-tight">{activeDrivesCount}</div>
-            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
+          <CardContent className="p-5 pt-0">
+            <div className="text-3xl font-black tracking-tight text-indigo-600 dark:text-indigo-400">{activeDrivesCount}</div>
+            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               {closingSoon > 0 ? (
                 <span className="text-amber-600 font-semibold">{closingSoon} closing this week</span>
@@ -240,21 +240,21 @@ export default function CollegeAdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glow-card border-border/70 hover:border-amber-500/40 transition-all shadow-xs bg-card/90 backdrop-blur-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <Card className="glow-card border-border/80 border-t-4 border-t-amber-500 hover:border-amber-500/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Highest Package
             </CardTitle>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold">
-              <Award className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold shadow-2xs">
+              <Award className="w-4.5 h-4.5" />
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-extrabold tracking-tight text-foreground">
+          <CardContent className="p-5 pt-0">
+            <div className="text-3xl font-black tracking-tight text-foreground">
               {highestPkg > 0 ? `₹${highestPkg} LPA` : "—"}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">
-              Average: <span className="font-bold text-foreground">{avgPkg > 0 ? `₹${avgPkg} LPA` : "—"}</span>
+            <p className="text-xs text-muted-foreground mt-2">
+              Average: <span className="font-bold text-foreground font-mono">{avgPkg > 0 ? `₹${avgPkg} LPA` : "—"}</span>
             </p>
           </CardContent>
         </Card>
