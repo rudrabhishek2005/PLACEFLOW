@@ -41,6 +41,7 @@ import {
   Globe,
   MapPin,
   Layers,
+  ArrowLeft,
 } from "lucide-react";
 import { evaluateEligibility } from "@/lib/eligibility";
 import { BroadcastModal } from "@/components/broadcast-modal";
@@ -724,6 +725,780 @@ function DrivesContent() {
     link.click();
     document.body.removeChild(link);
   };
+
+  if (editingDrive) {
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto pb-24 animate-in fade-in-50 duration-200">
+        {/* Top Header & Breadcrumb */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-primary/15 via-indigo-500/10 to-card border border-primary/25 shadow-xl">
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setEditingDrive(null)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Placement Drives Directory
+            </button>
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-card border-2 border-primary/20 p-2 flex items-center justify-center shrink-0 shadow-md">
+                {editCompanyLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={editCompanyLogo} alt={editCompanyName} className="w-full h-full object-contain" />
+                ) : (
+                  <Building2 className="w-8 h-8 text-primary" />
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+                    Edit {editCompanyName || "Placement Drive"}
+                  </h1>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+                    editStatus === "PUBLISHED"
+                      ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                      : editStatus === "ONGOING"
+                      ? "bg-sky-500/15 text-sky-600 border border-sky-500/30"
+                      : "bg-muted text-muted-foreground border border-border"
+                  }`}>
+                    {editStatus ? String(editStatus).replace(/_/g, " ") : "DRAFT"}
+                  </span>
+                  {editIsDreamOffer && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30 flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5" /> Dream Offer
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Role: <strong className="text-foreground">{editRoleTitle || "Not Specified"}</strong> · Campus: {activeTenant.name}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 self-start sm:self-auto">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingDrive(null)}
+              disabled={isSavingEdit}
+              className="text-xs font-bold rounded-xl"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={(e) => handleSaveEditSubmit(e as any)}
+              disabled={isSavingEdit || !isEditCompanyRegistered}
+              className="text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-md shadow-primary/25"
+            >
+              {isSavingEdit ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving Changes...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Save &amp; Update Drive
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+
+        {/* Feedback Alert */}
+        {editFeedback && (
+          <div
+            className={`p-4 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 animate-in fade-in ${
+              editFeedback.type === "success"
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+            }`}
+          >
+            {editFeedback.type === "success" ? (
+              <CheckCircle2 className="w-4.5 h-4.5 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4.5 h-4.5 shrink-0" />
+            )}
+            <span>{editFeedback.message}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSaveEditSubmit} className="space-y-6">
+          {/* Card 1: Organization & Role Specifications */}
+          <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
+              <div className="flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-primary" />
+                <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                  1. Organization &amp; Role Details
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Specify the recruiting company, role designation, photo logo, work location, and sector.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Registered Company */}
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="editCompanyName" className="font-semibold text-xs flex items-center gap-1">
+                      Registered Company *
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickRegName(editCompanyName.trim());
+                        setShowQuickRegisterModal(true);
+                      }}
+                      className="text-[11px] text-primary hover:underline font-bold flex items-center gap-0.5"
+                    >
+                      <PlusCircle className="w-3 h-3" /> Quick Register
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      id="editCompanyName"
+                      list="edit-registered-companies-list"
+                      placeholder="Select registered company..."
+                      value={editCompanyName}
+                      onChange={(e) => handleSelectEditCompany(e.target.value)}
+                      required
+                      className={
+                        editCompanyName.trim()
+                          ? isEditCompanyRegistered
+                            ? "border-emerald-500/50 pr-8 bg-emerald-500/[0.02]"
+                            : "border-amber-500/50 pr-8 bg-amber-500/[0.02]"
+                          : ""
+                      }
+                    />
+                    <datalist id="edit-registered-companies-list">
+                      {registeredCompanies.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.sector ? `${c.sector} · ${c.location || "On-Campus"}` : ""}
+                        </option>
+                      ))}
+                    </datalist>
+                    {editCompanyName.trim() && (
+                      <div className="absolute right-2.5 top-2.5 pointer-events-none">
+                        {isEditCompanyRegistered ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {editCompanyName.trim() && !isEditCompanyRegistered && (
+                    <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs space-y-1">
+                      <div className="flex items-start gap-1 font-semibold text-[11px]">
+                        <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
+                        <span>&quot;{editCompanyName.trim()}&quot; is not in your campus directory.</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Role Title */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="editRoleTitle" className="text-xs font-semibold">Job Role / Designation *</Label>
+                  <Input
+                    id="editRoleTitle"
+                    placeholder="e.g. Software Engineer, Data Scientist"
+                    value={editRoleTitle}
+                    onChange={(e) => setEditRoleTitle(e.target.value)}
+                    required
+                    className="text-xs"
+                  />
+                </div>
+
+                {/* Company Logo Photo Upload */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="editCompanyLogo" className="text-xs font-semibold flex items-center gap-1">
+                      <ImageIcon className="w-3.5 h-3.5 text-primary" /> Company Logo / Photo
+                    </Label>
+                    <label className="cursor-pointer text-[11px] text-primary hover:underline font-bold flex items-center gap-1">
+                      <Upload className="w-3 h-3" />
+                      {isUploadingEditLogo ? "Uploading..." : "Upload Photo"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleEditLogoUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-9 h-9 rounded-xl bg-muted border border-border flex items-center justify-center shrink-0 overflow-hidden font-bold text-xs text-primary shadow-2xs">
+                      {editCompanyLogo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={editCompanyLogo}
+                          alt="Logo Preview"
+                          className="w-full h-full object-contain p-1"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <Building2 className="w-4 h-4 text-muted-foreground" />
+                      )}
+                    </div>
+                    <Input
+                      id="editCompanyLogo"
+                      placeholder="https://... or click Upload Photo"
+                      value={editCompanyLogo}
+                      onChange={(e) => setEditCompanyLogo(e.target.value)}
+                      className="text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Location */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="editLocation" className="text-xs font-semibold flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-primary" /> Job Location
+                  </Label>
+                  <Input
+                    id="editLocation"
+                    placeholder="e.g. Bangalore, Hyderabad / Hybrid"
+                    value={editLocation}
+                    onChange={(e) => setEditLocation(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                {/* Website */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="editCompanyWebsite" className="text-xs font-semibold flex items-center gap-1">
+                    <Globe className="w-3.5 h-3.5 text-primary" /> Company Website
+                  </Label>
+                  <Input
+                    id="editCompanyWebsite"
+                    placeholder="https://company.com"
+                    value={editCompanyWebsite}
+                    onChange={(e) => setEditCompanyWebsite(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                {/* Sector */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="editSector" className="text-xs font-semibold">Sector / Domain</Label>
+                  <select
+                    id="editSector"
+                    value={editSector}
+                    onChange={(e) => setEditSector(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                  >
+                    <option value="IT_PRODUCT">IT Product &amp; SaaS</option>
+                    <option value="IT_SERVICES">IT Services &amp; Tech Consulting</option>
+                    <option value="CORE_ENGINEERING">Core Engineering</option>
+                    <option value="ANALYTICS_DATA_SCIENCE">Analytics &amp; Data Science</option>
+                    <option value="FINANCE_FINTECH">Finance &amp; FinTech</option>
+                    <option value="MANAGEMENT_CONSULTING">Management Consulting</option>
+                  </select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 2: Compensation & Offer Classification */}
+          <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-500" />
+                <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                  2. Compensation &amp; Offer Classification
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Set the annual CTC package in LPA and monthly internship stipend.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editCtcLpa" className="text-xs font-bold">Annual Package CTC (₹ in LPA) *</Label>
+                  <Input
+                    id="editCtcLpa"
+                    type="number"
+                    step="0.5"
+                    placeholder="e.g. 14.5"
+                    value={editCtcLpa}
+                    onChange={(e) => setEditCtcLpa(e.target.value)}
+                    className="text-xs font-bold"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editStipend" className="text-xs font-bold">Monthly Internship Stipend (₹)</Label>
+                  <Input
+                    id="editStipend"
+                    type="number"
+                    placeholder="e.g. 45000"
+                    value={editStipendPerMonth}
+                    onChange={(e) => setEditStipendPerMonth(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-6">
+                  <input
+                    type="checkbox"
+                    id="editDreamOffer"
+                    checked={editIsDreamOffer}
+                    onChange={(e) => setEditIsDreamOffer(e.target.checked)}
+                    className="w-4 h-4 text-primary rounded"
+                  />
+                  <Label htmlFor="editDreamOffer" className="font-bold text-xs cursor-pointer text-foreground">
+                    ✨ Mark as Dream Offer (Quota Exemption)
+                  </Label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 3: Publishing Status & Application Deadline */}
+          <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-primary" />
+                <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                  3. Publishing Status &amp; Timeline
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Control drive availability, registration cutoff date, and application deadline time.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editStatus" className="text-xs font-semibold">Drive Status</Label>
+                  <select
+                    id="editStatus"
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs font-bold"
+                  >
+                    <option value="PUBLISHED">Published (Open for Applications)</option>
+                    <option value="UPCOMING">Upcoming (Announced)</option>
+                    <option value="REGISTRATION_CLOSED">Registration Closed</option>
+                    <option value="COMPLETED">Completed / Concluded</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editDeadline" className="flex items-center gap-1 font-semibold text-xs">
+                    <Calendar className="w-3.5 h-3.5 text-primary" /> Deadline Date
+                  </Label>
+                  <Input
+                    id="editDeadline"
+                    type="date"
+                    value={editDeadline}
+                    onChange={(e) => setEditDeadline(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editDeadlineTime" className="flex items-center gap-1 font-semibold text-xs">
+                    <Clock className="w-3.5 h-3.5 text-primary" /> Deadline Time
+                  </Label>
+                  <Input
+                    id="editDeadlineTime"
+                    type="time"
+                    value={editDeadlineTime}
+                    onChange={(e) => setEditDeadlineTime(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 4: Candidate Eligibility & Target Batches */}
+          <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-indigo-500" />
+                <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                  4. Candidate Eligibility Criteria
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Select permissible branches, cutoff CGPA, active backlog limits, and graduation batches.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              {/* Branches Multi-select */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="font-bold text-xs">Eligible Branches (Multi-Select)</Label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditSelectedBranches([...activeTenant.branches])}
+                      className="text-[11px] text-primary hover:underline font-bold"
+                    >
+                      Select All
+                    </button>
+                    <span className="text-muted-foreground">•</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditSelectedBranches([])}
+                      className="text-[11px] text-muted-foreground hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {activeTenant.branches.map((branch) => {
+                    const isSelected = editSelectedBranches.includes(branch);
+                    return (
+                      <button
+                        type="button"
+                        key={branch}
+                        onClick={() => handleEditBranchToggle(branch)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {branch}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editMinCgpa" className="text-xs font-semibold">Minimum CGPA Required</Label>
+                  <Input
+                    id="editMinCgpa"
+                    type="number"
+                    step="0.1"
+                    placeholder="e.g. 7.0"
+                    value={editMinCgpa}
+                    onChange={(e) => setEditMinCgpa(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="editMaxBacklogs" className="text-xs font-semibold">Max Active Backlogs Allowed</Label>
+                  <Input
+                    id="editMaxBacklogs"
+                    type="number"
+                    value={editMaxBacklogs}
+                    onChange={(e) => setEditMaxBacklogs(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Target Batches */}
+              <div className="space-y-2 pt-2">
+                <Label className="font-bold text-xs">Eligible Graduation Batches</Label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {availableBatchOptions.map((b) => {
+                    const isSel = editEligibleBatches.includes(b);
+                    return (
+                      <button
+                        type="button"
+                        key={b}
+                        onClick={() => {
+                          setEditEligibleBatches((prev) =>
+                            isSel ? prev.filter((x) => x !== b) : [...prev, b].sort((x, y) => x - y)
+                          );
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          isSel
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs ring-1 ring-primary/40"
+                            : "bg-background text-muted-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        Class of {b}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 5: Job Description & Attachments */}
+          <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-emerald-500" />
+                <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                  5. Job Description &amp; Attachments
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Write detailed job responsibilities and attach official recruitment brochures or JD documents.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="editJobDesc" className="text-xs font-semibold">Detailed Job Description &amp; Responsibilities</Label>
+                <textarea
+                  id="editJobDesc"
+                  rows={5}
+                  value={editJobDescription}
+                  onChange={(e) => setEditJobDescription(e.target.value)}
+                  placeholder="Describe the role requirements, technology stack, responsibilities, and selection parameters..."
+                  className="w-full rounded-xl border border-input bg-background p-3.5 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed"
+                />
+              </div>
+
+              <div className="p-4 rounded-2xl bg-muted/30 border border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                    <Paperclip className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-foreground block">
+                      {editAttachmentName || "Official Job Description (PDF/DOCX)"}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {editAttachmentUrl ? "Document attached & visible to candidates" : "Upload document to attach to drive"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="cursor-pointer">
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.txt"
+                      onChange={handleEditJdUpload}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isUploadingEditJd}
+                      className="text-xs gap-1.5 pointer-events-none h-8 rounded-xl"
+                    >
+                      <FileUp className="w-3.5 h-3.5" />
+                      {isUploadingEditJd ? "Uploading..." : editAttachmentUrl ? "Replace File" : "Upload Document"}
+                    </Button>
+                  </label>
+                  {editAttachmentUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditAttachmentUrl("");
+                        setEditAttachmentName("");
+                      }}
+                      className="text-xs text-muted-foreground hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-500/10 transition-colors"
+                      title="Remove attachment"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 6: Hiring Process & Assessment Rounds */}
+          <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-muted/20 border-b border-border/80 p-5 flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-primary" />
+                  <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                    6. Hiring Process &amp; Assessment Rounds
+                  </CardTitle>
+                </div>
+                <CardDescription className="text-xs mt-0.5">
+                  Configure assessment phases, interview rounds, and evaluation modes.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddEditRound}
+                className="h-8 text-xs gap-1 font-semibold rounded-xl"
+              >
+                + Add Assessment Round
+              </Button>
+            </CardHeader>
+            <CardContent className="p-6 space-y-3">
+              {editRounds.map((round, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 p-3.5 rounded-2xl bg-muted/20 border border-border shadow-2xs"
+                >
+                  <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary font-black text-xs flex items-center justify-center shrink-0 border border-primary/20">
+                    {idx + 1}
+                  </span>
+                  <Input
+                    value={round.name}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditRounds((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, name: val } : r))
+                      );
+                    }}
+                    className="h-9 text-xs font-semibold flex-1 rounded-xl"
+                    placeholder="Round Title (e.g. Technical Interview)"
+                  />
+                  <select
+                    value={round.mode}
+                    onChange={(e) => {
+                      const val = e.target.value as any;
+                      setEditRounds((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, mode: val } : r))
+                      );
+                    }}
+                    className="h-9 rounded-xl border border-input bg-background px-3 text-xs font-medium"
+                  >
+                    <option value="ONLINE">Online Assessment</option>
+                    <option value="VIDEO_CALL">Video Call / Virtual</option>
+                    <option value="OFFLINE">On-Campus / Offline</option>
+                    <option value="HYBRID">Hybrid</option>
+                  </select>
+                  {editRounds.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEditRound(idx)}
+                      className="p-2 hover:text-rose-500 text-muted-foreground transition-colors hover:bg-rose-500/10 rounded-xl"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Sticky Bottom Actions Bar */}
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border shadow-xl sticky bottom-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSavingEdit}
+              onClick={() => setEditingDrive(null)}
+              className="text-xs font-bold rounded-xl"
+            >
+              Cancel &amp; Return
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSavingEdit || !isEditCompanyRegistered}
+              className="px-6 gap-2 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/25"
+            >
+              {isSavingEdit ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Saving Changes...
+                </>
+              ) : !isEditCompanyRegistered ? (
+                "Register Company First"
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" /> Save &amp; Update Placement Drive
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+
+        {/* Quick Register Modal available in edit view */}
+        <Dialog open={showQuickRegisterModal} onOpenChange={setShowQuickRegisterModal}>
+          <DialogContent className="max-w-md rounded-3xl p-6">
+            <DialogHeader>
+              <div className="flex items-center gap-3 mb-1">
+                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-lg font-black text-foreground">
+                    Register New Company
+                  </DialogTitle>
+                  <DialogDescription className="text-xs">
+                    Register this organization in your campus directory to enable posting placement drives.
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            {quickRegError && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs font-medium">
+                {quickRegError}
+              </div>
+            )}
+
+            <form onSubmit={handleQuickRegisterSubmit} className="space-y-4 pt-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-name" className="text-xs font-bold">Company Legal Name *</Label>
+                <Input
+                  id="qr-name"
+                  required
+                  placeholder="e.g. Microsoft, Google"
+                  value={quickRegName}
+                  onChange={(e) => setQuickRegName(e.target.value)}
+                  className="text-xs rounded-xl"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-web" className="text-xs font-bold">Website</Label>
+                <Input
+                  id="qr-web"
+                  placeholder="https://company.com"
+                  value={quickRegWebsite}
+                  onChange={(e) => setQuickRegWebsite(e.target.value)}
+                  className="text-xs rounded-xl"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-logo" className="text-xs font-bold">Logo URL</Label>
+                <Input
+                  id="qr-logo"
+                  placeholder="https://company.com/logo.png"
+                  value={quickRegLogo}
+                  onChange={(e) => setQuickRegLogo(e.target.value)}
+                  className="text-xs rounded-xl"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isQuickRegistering}
+                  onClick={() => setShowQuickRegisterModal(false)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isQuickRegistering || !quickRegName.trim()}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl"
+                >
+                  {isQuickRegistering ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Register & Select"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -1805,623 +2580,7 @@ function DrivesContent() {
         />
       )}
 
-      {/* EDIT PLACEMENT DRIVE MODAL (REDESIGNED PREMIUM UI) */}
-      <Dialog open={!!editingDrive} onOpenChange={(open) => !open && setEditingDrive(null)}>
-        {editingDrive && (
-          <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl p-0 border border-primary/30 shadow-2xl bg-card">
-            {/* Gradient Header */}
-            <div className="bg-gradient-to-r from-primary/15 via-indigo-500/10 to-transparent border-b border-border/80 p-6 sm:p-7">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  {/* Company Logo Thumbnail */}
-                  <div className="w-14 h-14 rounded-2xl bg-background border-2 border-primary/20 p-2 flex items-center justify-center shrink-0 shadow-md relative group">
-                    {editCompanyLogo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={editCompanyLogo}
-                        alt={editCompanyName}
-                        className="w-full h-full object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLElement).style.display = "none";
-                        }}
-                      />
-                    ) : (
-                      <Building2 className="w-7 h-7 text-primary" />
-                    )}
-                    <label
-                      title="Upload new company photo"
-                      className="absolute inset-0 bg-black/60 rounded-2xl opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition-opacity text-white text-[10px] font-bold"
-                    >
-                      <Upload className="w-4 h-4" />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleEditLogoUpload}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
 
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xl font-black text-foreground tracking-tight">
-                        Edit {editCompanyName || "Placement Drive"}
-                      </span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                        editStatus === "PUBLISHED"
-                          ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
-                          : editStatus === "ONGOING"
-                          ? "bg-sky-500/15 text-sky-600 border border-sky-500/30"
-                          : "bg-muted text-muted-foreground border border-border"
-                      }`}>
-                        {editStatus ? String(editStatus).replace(/_/g, " ") : "DRAFT"}
-                      </span>
-                      {editIsDreamOffer && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30 flex items-center gap-1">
-                          <Sparkles className="w-3 h-3" /> Dream Offer
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Role: <strong className="text-foreground font-semibold">{editRoleTitle || "Not Specified"}</strong> · Scoped to {activeTenant.name}
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditingDrive(null)}
-                  className="h-8 w-8 p-0 shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-
-            {/* Error / Success Feedback Banner */}
-            {editFeedback && (
-              <div
-                className={`mx-6 mt-4 p-4 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 animate-in fade-in ${
-                  editFeedback.type === "success"
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
-                    : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
-                }`}
-              >
-                {editFeedback.type === "success" ? (
-                  <CheckCircle2 className="w-4.5 h-4.5 shrink-0" />
-                ) : (
-                  <AlertCircle className="w-4.5 h-4.5 shrink-0" />
-                )}
-                <span>{editFeedback.message}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveEditSubmit} className="p-6 sm:p-8 space-y-6">
-              {/* SECTION 1: Organization & Role Specifications */}
-              <div className="space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
-                  <Building2 className="w-4 h-4 text-primary" /> 1. Organization &amp; Role Details
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {/* Registered Company */}
-                  <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="editCompanyName" className="font-semibold text-xs flex items-center gap-1">
-                        Registered Company *
-                      </Label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickRegName(editCompanyName.trim());
-                          setShowQuickRegisterModal(true);
-                        }}
-                        className="text-[11px] text-primary hover:underline font-bold flex items-center gap-0.5"
-                      >
-                        <PlusCircle className="w-3 h-3" /> Quick Register
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <Input
-                        id="editCompanyName"
-                        list="edit-registered-companies-list"
-                        placeholder="Select registered company..."
-                        value={editCompanyName}
-                        onChange={(e) => handleSelectEditCompany(e.target.value)}
-                        required
-                        className={
-                          editCompanyName.trim()
-                            ? isEditCompanyRegistered
-                              ? "border-emerald-500/50 pr-8 bg-emerald-500/[0.02]"
-                              : "border-amber-500/50 pr-8 bg-amber-500/[0.02]"
-                            : ""
-                        }
-                      />
-                      <datalist id="edit-registered-companies-list">
-                        {registeredCompanies.map((c) => (
-                          <option key={c.id} value={c.name}>
-                            {c.sector ? `${c.sector} · ${c.location || "On-Campus"}` : ""}
-                          </option>
-                        ))}
-                      </datalist>
-                      {editCompanyName.trim() && (
-                        <div className="absolute right-2.5 top-2.5 pointer-events-none">
-                          {isEditCompanyRegistered ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                          ) : (
-                            <AlertCircle className="w-4 h-4 text-amber-500" />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    {editCompanyName.trim() && !isEditCompanyRegistered && (
-                      <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs space-y-1">
-                        <div className="flex items-start gap-1 font-semibold text-[11px]">
-                          <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
-                          <span>&quot;{editCompanyName.trim()}&quot; is not in directory.</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Role Title */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editRoleTitle" className="text-xs font-semibold">Job Role / Designation *</Label>
-                    <Input
-                      id="editRoleTitle"
-                      placeholder="e.g. Software Engineer"
-                      value={editRoleTitle}
-                      onChange={(e) => setEditRoleTitle(e.target.value)}
-                      required
-                      className="text-xs"
-                    />
-                  </div>
-
-                  {/* Company Logo Photo Upload */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="editCompanyLogo" className="text-xs font-semibold flex items-center gap-1">
-                        <ImageIcon className="w-3.5 h-3.5 text-primary" /> Company Logo / Photo
-                      </Label>
-                      <label className="cursor-pointer text-[11px] text-primary hover:underline font-bold flex items-center gap-1">
-                        <Upload className="w-3 h-3" />
-                        {isUploadingEditLogo ? "Uploading..." : "Upload Photo"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleEditLogoUpload}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-9 h-9 rounded-xl bg-muted border border-border flex items-center justify-center shrink-0 overflow-hidden font-bold text-xs text-primary shadow-2xs">
-                        {editCompanyLogo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={editCompanyLogo}
-                            alt="Logo Preview"
-                            className="w-full h-full object-contain p-1"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = "none";
-                            }}
-                          />
-                        ) : (
-                          <Building2 className="w-4 h-4 text-muted-foreground" />
-                        )}
-                      </div>
-                      <Input
-                        id="editCompanyLogo"
-                        placeholder="https://... or upload photo"
-                        value={editCompanyLogo}
-                        onChange={(e) => setEditCompanyLogo(e.target.value)}
-                        className="text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Location */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editLocation" className="text-xs font-semibold flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-primary" /> Job Location
-                    </Label>
-                    <Input
-                      id="editLocation"
-                      placeholder="e.g. Bangalore, Hyderabad / Hybrid"
-                      value={editLocation}
-                      onChange={(e) => setEditLocation(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-
-                  {/* Website */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editCompanyWebsite" className="text-xs font-semibold flex items-center gap-1">
-                      <Globe className="w-3.5 h-3.5 text-primary" /> Company Website
-                    </Label>
-                    <Input
-                      id="editCompanyWebsite"
-                      placeholder="https://company.com"
-                      value={editCompanyWebsite}
-                      onChange={(e) => setEditCompanyWebsite(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-
-                  {/* Sector */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editSector" className="text-xs font-semibold">Sector / Domain</Label>
-                    <select
-                      id="editSector"
-                      value={editSector}
-                      onChange={(e) => setEditSector(e.target.value as any)}
-                      className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
-                    >
-                      <option value="IT_PRODUCT">IT Product &amp; SaaS</option>
-                      <option value="IT_SERVICES">IT Services &amp; Tech Consulting</option>
-                      <option value="CORE_ENGINEERING">Core Engineering</option>
-                      <option value="ANALYTICS_DATA_SCIENCE">Analytics &amp; Data Science</option>
-                      <option value="FINANCE_FINTECH">Finance &amp; FinTech</option>
-                      <option value="MANAGEMENT_CONSULTING">Management Consulting</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 2: Compensation & Offer Classification */}
-              <div className="space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" /> 2. Compensation &amp; Offer Classification
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-muted/30 border border-border">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editCtcLpa" className="text-xs font-bold">Annual Package CTC (₹ in LPA) *</Label>
-                    <Input
-                      id="editCtcLpa"
-                      type="number"
-                      step="0.5"
-                      placeholder="e.g. 14.5"
-                      value={editCtcLpa}
-                      onChange={(e) => setEditCtcLpa(e.target.value)}
-                      className="text-xs font-bold"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editStipend" className="text-xs font-bold">Monthly Internship Stipend (₹)</Label>
-                    <Input
-                      id="editStipend"
-                      type="number"
-                      placeholder="e.g. 45000"
-                      value={editStipendPerMonth}
-                      onChange={(e) => setEditStipendPerMonth(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-6">
-                    <input
-                      type="checkbox"
-                      id="editDreamOffer"
-                      checked={editIsDreamOffer}
-                      onChange={(e) => setEditIsDreamOffer(e.target.checked)}
-                      className="w-4 h-4 text-primary rounded"
-                    />
-                    <Label htmlFor="editDreamOffer" className="font-bold text-xs cursor-pointer text-foreground">
-                      ✨ Mark as Dream Offer (Quota Exemption)
-                    </Label>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 3: Publishing Timeline & Status */}
-              <div className="space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
-                  <Calendar className="w-4 h-4 text-primary" /> 3. Publishing Status &amp; Timeline
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editStatus" className="text-xs font-semibold">Drive Status</Label>
-                    <select
-                      id="editStatus"
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value as any)}
-                      className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs font-bold"
-                    >
-                      <option value="PUBLISHED">Published (Open for Applications)</option>
-                      <option value="UPCOMING">Upcoming (Announced)</option>
-                      <option value="REGISTRATION_CLOSED">Registration Closed</option>
-                      <option value="COMPLETED">Completed / Concluded</option>
-                      <option value="CANCELLED">Cancelled</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editDeadline" className="flex items-center gap-1 font-semibold text-xs">
-                      <Calendar className="w-3.5 h-3.5 text-primary" /> Deadline Date
-                    </Label>
-                    <Input
-                      id="editDeadline"
-                      type="date"
-                      value={editDeadline}
-                      onChange={(e) => setEditDeadline(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editDeadlineTime" className="flex items-center gap-1 font-semibold text-xs">
-                      <Clock className="w-3.5 h-3.5 text-primary" /> Deadline Time
-                    </Label>
-                    <Input
-                      id="editDeadlineTime"
-                      type="time"
-                      value={editDeadlineTime}
-                      onChange={(e) => setEditDeadlineTime(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 4: Eligibility Criteria & Target Batches */}
-              <div className="space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
-                  <Users className="w-4 h-4 text-indigo-500" /> 4. Candidate Eligibility Criteria
-                </div>
-
-                {/* Branches */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold text-xs">Eligible Branches (Multi-Select)</Label>
-                    <span className="text-[11px] text-muted-foreground">
-                      {editSelectedBranches.length} branch(es) selected
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {activeTenant.branches.map((branch) => {
-                      const isSelected = editSelectedBranches.includes(branch);
-                      return (
-                        <button
-                          type="button"
-                          key={branch}
-                          onClick={() => handleEditBranchToggle(branch)}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
-                            isSelected
-                              ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                              : "bg-background text-muted-foreground border-border hover:bg-muted"
-                          }`}
-                        >
-                          {branch}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editMinCgpa" className="text-xs font-semibold">Minimum CGPA Required</Label>
-                    <Input
-                      id="editMinCgpa"
-                      type="number"
-                      step="0.1"
-                      placeholder="e.g. 7.0"
-                      value={editMinCgpa}
-                      onChange={(e) => setEditMinCgpa(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="editMaxBacklogs" className="text-xs font-semibold">Max Active Backlogs Allowed</Label>
-                    <Input
-                      id="editMaxBacklogs"
-                      type="number"
-                      value={editMaxBacklogs}
-                      onChange={(e) => setEditMaxBacklogs(e.target.value)}
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
-
-                {/* Target Batches */}
-                <div className="space-y-2 pt-1">
-                  <Label className="font-bold text-xs">Eligible Graduation Batches</Label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {availableBatchOptions.map((b) => {
-                      const isSel = editEligibleBatches.includes(b);
-                      return (
-                        <button
-                          type="button"
-                          key={b}
-                          onClick={() => {
-                            setEditEligibleBatches((prev) =>
-                              isSel ? prev.filter((x) => x !== b) : [...prev, b].sort((x, y) => x - y)
-                            );
-                          }}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
-                            isSel
-                              ? "bg-primary text-primary-foreground border-primary shadow-xs ring-1 ring-primary/40"
-                              : "bg-background text-muted-foreground border-border hover:bg-muted"
-                          }`}
-                        >
-                          Class of {b}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 5: Job Description & Documents */}
-              <div className="space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
-                  <FileText className="w-4 h-4 text-emerald-500" /> 5. Job Description &amp; Attachments
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="editJobDesc" className="text-xs font-semibold">Detailed Job Description &amp; Responsibilities</Label>
-                  <textarea
-                    id="editJobDesc"
-                    rows={4}
-                    value={editJobDescription}
-                    onChange={(e) => setEditJobDescription(e.target.value)}
-                    placeholder="Describe the role requirements, technology stack, responsibilities, and selection parameters..."
-                    className="w-full rounded-xl border border-input bg-background p-3 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed"
-                  />
-                </div>
-
-                <div className="p-4 rounded-2xl bg-muted/30 border border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                      <Paperclip className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-foreground block">
-                        {editAttachmentName || "Official Job Description (PDF/DOCX)"}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {editAttachmentUrl ? "Document attached & visible to candidates" : "Upload document to attach to drive"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <label className="cursor-pointer">
-                      <input
-                        type="file"
-                        accept=".pdf,.doc,.docx,.txt"
-                        onChange={handleEditJdUpload}
-                        className="hidden"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={isUploadingEditJd}
-                        className="text-xs gap-1.5 pointer-events-none h-8"
-                      >
-                        <FileUp className="w-3.5 h-3.5" />
-                        {isUploadingEditJd ? "Uploading..." : editAttachmentUrl ? "Replace File" : "Upload Document"}
-                      </Button>
-                    </label>
-                    {editAttachmentUrl && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditAttachmentUrl("");
-                          setEditAttachmentName("");
-                        }}
-                        className="text-xs text-muted-foreground hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-500/10 transition-colors"
-                        title="Remove attachment"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 6: Hiring Process & Rounds */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-border pb-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-primary" /> 6. Hiring Process &amp; Assessment Rounds
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleAddEditRound}
-                    className="h-7 text-xs gap-1 font-semibold"
-                  >
-                    + Add Assessment Round
-                  </Button>
-                </div>
-
-                <div className="space-y-2.5">
-                  {editRounds.map((round, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border shadow-2xs"
-                    >
-                      <span className="w-7 h-7 rounded-xl bg-primary/10 text-primary font-black text-xs flex items-center justify-center shrink-0 border border-primary/20">
-                        {idx + 1}
-                      </span>
-                      <Input
-                        value={round.name}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setEditRounds((prev) =>
-                            prev.map((r, i) => (i === idx ? { ...r, name: val } : r))
-                          );
-                        }}
-                        className="h-8 text-xs font-semibold flex-1"
-                        placeholder="Round Title (e.g. Technical Interview)"
-                      />
-                      <select
-                        value={round.mode}
-                        onChange={(e) => {
-                          const val = e.target.value as any;
-                          setEditRounds((prev) =>
-                            prev.map((r, i) => (i === idx ? { ...r, mode: val } : r))
-                          );
-                        }}
-                        className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
-                      >
-                        <option value="ONLINE">Online Assessment</option>
-                        <option value="VIDEO_CALL">Video Call / Virtual</option>
-                        <option value="OFFLINE">On-Campus / Offline</option>
-                        <option value="HYBRID">Hybrid</option>
-                      </select>
-                      {editRounds.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveEditRound(idx)}
-                          className="p-1.5 hover:text-rose-500 text-muted-foreground transition-colors hover:bg-rose-500/10 rounded-md"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Modal Footer with Actions */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border sticky bottom-0 bg-card py-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isSavingEdit}
-                  onClick={() => setEditingDrive(null)}
-                  className="text-xs h-9"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSavingEdit || !isEditCompanyRegistered}
-                  className="h-9 px-5 gap-2 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
-                >
-                  {isSavingEdit ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Saving Changes...
-                    </>
-                  ) : !isEditCompanyRegistered ? (
-                    "Register Company First"
-                  ) : (
-                    "Save & Update Placement Drive"
-                  )}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        )}
-      </Dialog>
 
       {/* Quick Register Company Modal */}
       <Dialog open={showQuickRegisterModal} onOpenChange={setShowQuickRegisterModal}>
