@@ -24,37 +24,27 @@ function createTransporter() {
     return null;
   }
 
-  try {
-    const isGmail = !SMTP_HOST || SMTP_HOST.includes("gmail") || SMTP_USER.endsWith("@gmail.com");
+  const cleanPass = SMTP_PASS.replace(/\s+/g, "");
+  const host = SMTP_HOST || "smtp.gmail.com";
+  const port = Number(SMTP_PORT || 587);
+  const secure = SMTP_SECURE === "true" || port === 465;
 
-    if (isGmail) {
-      cachedTransporter = nodemailer.createTransport({
-        service: "gmail",
-        pool: true,
-        maxConnections: 5,
-        maxMessages: 100,
-        rateLimit: 10, // 10 msgs/sec for Gmail
-        auth: {
-          user: SMTP_USER,
-          pass: SMTP_PASS,
-        },
-        tls: {
-          rejectUnauthorized: false,
-        },
-      });
-    } else {
-      cachedTransporter = nodemailer.createTransport({
-        host: SMTP_HOST,
-        port: Number(SMTP_PORT || 587),
-        secure: SMTP_SECURE === "true",
-        pool: true,
-        maxConnections: 5,
-        auth: { user: SMTP_USER, pass: SMTP_PASS },
-        tls: {
-          rejectUnauthorized: false,
-        },
-      });
-    }
+  try {
+    cachedTransporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: {
+        user: SMTP_USER,
+        pass: cleanPass,
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
     return cachedTransporter;
   } catch (err) {
     console.error("❌ Failed to initialize SMTP transporter:", err);
