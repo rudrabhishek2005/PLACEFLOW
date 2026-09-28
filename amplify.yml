@@ -1,0 +1,19 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm install --legacy-peer-deps
+        - npx prisma generate
+    build:
+      commands:
+        - env | grep -E '^(DATABASE_URL|NEXTAUTH_SECRET|JWT_SECRET|NEXTAUTH_URL|SMTP_|AWS_)' >> .env.production
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*
+      - node_modules/**/*
