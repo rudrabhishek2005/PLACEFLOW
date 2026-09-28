@@ -179,6 +179,24 @@ export default function AdminSurveysPage() {
     return matchesCat && matchesSearch;
   });
 
+  // Calculate genuine overall average satisfaction across all responses
+  const allRatings: number[] = [];
+  surveys.forEach((s) => {
+    s.responses?.forEach((r) => {
+      Object.values(r.ratings || {}).forEach((val) => {
+        const num = Number(val);
+        if (!isNaN(num) && num > 0) {
+          allRatings.push(num);
+        }
+      });
+    });
+  });
+
+  const genuineAvgSatisfaction =
+    allRatings.length > 0
+      ? (allRatings.reduce((sum, val) => sum + val, 0) / allRatings.length).toFixed(1)
+      : null;
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Banner */}
@@ -188,7 +206,7 @@ export default function AdminSurveysPage() {
             <span className="p-2 rounded-xl bg-teal-600 text-white shadow-md">
               <ClipboardCheck className="w-5 h-5" />
             </span>
-            <h1 className="text-2xl font-black tracking-tight">Surveys & Candidate Feedback Desk</h1>
+            <h1 className="text-2xl font-black tracking-tight">Surveys &amp; Candidate Feedback Desk</h1>
           </div>
           <p className="text-xs text-muted-foreground">
             Launch candidate preparation surveys, evaluate interview round difficulty, and review real student feedback.
@@ -230,7 +248,7 @@ export default function AdminSurveysPage() {
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Total Responses</span>
             <div className="text-2xl font-black text-foreground">
-              {surveys.reduce((acc, s) => acc + s.responsesCount, 0)}
+              {surveys.reduce((acc, s) => acc + (s.responsesCount || s.responses?.length || 0), 0)}
             </div>
           </CardContent>
         </Card>
@@ -238,7 +256,13 @@ export default function AdminSurveysPage() {
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Avg Satisfaction</span>
             <div className="text-2xl font-black text-amber-500 flex items-center gap-1">
-              4.6 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+              {genuineAvgSatisfaction ? (
+                <>
+                  {genuineAvgSatisfaction} <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                </>
+              ) : (
+                <span className="text-muted-foreground text-sm font-bold">No Ratings Yet</span>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -341,10 +365,13 @@ export default function AdminSurveysPage() {
 
                 <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground pt-1">
                   <span className="flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-primary" /> {survey.responsesCount} Candidates Responded
+                    <Users className="w-3.5 h-3.5 text-primary" /> {survey.responsesCount} Candidate(s) Responded
                   </span>
                   <span className="flex items-center gap-1 text-amber-600 font-bold">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> {survey.averageRating} / 5.0 Rating
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />{" "}
+                    {survey.responsesCount > 0 && survey.averageRating > 0
+                      ? `${survey.averageRating} / 5.0 Rating`
+                      : "No ratings yet"}
                   </span>
                 </div>
               </div>

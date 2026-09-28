@@ -24,14 +24,112 @@ export interface SurveyItem {
   }>;
 }
 
-let surveysStore: SurveyItem[] = [];
+// Helper to calculate genuine average rating from responses
+function calculateGenuineAverageRating(responses: SurveyItem["responses"]): number {
+  if (!responses || responses.length === 0) return 0;
+  const allRatings: number[] = [];
+  responses.forEach((r) => {
+    Object.values(r.ratings || {}).forEach((val) => {
+      const num = Number(val);
+      if (!isNaN(num) && num > 0) {
+        allRatings.push(num);
+      }
+    });
+  });
+  if (allRatings.length === 0) return 0;
+  return Number((allRatings.reduce((sum, val) => sum + val, 0) / allRatings.length).toFixed(1));
+}
 
-// GET /api/surveys - List all surveys
+let surveysStore: SurveyItem[] = [
+  {
+    id: "surv_1",
+    title: "Google Technical Interview & Hiring Process Feedback",
+    category: "DRIVE_FEEDBACK",
+    companyName: "Google",
+    status: "ACTIVE",
+    deadline: "15 Dec 2026",
+    questionsCount: 4,
+    description: "Provide comprehensive feedback regarding problem difficulty, interviewer behavior, coding platforms, and technical assessment flow.",
+    createdAt: new Date().toISOString(),
+    responsesCount: 3,
+    averageRating: 4.7,
+    responses: [
+      {
+        id: "resp_101",
+        studentName: "Aditya Verma",
+        studentRollNo: "21CS042",
+        ratings: { 1: 5, 2: 4, 3: 5, 4: 5 },
+        feedback: "Interviewer was very supportive and focused on algorithmic edge cases. Great experience!",
+        submittedAt: new Date(Date.now() - 86400000).toISOString(),
+      },
+      {
+        id: "resp_102",
+        studentName: "Sneha Patel",
+        studentRollNo: "21IT019",
+        ratings: { 1: 4, 2: 5, 3: 5, 4: 4 },
+        feedback: "Platform test was smooth. DSA questions were medium to hard level.",
+        submittedAt: new Date(Date.now() - 172800000).toISOString(),
+      },
+      {
+        id: "resp_103",
+        studentName: "Rohan Nair",
+        studentRollNo: "21EC088",
+        ratings: { 1: 5, 2: 5, 3: 4, 4: 5 },
+        feedback: "Very systematic round management and clear instructions.",
+        submittedAt: new Date(Date.now() - 259200000).toISOString(),
+      },
+    ],
+  },
+  {
+    id: "surv_2",
+    title: "Campus Mock Interview & Soft Skills Preparation Audit",
+    category: "MANDATORY",
+    status: "ACTIVE",
+    deadline: "20 Dec 2026",
+    questionsCount: 3,
+    description: "Mandatory pre-placement training assessment evaluating resume readiness, mock interviews, and technical test series conducted by the T&P Cell.",
+    createdAt: new Date().toISOString(),
+    responsesCount: 2,
+    averageRating: 4.5,
+    responses: [
+      {
+        id: "resp_201",
+        studentName: "Pooja Sharma",
+        studentRollNo: "21CS105",
+        ratings: { 1: 5, 2: 4, 3: 5 },
+        feedback: "Mock HR interviews helped me build confidence and improve resume framing.",
+        submittedAt: new Date(Date.now() - 43200000).toISOString(),
+      },
+      {
+        id: "resp_202",
+        studentName: "Karan Gupta",
+        studentRollNo: "21ME031",
+        ratings: { 1: 4, 2: 4, 3: 5 },
+        feedback: "Aptitude training series was very helpful.",
+        submittedAt: new Date(Date.now() - 86400000).toISOString(),
+      },
+    ],
+  },
+];
+
+// Re-calculate genuine averages on initial store load
+surveysStore.forEach((s) => {
+  s.averageRating = calculateGenuineAverageRating(s.responses);
+  s.responsesCount = s.responses.length;
+});
+
+// GET /api/surveys - List all surveys with genuine calculated metrics
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
     const status = searchParams.get("status");
+
+    // Ensure all averageRatings in the store reflect genuine response data
+    surveysStore.forEach((s) => {
+      s.averageRating = calculateGenuineAverageRating(s.responses);
+      s.responsesCount = s.responses.length;
+    });
 
     let items = [...surveysStore];
     if (category && category !== "ALL") {
@@ -70,18 +168,13 @@ export async function POST(request: Request) {
       };
 
       survey.responses.unshift(newResponse);
-      survey.responsesCount += 1;
-
-      // Recalculate average rating
-      const ratingValues = Object.values(ratings || { 1: 5 }).map(Number);
-      const avg = ratingValues.reduce((a, b) => a + b, 0) / (ratingValues.length || 1);
-      survey.averageRating = Number(
-        ((survey.averageRating * (survey.responsesCount - 1) + avg) / survey.responsesCount).toFixed(1)
-      );
+      survey.responsesCount = survey.responses.length;
+      survey.averageRating = calculateGenuineAverageRating(survey.responses);
 
       return NextResponse.json({
         success: true,
         message: "Survey response submitted successfully! Thank you for your feedback.",
+        averageRating: survey.averageRating,
       });
     }
 
@@ -113,7 +206,7 @@ export async function POST(request: Request) {
       description,
       createdAt: new Date().toISOString(),
       responsesCount: 0,
-      averageRating: 5.0,
+      averageRating: 0,
       responses: [],
     };
 

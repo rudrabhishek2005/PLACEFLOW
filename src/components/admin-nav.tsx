@@ -49,7 +49,6 @@ export function AdminNav() {
     { href: "/admin/policies", label: "Policies", icon: ShieldCheck },
     { href: "/admin/surveys", label: "Surveys", icon: ClipboardCheck },
     { href: "/admin/cgpa-requests", label: "CGPA", icon: GraduationCap },
-    { href: "/admin/analytics", label: "NAAC", icon: BarChart3 },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ];
 

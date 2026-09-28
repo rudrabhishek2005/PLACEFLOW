@@ -107,9 +107,9 @@ export default function AnalyticsReportsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">NAAC & NIRF Placement Analytics</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Placement Performance &amp; Analytics</h1>
           <p className="text-sm text-muted-foreground">
-            Accreditation-grade reports, CTC histograms, and branch-level performance metrics.
+            Campus placement reports, CTC salary histograms, and branch-level performance matrices.
           </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -124,7 +124,7 @@ export default function AnalyticsReportsPage() {
             onClick={exportNaacReport}
             className="gap-2 shadow-sm"
           >
-            <Download className="w-4 h-4" /> Export NAAC Data (CSV)
+            <Download className="w-4 h-4" /> Export Analytics (CSV)
           </Button>
         </div>
       </div>
@@ -169,13 +169,13 @@ export default function AnalyticsReportsPage() {
         <Card className="shadow-2xs">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Unique Recruiting Companies
+              Campus Placement Drives
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{drives.length}</div>
+            <div className="text-2xl font-bold text-foreground">{campusDrives.length}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              Active placement drives on platform
+              Active &amp; published placement drives
             </p>
           </CardContent>
         </Card>
