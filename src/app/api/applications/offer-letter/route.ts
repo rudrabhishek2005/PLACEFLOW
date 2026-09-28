@@ -157,7 +157,43 @@ export async function POST(request: Request) {
       },
     });
 
-    // 6. Email Notification to Campus Admin(s)
+    // 6. Immediately create in-app notifications for student and campus admins
+    try {
+      const studentName = application.student.name;
+      const rollNo = application.student.studentProfile?.rollNo || "N/A";
+      const companyName = application.drive.companyName;
+
+      // Notification for Student
+      await prisma.notification.create({
+        data: {
+          userId: application.studentId,
+          tenantId: application.drive.tenantId,
+          title: `📄 Offer Letter Uploaded: ${companyName}`,
+          message: `Your official offer letter for ${companyName} (${application.drive.roleTitle}) has been stored. TPO has been notified.`,
+          type: "SUCCESS",
+          link: "/student/applications",
+        },
+      });
+
+      // Notification for Campus Admins
+      const campusAdmins = application.drive.tenant?.users || [];
+      if (campusAdmins.length > 0) {
+        await prisma.notification.createMany({
+          data: campusAdmins.map((admin) => ({
+            userId: admin.id,
+            tenantId: application.drive.tenantId,
+            title: `📄 Offer Letter Uploaded: ${studentName}`,
+            message: `${studentName} (${rollNo}) uploaded their offer letter for ${companyName} (${application.drive.roleTitle}).`,
+            type: "INFO",
+            link: `/admin/drives?driveId=${application.driveId}`,
+          })),
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to create offer letter notifications:", notifErr);
+    }
+
+    // 7. Email Notification to Campus Admin(s)
     const { sendEmail } = await import("@/lib/email");
     const campusAdmins = application.drive.tenant?.users || [];
     const studentName = application.student.name;
@@ -168,14 +204,14 @@ export async function POST(request: Request) {
     const ctc = application.drive.ctcLpa ? `₹${application.drive.ctcLpa} LPA` : "Competitive";
 
     for (const admin of campusAdmins) {
-      await sendEmail({
+      sendEmail({
         to: admin.email,
         userId: admin.id,
         tenantId: application.drive.tenantId,
         subject: `Offer Letter Uploaded: ${studentName} (${rollNo}) - ${companyName}`,
         text: `Hello ${admin.name},\n\nStudent ${studentName} (Roll No: ${rollNo}, Branch: ${branch}) has uploaded their official offer letter for ${companyName} (${roleTitle}).\n\nPackage: ${ctc}\nOffer Letter Document: ${offerLetterUrl}\n\nYou can review, verify, and download the candidate's offer letter directly in your Campus Admin Placement portal.`,
         notificationType: "STATUS",
-      });
+      }).catch(() => null);
     }
 
     return NextResponse.json({

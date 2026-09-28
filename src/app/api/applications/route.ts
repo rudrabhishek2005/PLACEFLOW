@@ -198,16 +198,50 @@ export async function POST(request: Request) {
       include: { drive: true },
     });
 
-    // Notify student via email of successful application submission
+    // 1. Immediately create in-app notification for student
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: student.id,
+          tenantId: drive.tenantId,
+          title: `✅ Application Submitted: ${drive.companyName}`,
+          message: `You successfully applied for ${drive.companyName} (${drive.roleTitle}) at ₹${drive.ctcLpa || "Competitive"} LPA. Status: Applied (Round 1).`,
+          type: "SUCCESS",
+          link: "/student/applications",
+        },
+      });
+
+      // 2. Immediately create in-app notification for campus TPO admins
+      const campusAdmins = await prisma.user.findMany({
+        where: { tenantId: drive.tenantId, role: "COLLEGE_ADMIN", status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (campusAdmins.length > 0) {
+        await prisma.notification.createMany({
+          data: campusAdmins.map((admin) => ({
+            userId: admin.id,
+            tenantId: drive.tenantId,
+            title: `📥 New Applicant: ${student.name}`,
+            message: `${student.name} (${student.studentProfile?.rollNo || student.email}, ${student.studentProfile?.branch || ""}) applied for ${drive.companyName} - ${drive.roleTitle}.`,
+            type: "INFO",
+            link: `/admin/drives?driveId=${drive.id}`,
+          })),
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to persist application notification:", notifErr);
+    }
+
+    // 3. Notify student via email of successful application submission
     const { sendEmail } = await import("@/lib/email");
-    await sendEmail({
+    sendEmail({
       to: student.email,
       userId: student.id,
       tenantId: drive.tenantId,
       subject: `Application Submitted: ${drive.companyName} (${drive.roleTitle})`,
       text: `Hello ${student.name},\n\nYou have successfully submitted your application for ${drive.companyName} - ${drive.roleTitle}.\n\nPackage: ₹${drive.ctcLpa || "Competitive"} LPA\nCurrent Status: Applied (Round 1: Screening)\n\nYou will be notified via email whenever there is an update to your hiring status.`,
       notificationType: "DRIVE",
-    });
+    }).catch(() => null);
 
     return NextResponse.json({ success: true, data: application }, { status: 201 });
   } catch (error: any) {
@@ -218,8 +252,14 @@ export async function POST(request: Request) {
 // PATCH /api/applications - Update round status (Promote candidate, select, reject)
 export async function PATCH(request: Request) {
   try {
+    const session = await getCallerSession();
     const body = await request.json();
     const { applicationId, status, currentRound, notes } = body;
+
+    const previousApp = await prisma.application.findUnique({
+      where: { id: applicationId },
+      select: { currentRound: true, status: true },
+    });
 
     const updated = await prisma.application.update({
       where: { id: applicationId },
@@ -236,7 +276,59 @@ export async function PATCH(request: Request) {
 
     const { sendEmail } = await import("@/lib/email");
 
-    // If candidate selected, mark student profile as placed in PostgreSQL & check policy limit
+    // 1. Immediately create in-app notification in DB for student
+    try {
+      let studentNotifTitle = `Application Update: ${updated.drive.companyName}`;
+      let studentNotifMsg = `Your application for ${updated.drive.companyName} (${updated.drive.roleTitle}) was updated.`;
+      let studentNotifType = "STATUS";
+
+      if (status === "SELECTED") {
+        studentNotifTitle = `🎉 Congratulations! Selected at ${updated.drive.companyName}`;
+        studentNotifMsg = `You have been selected for the role of ${updated.drive.roleTitle} at ₹${updated.drive.ctcLpa || "Competitive"} LPA!`;
+        studentNotifType = "SUCCESS";
+      } else if (status === "REJECTED") {
+        studentNotifTitle = `Application Update: ${updated.drive.companyName}`;
+        studentNotifMsg = `Your application process for ${updated.drive.companyName} (${updated.drive.roleTitle}) has concluded.`;
+        studentNotifType = "WARNING";
+      } else if (status === "SHORTLISTED") {
+        studentNotifTitle = `⭐ Shortlisted: ${updated.drive.companyName}`;
+        studentNotifMsg = `You have been shortlisted for ${updated.drive.companyName} (${updated.drive.roleTitle})! Check round details.`;
+        studentNotifType = "STATUS";
+      } else if (currentRound !== undefined && currentRound !== previousApp?.currentRound) {
+        studentNotifTitle = `🎯 Advanced to Round ${updated.currentRound}: ${updated.drive.companyName}`;
+        studentNotifMsg = `You have been advanced to Round ${updated.currentRound} for ${updated.drive.companyName} (${updated.drive.roleTitle}). Review schedule and venue details in your dashboard.`;
+        studentNotifType = "STATUS";
+      }
+
+      await prisma.notification.create({
+        data: {
+          userId: updated.studentId,
+          tenantId: updated.drive.tenantId,
+          title: studentNotifTitle,
+          message: studentNotifMsg,
+          type: studentNotifType,
+          link: "/student/applications",
+        },
+      });
+
+      // Notification for admin caller confirming change
+      if (session?.userId) {
+        await prisma.notification.create({
+          data: {
+            userId: session.userId,
+            tenantId: updated.drive.tenantId,
+            title: `Candidate Status Updated: ${updated.student.name}`,
+            message: `${updated.student.name}'s status for ${updated.drive.companyName} is now ${status || `Round ${updated.currentRound}`}.`,
+            type: "INFO",
+            link: `/admin/drives?driveId=${updated.driveId}`,
+          },
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to create application update notification:", notifErr);
+    }
+
+    // 2. If candidate selected, mark student profile as placed in PostgreSQL & check policy limit
     if (status === "SELECTED") {
       await prisma.studentProfile.updateMany({
         where: { userId: updated.studentId },
@@ -247,17 +339,17 @@ export async function PATCH(request: Request) {
         },
       });
 
-      // 1. Notify student of offer selection
-      await sendEmail({
+      // Notify student of offer selection via email
+      sendEmail({
         to: updated.student.email,
         userId: updated.student.id,
         tenantId: updated.drive.tenantId,
         subject: `Offer Received: Selected at ${updated.drive.companyName}!`,
         text: `Congratulations ${updated.student.name}!\n\nYou have been selected for the role of ${updated.drive.roleTitle} at ${updated.drive.companyName}!\nPackage: ₹${updated.drive.ctcLpa || "Competitive"} LPA.`,
         notificationType: "STATUS",
-      });
+      }).catch(() => null);
 
-      // 2. Check if student hit the campus placement offer limit
+      // Check if student hit the campus placement offer limit
       const totalSelectedOffers = await prisma.application.count({
         where: {
           studentId: updated.studentId,
@@ -267,25 +359,25 @@ export async function PATCH(request: Request) {
       const maxAllowed = updated.drive.tenant?.maxOffersAllowed ?? 2;
 
       if (totalSelectedOffers >= maxAllowed) {
-        await sendEmail({
+        sendEmail({
           to: updated.student.email,
           userId: updated.student.id,
           tenantId: updated.drive.tenantId,
           subject: `Placement Policy Notice: Offer Limit Reached (${totalSelectedOffers}/${maxAllowed})`,
           text: `Hello ${updated.student.name},\n\nWith your selection at ${updated.drive.companyName}, you have secured ${totalSelectedOffers} offer(s) and reached your campus placement quota (${maxAllowed} max offers).\n\nPer campus placement policy, your profile is now locked from further regular placement drives. You remain eligible only for designated Dream Offers.`,
           notificationType: "STATUS",
-        });
+        }).catch(() => null);
       }
     } else if (status) {
-      // General status update notification (e.g. SHORTLISTED, REJECTED)
-      await sendEmail({
+      // General status update email notification
+      sendEmail({
         to: updated.student.email,
         userId: updated.student.id,
         tenantId: updated.drive.tenantId,
         subject: `Application Update: ${updated.drive.companyName} (${status})`,
         text: `Hello ${updated.student.name},\n\nYour application status for ${updated.drive.companyName} (${updated.drive.roleTitle}) has been updated to: ${status}.\n\nPlease check your student dashboard for next steps.`,
         notificationType: "STATUS",
-      });
+      }).catch(() => null);
     }
 
     return NextResponse.json({ success: true, data: updated });

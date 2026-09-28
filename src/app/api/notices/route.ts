@@ -178,10 +178,35 @@ export async function PATCH(request: Request) {
       ...(isPinned !== undefined && { isPinned }),
     };
 
+    const updatedNotice = noticesStore[index];
+
+    // Persist notice update notification for tenant students
+    try {
+      const students = await prisma.user.findMany({
+        where: { role: "STUDENT" },
+        select: { id: true, tenantId: true },
+      });
+
+      if (students.length > 0) {
+        await prisma.notification.createMany({
+          data: students.map((s) => ({
+            userId: s.id,
+            tenantId: s.tenantId,
+            title: `[Notice Update] ${updatedNotice.title}`,
+            message: (updatedNotice.content || "").slice(0, 250),
+            type: updatedNotice.category === "JOB" ? "DRIVE" : "INFO",
+            link: "/student/notices",
+          })),
+        });
+      }
+    } catch {
+      // In-memory fallback
+    }
+
     return NextResponse.json({
       success: true,
       message: "Notice updated successfully.",
-      data: noticesStore[index],
+      data: updatedNotice,
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

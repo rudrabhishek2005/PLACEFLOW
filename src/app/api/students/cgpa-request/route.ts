@@ -190,7 +190,23 @@ export async function POST(request: Request) {
       },
     });
 
-    // Notify Campus Admins for this tenant via in-app notifications and email
+    // 1. Notify Student confirming request submission
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: studentId,
+          tenantId: student.tenantId,
+          title: "🎓 CGPA Update Request Submitted",
+          message: `Your request to update CGPA to ${numCgpa.toFixed(2)} with mark sheet proof was submitted for TPO review.`,
+          type: "INFO",
+          link: "/student/profile",
+        },
+      });
+    } catch (notifErr) {
+      console.error("Failed to insert student CGPA request receipt:", notifErr);
+    }
+
+    // 2. Notify Campus Admins for this tenant via in-app notifications and email
     const admins = await prisma.user.findMany({
       where: {
         tenantId: student.tenantId,

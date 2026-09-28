@@ -271,120 +271,153 @@ export async function POST(request: Request) {
       include: { rounds: true, company: true },
     });
 
-    // Notify eligible and enrolled campus students in background with rich email and in-app notification
-    (async () => {
-      try {
-        const activeStudents = await prisma.user.findMany({
-          where: {
+    // 1. Immediately create in-app notifications in PostgreSQL for all active campus students
+    try {
+      const activeStudents = await prisma.user.findMany({
+        where: {
+          tenantId: effectiveTenantId,
+          role: "STUDENT",
+          status: "ACTIVE",
+        },
+        select: { id: true, email: true, name: true, studentProfile: true },
+      });
+
+      const deadlineFormatted = new Date(drive.deadline).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      if (activeStudents.length > 0) {
+        await prisma.notification.createMany({
+          data: activeStudents.map((st) => ({
+            userId: st.id,
             tenantId: effectiveTenantId,
-            role: "STUDENT",
-            status: "ACTIVE",
+            title: `🏢 New Placement Drive: ${drive.companyName} (${drive.roleTitle})`,
+            message: `₹${drive.ctcLpa || "Competitive"} LPA · ${drive.location || "On-Campus"} · Deadline: ${deadlineFormatted}. Submit your application before registrations close!`,
+            type: "DRIVE",
+            link: `/student/drives?driveId=${drive.id}`,
+          })),
+        });
+      }
+
+      // Also create confirmation notification for the current admin/TPO
+      if (session?.userId) {
+        await prisma.notification.create({
+          data: {
+            userId: session.userId,
+            tenantId: effectiveTenantId,
+            title: `Placement Drive Published: ${drive.companyName}`,
+            message: `Drive for ${drive.companyName} (${drive.roleTitle}) is now active. ${activeStudents.length} student(s) were notified.`,
+            type: "SUCCESS",
+            link: `/admin/drives?driveId=${drive.id}`,
           },
-          include: { studentProfile: true },
         });
+      }
 
-        const { evaluateEligibility } = await import("@/lib/eligibility");
-        const { sendEmail } = await import("@/lib/email");
-        const deadlineFormatted = new Date(drive.deadline).toLocaleString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+      // 2. Dispatch rich HTML emails asynchronously in background without blocking response
+      (async () => {
+        try {
+          const { evaluateEligibility } = await import("@/lib/eligibility");
+          const { sendEmail } = await import("@/lib/email");
+          const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
+          const driveUrl = `${portalUrl}/student/drives`;
 
-        const portalUrl = process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com";
-        const driveUrl = `${portalUrl}/student/drives`;
+          for (const st of activeStudents) {
+            if (!st.studentProfile) continue;
+            const evaluation = evaluateEligibility(
+              {
+                ...st.studentProfile,
+                name: st.name,
+                email: st.email,
+              },
+              drive
+            );
 
-        for (const st of activeStudents) {
-          if (!st.studentProfile) continue;
-          const evaluation = evaluateEligibility(
-            {
-              ...st.studentProfile,
-              name: st.name,
-              email: st.email,
-            },
-            drive
-          );
+            const isEligibleBatch =
+              !drive.eligibleBatches ||
+              drive.eligibleBatches.length === 0 ||
+              drive.eligibleBatches.includes(st.studentProfile.batch);
 
-          // Deliver in-app notification and email to all candidates in the eligible batches
-          const isEligibleBatch = !drive.eligibleBatches || drive.eligibleBatches.length === 0 || 
-            drive.eligibleBatches.includes(st.studentProfile.batch);
+            if (isEligibleBatch) {
+              const subject = `🏢 New Campus Placement Drive: ${drive.companyName} (${drive.roleTitle})`;
+              const text = `Hello ${st.name},\n\nA new campus placement drive has been posted!\n\n• Company: ${drive.companyName}\n• Role: ${drive.roleTitle}\n• CTC Package: ₹${drive.ctcLpa || "Competitive"} LPA\n• Location: ${drive.location || "Pan India / Flexible"}\n• Minimum CGPA: ${drive.minCgpa || 0.0}\n• Deadline: ${deadlineFormatted}\n• Status: ${evaluation.isEligible ? "You are ELIGIBLE to apply!" : "Profile criteria check required"}\n\nApply directly from your student portal:\n${driveUrl}\n\nBest of luck with your applications!\nPlacement & Training Cell`;
 
-          if (isEligibleBatch) {
-            const subject = `🏢 New Campus Placement Drive: ${drive.companyName} (${drive.roleTitle})`;
-            const text = `Hello ${st.name},\n\nA new campus placement drive has been posted!\n\n• Company: ${drive.companyName}\n• Role: ${drive.roleTitle}\n• CTC Package: ₹${drive.ctcLpa || "Competitive"} LPA\n• Location: ${drive.location || "Pan India / Flexible"}\n• Minimum CGPA: ${drive.minCgpa || 0.0}\n• Deadline: ${deadlineFormatted}\n• Status: ${evaluation.isEligible ? "You are ELIGIBLE to apply!" : "Profile criteria check required"}\n\nApply directly from your student portal:\n${driveUrl}\n\nBest of luck with your applications!\nPlacement & Training Cell`;
-            
-            const html = `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
-                <div style="text-align: center; margin-bottom: 24px;">
-                  <div style="display: inline-block; background: #4f46e5; color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                    New Placement Drive
+              const html = `
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
+                  <div style="text-align: center; margin-bottom: 24px;">
+                    <div style="display: inline-block; background: #4f46e5; color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                      New Placement Drive
+                    </div>
+                    <h1 style="color: #0f172a; font-size: 22px; font-weight: 800; margin: 16px 0 6px 0;">
+                      ${drive.companyName} is Hiring!
+                    </h1>
+                    <p style="color: #64748b; font-size: 14px; margin: 0;">
+                      Role: <strong style="color: #0f172a;">${drive.roleTitle}</strong>
+                    </p>
                   </div>
-                  <h1 style="color: #0f172a; font-size: 22px; font-weight: 800; margin: 16px 0 6px 0;">
-                    ${drive.companyName} is Hiring!
-                  </h1>
-                  <p style="color: #64748b; font-size: 14px; margin: 0;">
-                    Role: <strong style="color: #0f172a;">${drive.roleTitle}</strong>
+
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin-bottom: 20px;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                      <tr>
+                        <td style="padding: 6px 0; color: #64748b;">💰 Annual CTC Package:</td>
+                        <td style="padding: 6px 0; font-weight: 700; color: #059669; text-align: right;">₹${drive.ctcLpa || "Competitive"} LPA</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; color: #64748b;">📍 Location:</td>
+                        <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">${drive.location || "Pan India"}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; color: #64748b;">🎓 Minimum CGPA:</td>
+                        <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">${drive.minCgpa || 0.0}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; color: #64748b;">⏰ Application Deadline:</td>
+                        <td style="padding: 6px 0; font-weight: 700; color: #e11d48; text-align: right;">${deadlineFormatted}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; color: #64748b;">🎯 Your Eligibility:</td>
+                        <td style="padding: 6px 0; font-weight: 700; color: ${evaluation.isEligible ? "#059669" : "#d97706"}; text-align: right;">
+                          ${evaluation.isEligible ? "✅ Eligible to Apply" : "⚠️ Review Criteria in Portal"}
+                        </td>
+                      </tr>
+                    </table>
+                  </div>
+
+                  <div style="text-align: center; margin: 28px 0 16px 0;">
+                    <a href="${driveUrl}" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 14px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);">
+                      View Drive & Apply Now →
+                    </a>
+                  </div>
+
+                  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0 16px 0;" />
+                  <p style="color: #94a3b8; font-size: 11px; text-align: center; margin: 0;">
+                    Sent via PlaceFlow Campus Recruitment Engine.
                   </p>
                 </div>
+              `;
 
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin-bottom: 20px;">
-                  <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-                    <tr>
-                      <td style="padding: 6px 0; color: #64748b;">💰 Annual CTC Package:</td>
-                      <td style="padding: 6px 0; font-weight: 700; color: #059669; text-align: right;">₹${drive.ctcLpa || "Competitive"} LPA</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 6px 0; color: #64748b;">📍 Location:</td>
-                      <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">${drive.location || "Pan India"}</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 6px 0; color: #64748b;">🎓 Minimum CGPA:</td>
-                      <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">${drive.minCgpa || 0.0}</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 6px 0; color: #64748b;">⏰ Application Deadline:</td>
-                      <td style="padding: 6px 0; font-weight: 700; color: #e11d48; text-align: right;">${deadlineFormatted}</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 6px 0; color: #64748b;">🎯 Your Eligibility:</td>
-                      <td style="padding: 6px 0; font-weight: 700; color: ${evaluation.isEligible ? "#059669" : "#d97706"}; text-align: right;">
-                        ${evaluation.isEligible ? "✅ Eligible to Apply" : "⚠️ Review Criteria in Portal"}
-                      </td>
-                    </tr>
-                  </table>
-                </div>
-
-                <div style="text-align: center; margin: 28px 0 16px 0;">
-                  <a href="${driveUrl}" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 14px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);">
-                    View Drive & Apply Now →
-                  </a>
-                </div>
-
-                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0 16px 0;" />
-                <p style="color: #94a3b8; font-size: 11px; text-align: center; margin: 0;">
-                  Sent via PlaceFlow Campus Recruitment Engine. Please do not reply directly to this automated email.
-                </p>
-              </div>
-            `;
-
-            await sendEmail({
-              to: st.email,
-              userId: st.id,
-              tenantId: effectiveTenantId,
-              subject,
-              text,
-              html,
-              link: "/student/drives",
-              notificationType: "DRIVE",
-            });
+              sendEmail({
+                to: st.email,
+                userId: st.id,
+                tenantId: effectiveTenantId,
+                subject,
+                text,
+                html,
+                link: "/student/drives",
+                notificationType: "DRIVE",
+              }).catch(() => null);
+            }
           }
+        } catch (notifyErr) {
+          console.error("Background student email delivery error:", notifyErr);
         }
-      } catch (notifyErr) {
-        console.error("Background student notification error:", notifyErr);
-      }
-    })();
+      })();
+    } catch (notifErr) {
+      console.error("Failed to create drive notifications:", notifErr);
+    }
 
     return NextResponse.json({ success: true, data: drive }, { status: 201 });
   } catch (error: any) {
@@ -498,29 +531,41 @@ export async function PATCH(request: Request) {
       },
     });
 
-    // Notify students of the drive update in background
-    (async () => {
-      try {
-        const students = await prisma.user.findMany({
-          where: { role: "STUDENT", tenantId: existingDrive.tenantId, status: "ACTIVE" },
-          select: { id: true, email: true },
-        });
+    // Immediately create notifications for all campus students and the updating admin
+    try {
+      const students = await prisma.user.findMany({
+        where: { role: "STUDENT", tenantId: existingDrive.tenantId, status: "ACTIVE" },
+        select: { id: true, email: true },
+      });
 
-        if (students.length > 0 && freshDrive) {
-          await prisma.notification.createMany({
-            data: students.map((s) => ({
-              userId: s.id,
-              tenantId: existingDrive.tenantId,
-              title: `[UPDATE] ${freshDrive.companyName} Drive Updated`,
-              message: `Placement drive information/schedule for ${freshDrive.companyName} (${freshDrive.roleTitle || "Drive"}) was updated. Check the drives portal for latest details.`,
-              type: "DRIVE",
-            })),
-          });
-        }
-      } catch (err) {
-        console.error("Notice update broadcast error:", err);
+      if (students.length > 0 && freshDrive) {
+        await prisma.notification.createMany({
+          data: students.map((s) => ({
+            userId: s.id,
+            tenantId: existingDrive.tenantId,
+            title: `📢 Update: ${freshDrive.companyName} Drive Updated`,
+            message: `Placement drive information/schedule for ${freshDrive.companyName} (${freshDrive.roleTitle || "Drive"}) was updated. Check the drives portal for latest details.`,
+            type: "DRIVE",
+            link: `/student/drives?driveId=${freshDrive.id}`,
+          })),
+        });
       }
-    })();
+
+      if (session?.userId && freshDrive) {
+        await prisma.notification.create({
+          data: {
+            userId: session.userId,
+            tenantId: existingDrive.tenantId,
+            title: `Drive Updated: ${freshDrive.companyName}`,
+            message: `Changes to ${freshDrive.companyName} (${freshDrive.roleTitle}) were saved and broadcasted to ${students.length} students.`,
+            type: "INFO",
+            link: `/admin/drives?driveId=${freshDrive.id}`,
+          },
+        });
+      }
+    } catch (err) {
+      console.error("Notice update broadcast error:", err);
+    }
 
     return NextResponse.json({ success: true, data: freshDrive, message: "Drive updated successfully!" });
   } catch (error: any) {
@@ -548,13 +593,47 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: "Drive ID is required" }, { status: 400 });
     }
 
-    const existingDrive = await prisma.drive.findUnique({ where: { id } });
+    const existingDrive = await prisma.drive.findUnique({
+      where: { id },
+      include: { applications: { select: { studentId: true } } },
+    });
     if (!existingDrive) {
       return NextResponse.json({ success: false, error: "Drive not found" }, { status: 404 });
     }
 
     if (session?.role === "COLLEGE_ADMIN" && session.tenantId && existingDrive.tenantId !== session.tenantId) {
       return NextResponse.json({ success: false, error: "Unauthorized: You can only delete drives for your own campus." }, { status: 403 });
+    }
+
+    // Notify affected applicants and students
+    try {
+      const applicantStudentIds = existingDrive.applications.map((a) => a.studentId);
+      if (applicantStudentIds.length > 0) {
+        await prisma.notification.createMany({
+          data: applicantStudentIds.map((studentId) => ({
+            userId: studentId,
+            tenantId: existingDrive.tenantId,
+            title: `⚠️ Drive Cancelled: ${existingDrive.companyName}`,
+            message: `The placement drive for ${existingDrive.companyName} (${existingDrive.roleTitle}) has been cancelled by the Placement Cell.`,
+            type: "WARNING",
+            link: "/student/applications",
+          })),
+        });
+      }
+
+      if (session?.userId) {
+        await prisma.notification.create({
+          data: {
+            userId: session.userId,
+            tenantId: existingDrive.tenantId,
+            title: `Drive Deleted: ${existingDrive.companyName}`,
+            message: `Placement drive for ${existingDrive.companyName} was removed. ${applicantStudentIds.length} applicant(s) were notified.`,
+            type: "INFO",
+          },
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to create delete notifications:", notifErr);
     }
 
     await prisma.application.deleteMany({ where: { driveId: id } });

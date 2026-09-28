@@ -43,6 +43,7 @@ export function StudentNav() {
     setSelectedStudentId,
     students,
     notifications,
+    markNotificationAsRead,
     markAllNotificationsAsRead,
     logout,
   } = useAppState();
@@ -323,7 +324,7 @@ export function StudentNav() {
                           <div
                             key={n.id}
                             onClick={() => {
-                              if (!n.isRead) markAllNotificationsAsRead();
+                              if (!n.isRead) markNotificationAsRead(n.id);
                               if (n.link) {
                                 setShowNotifications(false);
                                 window.location.href = n.link;

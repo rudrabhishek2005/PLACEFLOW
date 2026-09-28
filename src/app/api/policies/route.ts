@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +86,28 @@ export async function POST(request: Request) {
 
     policyTiersStore.push(newTier);
 
+    // Broadcast policy tier addition notification to students
+    try {
+      const students = await prisma.user.findMany({
+        where: { role: "STUDENT", status: "ACTIVE" },
+        select: { id: true, tenantId: true },
+      });
+      if (students.length > 0) {
+        await prisma.notification.createMany({
+          data: students.map((s) => ({
+            userId: s.id,
+            tenantId: s.tenantId,
+            title: `📜 New Placement Policy Tier: ${newTier.tier}`,
+            message: `CTC Range: ${newTier.ctcRange}. Upgrade rule: ${newTier.upgradeRule}.`,
+            type: "INFO",
+            link: "/student/policies",
+          })),
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to persist policy tier notification:", notifErr);
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -114,6 +137,28 @@ export async function PATCH(request: Request) {
 
     if (rulesUpdates) {
       institutionalRulesStore = { ...institutionalRulesStore, ...rulesUpdates };
+    }
+
+    // Broadcast policy update notification to students
+    try {
+      const students = await prisma.user.findMany({
+        where: { role: "STUDENT", status: "ACTIVE" },
+        select: { id: true, tenantId: true },
+      });
+      if (students.length > 0) {
+        await prisma.notification.createMany({
+          data: students.map((s) => ({
+            userId: s.id,
+            tenantId: s.tenantId,
+            title: `📜 Placement Policy Rules Updated`,
+            message: `Campus placement guidelines, offer caps, or eligibility rules were updated by the Placement Cell.`,
+            type: "INFO",
+            link: "/student/policies",
+          })),
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to persist policy update notification:", notifErr);
     }
 
     return NextResponse.json({

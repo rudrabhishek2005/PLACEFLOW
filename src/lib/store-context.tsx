@@ -259,10 +259,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     fetchSession();
     refreshData();
 
-    // Background polling for notifications every 6 seconds
+    // Background polling for notifications every 2.5 seconds
     const interval = setInterval(() => {
       refreshNotifications();
-    }, 6000);
+    }, 2500);
 
     return () => clearInterval(interval);
   }, [fetchSession, refreshData, refreshNotifications]);
@@ -413,6 +413,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         await refreshData();
+        refreshNotifications();
         return { success: true, data: data.data };
       }
       return { success: false, error: data.error };
@@ -435,13 +436,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         refreshData(true);
+        refreshNotifications();
         return { success: true, data: data.data };
       }
       refreshData(true);
+      refreshNotifications();
       return { success: false, error: data.error };
     } catch (e: any) {
       console.error("Failed to update drive:", e);
       refreshData(true);
+      refreshNotifications();
       return { success: false, error: e.message };
     }
   };
@@ -452,9 +456,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     try {
       await fetch(`/api/drives?id=${driveId}`, { method: "DELETE" });
       refreshData(true);
+      refreshNotifications();
     } catch (e) {
       console.error("Failed to delete drive:", e);
       refreshData(true);
+      refreshNotifications();
     }
   };
 
@@ -470,9 +476,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ studentId, ...updates }),
       });
       refreshData(true);
+      refreshNotifications();
     } catch (e) {
       console.error("Failed to update student profile in PostgreSQL:", e);
       refreshData(true);
+      refreshNotifications();
     }
   };
 
@@ -486,6 +494,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         await refreshData(true);
+        refreshNotifications();
         return { success: true, count: data.count };
       }
       return { success: false, error: data.error };
@@ -508,12 +517,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         refreshData(true);
+        refreshNotifications();
         return { success: true };
       }
       refreshData(true);
+      refreshNotifications();
       return { success: false, error: data.error || "Failed to update freeze status" };
     } catch (e: any) {
       refreshData(true);
+      refreshNotifications();
       return { success: false, error: e.message || "Network error" };
     }
   };
@@ -532,12 +544,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         refreshData(true);
+        refreshNotifications();
         return { success: true, count: data.count };
       }
       refreshData(true);
+      refreshNotifications();
       return { success: false, error: data.error || "Failed to bulk update freeze status" };
     } catch (e: any) {
       refreshData(true);
+      refreshNotifications();
       return { success: false, error: e.message || "Network error" };
     }
   };
@@ -552,6 +567,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         refreshData(true);
+        refreshNotifications();
         return { success: true, message: "Application submitted successfully to PostgreSQL!" };
       }
       return { success: false, message: data.error || "Failed to submit application." };
@@ -584,9 +600,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ applicationId, status, currentRound }),
       });
       refreshData(true);
+      refreshNotifications();
     } catch (e) {
       console.error("Failed to update application status in PostgreSQL:", e);
       refreshData(true);
+      refreshNotifications();
     }
   };
 
@@ -603,6 +621,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data.success) {
         await refreshData();
+        refreshNotifications();
         return { success: true, offerLetterUrl: data.offerLetterUrl };
       }
       return { success: false, error: data.error || "Failed to upload offer letter." };

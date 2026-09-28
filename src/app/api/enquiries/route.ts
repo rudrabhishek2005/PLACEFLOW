@@ -188,7 +188,23 @@ export async function POST(request: Request) {
       },
     });
 
-    // Notify Campus Placement Officers (TPO) via In-app Notification & Email
+    // 1. Immediately create in-app notification for the student
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: session.userId,
+          tenantId,
+          title: `Enquiry Registered: "${subject.trim()}"`,
+          message: `Your query under [${category}] has been received. TPO Placement Cell will review and respond.`,
+          type: "INFO",
+          link: "/student/enquiries",
+        },
+      });
+    } catch (notifErr) {
+      console.error("Failed to insert student enquiry receipt notification:", notifErr);
+    }
+
+    // 2. Notify Campus Placement Officers (TPO) via In-app Notification & Email
     (async () => {
       try {
         const tpoAdmins = await prisma.user.findMany({

@@ -31,7 +31,7 @@ import { TenantLogo } from "@/components/tenant-logo";
 
 export function AdminNav() {
   const pathname = usePathname();
-  const { currentUser, tenants, setCurrentTenantId, activeTenant, notifications, markAllNotificationsAsRead, logout } = useAppState();
+  const { currentUser, tenants, setCurrentTenantId, activeTenant, notifications, markNotificationAsRead, markAllNotificationsAsRead, logout } = useAppState();
   const [showNotifications, setShowNotifications] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -220,7 +220,7 @@ export function AdminNav() {
                         <div
                           key={n.id}
                           onClick={() => {
-                            if (!n.isRead) markAllNotificationsAsRead();
+                            if (!n.isRead) markNotificationAsRead(n.id);
                             if (n.link) {
                               setShowNotifications(false);
                               window.location.href = n.link;

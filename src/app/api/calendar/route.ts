@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
       description,
       meetingLink,
       driveId,
+      tenantId,
     } = body;
 
     if (!title || !companyName || !date || !time) {
@@ -84,6 +86,28 @@ export async function POST(request: Request) {
 
     calendarEventsStore.push(newEvent);
 
+    // Create notifications for students
+    try {
+      const students = await prisma.user.findMany({
+        where: { role: "STUDENT", status: "ACTIVE", ...(tenantId ? { tenantId } : {}) },
+        select: { id: true },
+      });
+      if (students.length > 0) {
+        await prisma.notification.createMany({
+          data: students.map((s) => ({
+            userId: s.id,
+            tenantId: tenantId || null,
+            title: `📅 Scheduled: ${title} (${companyName})`,
+            message: `${type} scheduled on ${date} at ${time}. Venue / Platform: ${newEvent.venue}.`,
+            type: "INFO",
+            link: "/student/calendar",
+          })),
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to persist calendar notification:", notifErr);
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -101,7 +125,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const body = await request.json();
-    const { id, title, companyName, type, date, time, mode, venue, description, meetingLink } = body;
+    const { id, title, companyName, type, date, time, mode, venue, description, meetingLink, tenantId } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: "Event ID is required." }, { status: 400 });
@@ -125,10 +149,34 @@ export async function PATCH(request: Request) {
       ...(meetingLink !== undefined && { meetingLink }),
     };
 
+    const updated = calendarEventsStore[index];
+
+    // Create notifications for students
+    try {
+      const students = await prisma.user.findMany({
+        where: { role: "STUDENT", status: "ACTIVE", ...(tenantId ? { tenantId } : {}) },
+        select: { id: true },
+      });
+      if (students.length > 0) {
+        await prisma.notification.createMany({
+          data: students.map((s) => ({
+            userId: s.id,
+            tenantId: tenantId || null,
+            title: `📅 Rescheduled: ${updated.title} (${updated.companyName})`,
+            message: `Event was updated to ${updated.date} at ${updated.time} (${updated.venue}).`,
+            type: "INFO",
+            link: "/student/calendar",
+          })),
+        });
+      }
+    } catch (notifErr) {
+      console.error("Failed to persist calendar reschedule notification:", notifErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: "Event updated successfully.",
-      data: calendarEventsStore[index],
+      data: updated,
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
