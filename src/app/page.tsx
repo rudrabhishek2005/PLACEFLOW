@@ -11,7 +11,6 @@ import {
   BarChart3,
   Users,
   Layers,
-  ChevronRight,
   TrendingUp,
   Award,
   Zap,
@@ -23,26 +22,35 @@ import {
   Star,
   ShieldCheck,
   Clock,
+  ChevronRight,
+  Compass,
 } from "lucide-react";
 
 export default function Home() {
   const hiringCompanies = [
-    { name: "Google", role: "Software Engineer", ctc: "45.0 LPA", tag: "Dream" },
-    { name: "Microsoft", role: "Cloud Solutions Eng", ctc: "42.5 LPA", tag: "Dream" },
-    { name: "Amazon", role: "SDE-1 (AWS)", ctc: "38.0 LPA", tag: "Dream" },
-    { name: "NVIDIA", role: "AI Architecture Intern", ctc: "35.0 LPA", tag: "Core" },
-    { name: "Adobe", role: "Product Developer", ctc: "32.0 LPA", tag: "Product" },
-    { name: "Zoho", role: "Full Stack Engineer", ctc: "12.5 LPA", tag: "IT Services" },
-    { name: "Cisco", role: "Network Engineer", ctc: "18.0 LPA", tag: "Networking" },
-    { name: "Goldman Sachs", role: "Quantitative Analyst", ctc: "28.0 LPA", tag: "FinTech" },
+    { name: "Google", role: "Software Engineer", ctc: "45.0 LPA", tag: "Dream", logoBg: "bg-red-500/10 text-red-600" },
+    { name: "Microsoft", role: "Cloud Solutions Eng", ctc: "42.5 LPA", tag: "Dream", logoBg: "bg-blue-500/10 text-blue-600" },
+    { name: "Amazon", role: "SDE-1 (AWS)", ctc: "38.0 LPA", tag: "Dream", logoBg: "bg-amber-500/10 text-amber-600" },
+    { name: "NVIDIA", role: "AI Architecture Intern", ctc: "35.0 LPA", tag: "Core", logoBg: "bg-emerald-500/10 text-emerald-600" },
+    { name: "Adobe", role: "Product Developer", ctc: "32.0 LPA", tag: "Product", logoBg: "bg-rose-500/10 text-rose-600" },
+    { name: "Zoho", role: "Full Stack Engineer", ctc: "12.5 LPA", tag: "IT Services", logoBg: "bg-yellow-500/10 text-yellow-600" },
+    { name: "Cisco", role: "Network Engineer", ctc: "18.0 LPA", tag: "Networking", logoBg: "bg-cyan-500/10 text-cyan-600" },
+    { name: "Goldman Sachs", role: "Quantitative Analyst", ctc: "28.0 LPA", tag: "FinTech", logoBg: "bg-indigo-500/10 text-indigo-600" },
+  ];
+
+  const highlights = [
+    { label: "Placement Success Rate", value: "94.8%", sub: "Across All Engineering Cohorts" },
+    { label: "Highest Package Offered", value: "₹45.0 LPA", sub: "Google Cloud SDE Track" },
+    { label: "Active Tech Recruiters", value: "250+", sub: "Fortune 500 & Startups" },
+    { label: "Instant Auto-Verification", value: "0 ms", sub: "Automated CGPA Rules Engine" },
   ];
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary relative overflow-hidden">
       {/* Dynamic Ambient Mesh Glows */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-indigo-500/15 via-purple-500/10 to-transparent blur-[120px] pointer-events-none -z-10" />
-      <div className="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-500/10 blur-[120px] pointer-events-none -z-10" />
-      <div className="absolute bottom-1/4 -left-40 w-96 h-96 bg-emerald-500/10 blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-indigo-500/15 via-purple-500/10 to-transparent blur-[130px] pointer-events-none -z-10" />
+      <div className="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-500/10 blur-[130px] pointer-events-none -z-10" />
+      <div className="absolute bottom-1/4 -left-40 w-96 h-96 bg-emerald-500/10 blur-[130px] pointer-events-none -z-10" />
 
       {/* Top Header */}
       <header className="border-b border-border/70 backdrop-blur-xl sticky top-0 z-50 bg-background/80 supports-[backdrop-filter]:bg-background/60 shadow-2xs">
@@ -61,13 +69,13 @@ export default function Home() {
 
           <div className="flex items-center gap-3">
             <Link href="/login">
-              <Button variant="ghost" size="sm" className="text-xs font-semibold hover:bg-muted/80">
-                Log In
+              <Button variant="ghost" size="sm" className="text-xs font-semibold hover:bg-muted/80 rounded-xl">
+                Sign In
               </Button>
             </Link>
             <Link href="/login">
               <Button size="sm" className="text-xs font-bold gap-1.5 shadow-md shadow-primary/20 bg-primary hover:bg-primary/90 text-primary-foreground px-4 rounded-xl transition-all hover:scale-[1.02]">
-                Launch Portal <ArrowRight className="w-3.5 h-3.5" />
+                Launch Workspaces <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
           </div>
@@ -75,13 +83,12 @@ export default function Home() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative pt-16 pb-20 md:pt-24 md:pb-28">
+      <section className="relative pt-16 pb-16 md:pt-24 md:pb-24">
         <div className="max-w-5xl mx-auto px-6 text-center space-y-7 relative z-10">
-          
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/30 shadow-xs backdrop-blur-md animate-in fade-in slide-in-from-bottom-2">
             <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-spin" style={{ animationDuration: '6s' }} />
-            <span>Autonomous Placement Automation for Universities &amp; Colleges</span>
+            <span>Autonomous Placement &amp; Career Automation Platform</span>
           </div>
 
           {/* Main Headline */}
@@ -93,13 +100,13 @@ export default function Home() {
           </h1>
 
           {/* Subtext */}
-          <p className="text-base sm:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-medium">
-            Multi-tenant campus placement cloud with instant eligibility verification, 1-click candidate round tracking, multi-resume library, and NIRF-ready placement analytics.
+          <p className="text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed font-medium">
+            Multi-tenant university placement cloud with instant eligibility verification, real-time candidate round tracking, multi-resume library, and live recruitment analytics.
           </p>
 
           {/* 1-Click Role Direct Launch Cards */}
-          <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-3xl mx-auto text-left">
-            <Link href="/login" className="group p-4 rounded-2xl border border-indigo-500/30 bg-card/80 hover:bg-indigo-500/10 hover:border-indigo-500/60 shadow-sm transition-all hover:scale-[1.02]">
+          <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-3xl mx-auto text-left">
+            <Link href="/login" className="group p-4 rounded-2xl border border-indigo-500/30 bg-card/90 hover:bg-indigo-500/10 hover:border-indigo-500/60 shadow-sm transition-all hover:scale-[1.02] cursor-pointer">
               <div className="flex items-center justify-between mb-2">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
                   <Building2 className="w-4.5 h-4.5" />
@@ -107,10 +114,10 @@ export default function Home() {
                 <ArrowRight className="w-4 h-4 text-indigo-500 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
               </div>
               <div className="font-bold text-sm text-foreground">Placement Officer (TPO)</div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">Post drives, QR attendance &amp; shortlists</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">Post drives, schedule rounds &amp; shortlists</div>
             </Link>
 
-            <Link href="/login" className="group p-4 rounded-2xl border border-emerald-500/30 bg-card/80 hover:bg-emerald-500/10 hover:border-emerald-500/60 shadow-sm transition-all hover:scale-[1.02]">
+            <Link href="/login" className="group p-4 rounded-2xl border border-emerald-500/30 bg-card/90 hover:bg-emerald-500/10 hover:border-emerald-500/60 shadow-sm transition-all hover:scale-[1.02] cursor-pointer">
               <div className="flex items-center justify-between mb-2">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
                   <GraduationCap className="w-4.5 h-4.5" />
@@ -121,7 +128,7 @@ export default function Home() {
               <div className="text-[11px] text-muted-foreground mt-0.5">1-click apply, resumes &amp; offer tracking</div>
             </Link>
 
-            <Link href="/login" className="group p-4 rounded-2xl border border-purple-500/30 bg-card/80 hover:bg-purple-500/10 hover:border-purple-500/60 shadow-sm transition-all hover:scale-[1.02]">
+            <Link href="/login" className="group p-4 rounded-2xl border border-purple-500/30 bg-card/90 hover:bg-purple-500/10 hover:border-purple-500/60 shadow-sm transition-all hover:scale-[1.02] cursor-pointer">
               <div className="flex items-center justify-between mb-2">
                 <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
                   <Shield className="w-4.5 h-4.5" />
@@ -134,7 +141,7 @@ export default function Home() {
           </div>
 
           {/* Social Proof Trust Badges */}
-          <div className="pt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground font-medium">
+          <div className="pt-4 flex flex-wrap items-center justify-center gap-5 text-xs text-muted-foreground font-medium">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Multi-Tenant Subdomain Isolation
             </span>
@@ -142,13 +149,28 @@ export default function Home() {
               <CheckCircle2 className="w-4 h-4 text-emerald-600" /> PostgreSQL &amp; Prisma Security
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Real-time Email &amp; WhatsApp Alerts
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Instant Email &amp; WhatsApp Broadcasts
             </span>
           </div>
         </div>
 
+        {/* Live Placement Metrics Bar */}
+        <div className="mt-12 max-w-5xl mx-auto px-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {highlights.map((h, i) => (
+              <div key={i} className="p-4 rounded-2xl bg-card/80 border border-border/80 shadow-xs backdrop-blur-md text-center space-y-1">
+                <div className="text-2xl sm:text-3xl font-black text-foreground bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
+                  {h.value}
+                </div>
+                <div className="text-xs font-bold text-foreground">{h.label}</div>
+                <div className="text-[10px] text-muted-foreground">{h.sub}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Interactive Platform Live Dashboard Showcase Preview */}
-        <div className="mt-14 max-w-6xl mx-auto px-6">
+        <div className="mt-12 max-w-6xl mx-auto px-6">
           <div className="relative rounded-3xl p-3 sm:p-4 bg-gradient-to-b from-border/80 via-card to-card border border-border shadow-2xl overflow-hidden backdrop-blur-2xl">
             {/* Top Bar of Preview */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-border/70 mb-3 text-xs text-muted-foreground">
@@ -160,7 +182,7 @@ export default function Home() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[11px] font-bold text-emerald-600">Season Active</span>
+                <span className="text-[11px] font-bold text-emerald-600">Season 2025-26 Active</span>
               </div>
             </div>
 
@@ -212,7 +234,7 @@ export default function Home() {
                   {hiringCompanies.slice(0, 4).map((comp, idx) => (
                     <div key={idx} className="p-3 rounded-xl bg-muted/40 border border-border/80 flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">
+                        <div className={`w-8 h-8 rounded-lg ${comp.logoBg} font-bold flex items-center justify-center shrink-0`}>
                           {comp.name.charAt(0)}
                         </div>
                         <div>
@@ -260,14 +282,14 @@ export default function Home() {
       </section>
 
       {/* Feature Showcase Grid */}
-      <section className="py-24 max-w-7xl mx-auto px-6 space-y-14">
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+      <section className="py-20 max-w-7xl mx-auto px-6 space-y-12">
+        <div className="text-center space-y-2.5 max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
             <Zap className="w-3.5 h-3.5" /> High-Performance Architecture
           </div>
           <h2 className="text-3xl sm:text-4xl font-black tracking-tight">Engineered for 100% Placement Success</h2>
-          <p className="text-sm text-muted-foreground">
-            A comprehensive suite tailored for campus placement deans, university students, and recruiting managers.
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            A comprehensive suite tailored for campus placement officers, university students, and recruiting managers.
           </p>
         </div>
 
@@ -305,7 +327,7 @@ export default function Home() {
       </section>
 
       {/* Call to Action Banner */}
-      <section className="pb-24 max-w-7xl mx-auto px-6">
+      <section className="pb-20 max-w-7xl mx-auto px-6">
         <div className="relative rounded-3xl p-8 sm:p-12 bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-emerald-900/30 border border-primary/30 shadow-2xl text-center space-y-6 overflow-hidden">
           <div className="absolute top-0 right-1/4 w-72 h-72 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
@@ -317,7 +339,7 @@ export default function Home() {
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Link href="/login">
               <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-2 px-6 rounded-xl shadow-lg shadow-primary/25">
-                Get Started with PlaceFlow <ArrowRight className="w-4 h-4" />
+                Launch PlaceFlow Workspaces <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
           </div>
