@@ -135,12 +135,59 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       }
     }
   };
-  const [tenants, setTenants] = useState<TenantData[]>([]);
-  const [drives, setDrives] = useState<DriveData[]>([]);
-  const [students, setStudents] = useState<StudentData[]>([]);
-  const [applications, setApplications] = useState<ApplicationData[]>([]);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [tenants, setTenants] = useState<TenantData[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("placeflow_cache_tenants");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
+  const [drives, setDrives] = useState<DriveData[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("placeflow_cache_drives");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
+  const [students, setStudents] = useState<StudentData[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("placeflow_cache_students");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
+  const [applications, setApplications] = useState<ApplicationData[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("placeflow_cache_applications");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("placeflow_cache_notifs");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
+  
+  // If cache exists, start with isLoading = false for instant 0ms render
+  const [isLoading, setIsLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !localStorage.getItem("placeflow_cache_tenants");
+    }
+    return true;
+  });
 
   // 1. Fetch Current Logged-in User Session
   const fetchSession = useCallback(async () => {
@@ -161,7 +208,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   // 2. Refresh Real Data from PostgreSQL Database (Parallel High-Performance Fetch)
   const refreshData = useCallback(async (silent = false) => {
-    if (!silent) setIsLoading(true);
+    if (!silent && !tenants.length) setIsLoading(true);
     try {
       const [tenantsRes, drivesRes, studentsRes, appsRes, notifsRes] = await Promise.all([
         fetch("/api/tenants").catch(() => null),
@@ -174,58 +221,62 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (tenantsRes && tenantsRes.ok) {
         const tenantsJson = await tenantsRes.json();
         if (tenantsJson.success) {
-          setTenants(tenantsJson.data || []);
+          const list = tenantsJson.data || [];
+          setTenants(list);
+          try { localStorage.setItem("placeflow_cache_tenants", JSON.stringify(list)); } catch {}
         }
       }
 
       if (drivesRes && drivesRes.ok) {
         const drivesJson = await drivesRes.json();
         if (drivesJson.success) {
-          setDrives(
-            (drivesJson.data || []).map((d: any) => ({
-              ...d,
-              totalApplicants: d._count?.applications || d.applications?.length || 0,
-            }))
-          );
+          const list = (drivesJson.data || []).map((d: any) => ({
+            ...d,
+            totalApplicants: d._count?.applications || d.applications?.length || 0,
+          }));
+          setDrives(list);
+          try { localStorage.setItem("placeflow_cache_drives", JSON.stringify(list)); } catch {}
         }
       }
 
       if (studentsRes && studentsRes.ok) {
         const studentsJson = await studentsRes.json();
         if (studentsJson.success) {
-          setStudents(
-            (studentsJson.data || []).map((u: any) => ({
-              id: u.id,
-              tenantId: u.tenantId,
-              name: u.name,
-              email: u.email,
-              rollNo: u.studentProfile?.rollNo || "N/A",
-              branch: u.studentProfile?.branch || "GENERAL",
-              batch: u.studentProfile?.batch || 2025,
-              gender: u.studentProfile?.gender || "Any",
-              cgpa: u.studentProfile?.cgpa || 0.0,
-              activeBacklogs: u.studentProfile?.activeBacklogs || 0,
-              skills: u.studentProfile?.skills || [],
-              resumeName: u.studentProfile?.resumeName || null,
-              resumeUrl: u.studentProfile?.resumeUrl || null,
-              linkedInUrl: u.studentProfile?.linkedInUrl || null,
-              githubUrl: u.studentProfile?.githubUrl || null,
-              isPlaced: Boolean(u.studentProfile?.isPlaced),
-              placedCompany: u.studentProfile?.placedCompany || null,
-              placedPackageLpa: u.studentProfile?.placedPackageLpa || null,
-              isFrozen: Boolean(u.studentProfile?.isFrozen),
-              frozenReason: u.studentProfile?.frozenReason || null,
-              frozenAt: u.studentProfile?.frozenAt || null,
-              avatar: u.avatar || null,
-            }))
-          );
+          const list = (studentsJson.data || []).map((u: any) => ({
+            id: u.id,
+            tenantId: u.tenantId,
+            name: u.name,
+            email: u.email,
+            rollNo: u.studentProfile?.rollNo || "N/A",
+            branch: u.studentProfile?.branch || "GENERAL",
+            batch: u.studentProfile?.batch || 2025,
+            gender: u.studentProfile?.gender || "Any",
+            cgpa: u.studentProfile?.cgpa || 0.0,
+            activeBacklogs: u.studentProfile?.activeBacklogs || 0,
+            skills: u.studentProfile?.skills || [],
+            resumeName: u.studentProfile?.resumeName || null,
+            resumeUrl: u.studentProfile?.resumeUrl || null,
+            linkedInUrl: u.studentProfile?.linkedInUrl || null,
+            githubUrl: u.studentProfile?.githubUrl || null,
+            isPlaced: Boolean(u.studentProfile?.isPlaced),
+            placedCompany: u.studentProfile?.placedCompany || null,
+            placedPackageLpa: u.studentProfile?.placedPackageLpa || null,
+            isFrozen: Boolean(u.studentProfile?.isFrozen),
+            frozenReason: u.studentProfile?.frozenReason || null,
+            frozenAt: u.studentProfile?.frozenAt || null,
+            avatar: u.avatar || null,
+          }));
+          setStudents(list);
+          try { localStorage.setItem("placeflow_cache_students", JSON.stringify(list)); } catch {}
         }
       }
 
       if (appsRes && appsRes.ok) {
         const appsJson = await appsRes.json();
         if (appsJson.success) {
-          setApplications(appsJson.data || []);
+          const list = appsJson.data || [];
+          setApplications(list);
+          try { localStorage.setItem("placeflow_cache_applications", JSON.stringify(list)); } catch {}
         }
       }
 
@@ -233,6 +284,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         const notifsJson = await notifsRes.json();
         if (notifsJson.success && Array.isArray(notifsJson.data)) {
           setNotifications(notifsJson.data);
+          try { localStorage.setItem("placeflow_cache_notifs", JSON.stringify(notifsJson.data)); } catch {}
         }
       }
     } catch (error) {
@@ -240,7 +292,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [tenants.length]);
 
   const refreshNotifications = useCallback(async () => {
     try {
@@ -249,23 +301,26 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
           setNotifications(json.data);
+          try { localStorage.setItem("placeflow_cache_notifs", JSON.stringify(json.data)); } catch {}
         }
       }
     } catch {}
   }, []);
 
   useEffect(() => {
-    // Initiate session verification and data loading in parallel
+    // Instant silent sync on mount
     fetchSession();
-    refreshData();
+    refreshData(true);
+  }, [fetchSession, refreshData]);
 
-    // Background polling for notifications every 2.5 seconds
+  useEffect(() => {
+    // Background polling for notifications every 3 seconds
     const interval = setInterval(() => {
       refreshNotifications();
-    }, 2500);
+    }, 3000);
 
     return () => clearInterval(interval);
-  }, [fetchSession, refreshData, refreshNotifications]);
+  }, [refreshNotifications]);
 
   const currentRole = currentUser?.role || null;
   const currentTenantId = selectedTenantId || currentUser?.tenantId || tenants[0]?.id || null;

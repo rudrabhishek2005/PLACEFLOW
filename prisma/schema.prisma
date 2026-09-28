@@ -125,6 +125,11 @@ model User {
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+
+  @@index([tenantId])
+  @@index([role])
+  @@index([status])
+  @@index([tenantId, role])
 }
 
 model RefreshToken {
@@ -179,6 +184,11 @@ model StudentProfile {
   
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+
+  @@index([rollNo])
+  @@index([branch])
+  @@index([batch])
+  @@index([isPlaced])
 }
 
 model Drive {
@@ -232,6 +242,11 @@ model Drive {
 
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([deadline])
+  @@index([tenantId, status])
 }
 
 model DriveRound {
@@ -248,6 +263,9 @@ model DriveRound {
 
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
+
+  @@index([driveId])
+  @@index([driveId, roundNumber])
 }
 
 model Application {
@@ -266,6 +284,10 @@ model Application {
   updatedAt      DateTime          @updatedAt
 
   @@unique([driveId, studentId])
+  @@index([driveId])
+  @@index([studentId])
+  @@index([status])
+  @@index([driveId, status])
 }
 
 model Notification {
@@ -282,6 +304,10 @@ model Notification {
   link      String?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([tenantId])
+  @@index([userId, isRead])
 }
 
 model CgpaUpdateRequest {
@@ -302,6 +328,10 @@ model CgpaUpdateRequest {
 
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+
+  @@index([tenantId])
+  @@index([studentId])
+  @@index([status])
 }
 
 model Company {
@@ -326,6 +356,8 @@ model Company {
   drives          Drive[]
 
   @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([sector])
 }
 
 model Enquiry {

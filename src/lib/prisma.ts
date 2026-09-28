@@ -22,11 +22,11 @@ function createPrismaClient(): PrismaClient {
     new Pool({
       connectionString: cleanConnectionString,
       ssl: { rejectUnauthorized: false },
-      max: 20,
+      max: 15,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 45000,
+      connectionTimeoutMillis: 10000,
       keepAlive: true,
-      keepAliveInitialDelayMillis: 10000,
+      keepAliveInitialDelayMillis: 2000,
       allowExitOnIdle: true,
     });
 
