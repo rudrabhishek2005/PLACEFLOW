@@ -133,8 +133,14 @@ function DrivesContent() {
   const [jobDescription, setJobDescription] = useState("");
   const [location, setLocation] = useState("");
   const [ctcLpa, setCtcLpa] = useState("");
+  const [ctcRange, setCtcRange] = useState("");
   const [stipendPerMonth, setStipendPerMonth] = useState("");
   const [isDreamOffer, setIsDreamOffer] = useState(false);
+  const [pptDate, setPptDate] = useState("");
+  const [pptTime, setPptTime] = useState("");
+  const [pptMode, setPptMode] = useState<"ONLINE" | "VIDEO_CALL" | "OFFLINE" | "HYBRID">("ONLINE");
+  const [pptVenue, setPptVenue] = useState("");
+  const [pptMeetingLink, setPptMeetingLink] = useState("");
   const [sector, setSector] = useState<DriveData["sector"]>("IT_PRODUCT");
   const [minCgpa, setMinCgpa] = useState("6.0");
   const [maxBacklogs, setMaxBacklogs] = useState("0");
@@ -167,8 +173,14 @@ function DrivesContent() {
   const [editJobDescription, setEditJobDescription] = useState("");
   const [editLocation, setEditLocation] = useState("");
   const [editCtcLpa, setEditCtcLpa] = useState("");
+  const [editCtcRange, setEditCtcRange] = useState("");
   const [editStipendPerMonth, setEditStipendPerMonth] = useState("");
   const [editIsDreamOffer, setEditIsDreamOffer] = useState(false);
+  const [editPptDate, setEditPptDate] = useState("");
+  const [editPptTime, setEditPptTime] = useState("");
+  const [editPptMode, setEditPptMode] = useState<"ONLINE" | "VIDEO_CALL" | "OFFLINE" | "HYBRID">("ONLINE");
+  const [editPptVenue, setEditPptVenue] = useState("");
+  const [editPptMeetingLink, setEditPptMeetingLink] = useState("");
   const [editSector, setEditSector] = useState<DriveData["sector"]>("IT_PRODUCT");
   const [editMinCgpa, setEditMinCgpa] = useState("6.0");
   const [editMaxBacklogs, setEditMaxBacklogs] = useState("0");
@@ -301,8 +313,14 @@ function DrivesContent() {
     setEditJobDescription(drive.jobDescription || "");
     setEditLocation(drive.location || "");
     setEditCtcLpa(drive.ctcLpa !== undefined && drive.ctcLpa !== null ? drive.ctcLpa.toString() : "");
+    setEditCtcRange(drive.ctcRange || (drive.ctcLpa ? `${drive.ctcLpa} LPA` : ""));
     setEditStipendPerMonth(drive.stipendPerMonth !== undefined && drive.stipendPerMonth !== null ? drive.stipendPerMonth.toString() : "");
     setEditIsDreamOffer(Boolean(drive.isDreamOffer));
+    setEditPptDate(drive.pptDate ? new Date(drive.pptDate).toISOString().split("T")[0] : "");
+    setEditPptTime(drive.pptTime || "");
+    setEditPptMode(drive.pptMode || "ONLINE");
+    setEditPptVenue(drive.pptVenue || "");
+    setEditPptMeetingLink(drive.pptMeetingLink || "");
     setEditSector(drive.sector || "IT_PRODUCT");
     setEditMinCgpa(drive.minCgpa !== undefined ? drive.minCgpa.toString() : "6.0");
     setEditMaxBacklogs(drive.maxBacklogs !== undefined ? drive.maxBacklogs.toString() : "0");
@@ -435,16 +453,30 @@ function DrivesContent() {
 
     try {
       const combinedDeadline = editDeadline ? `${editDeadline}T${editDeadlineTime || "23:59"}:00` : undefined;
+      
+      // Calculate parsed numeric CTC from range or direct value
+      let parsedEditCtc = editCtcLpa ? parseFloat(editCtcLpa) : null;
+      if (!parsedEditCtc && editCtcRange) {
+        const parts = editCtcRange.split("-").map((p) => parseFloat(p.replace(/[^0-9.]/g, "")));
+        parsedEditCtc = parts[1] || parts[0] || null;
+      }
+
       const res = await updateDrive(editingDrive.id, {
         companyName: editCompanyName,
-        companyLogo: editCompanyLogo || undefined,
-        companyWebsite: editCompanyWebsite || undefined,
+        companyLogo: editCompanyLogo?.trim() || undefined,
+        companyWebsite: editCompanyWebsite?.trim() || undefined,
         roleTitle: editRoleTitle,
         jobDescription: editJobDescription,
         location: editLocation,
-        ctcLpa: editCtcLpa ? parseFloat(editCtcLpa) : null,
+        ctcLpa: parsedEditCtc,
+        ctcRange: editCtcRange?.trim() || (parsedEditCtc ? `${parsedEditCtc} LPA` : undefined),
         stipendPerMonth: editStipendPerMonth ? parseInt(editStipendPerMonth) : null,
         isDreamOffer: editIsDreamOffer,
+        pptDate: editPptDate ? new Date(editPptDate).toISOString() : undefined,
+        pptTime: editPptTime || undefined,
+        pptMode: editPptMode || undefined,
+        pptVenue: editPptVenue || undefined,
+        pptMeetingLink: editPptMeetingLink || undefined,
         sector: editSector,
         minCgpa: parseFloat(editMinCgpa) || 0,
         maxBacklogs: parseInt(editMaxBacklogs) || 0,
@@ -640,17 +672,31 @@ function DrivesContent() {
 
     try {
       const combinedDeadline = `${deadline}T${deadlineTime || "23:59"}:00`;
+
+      // Calculate parsed numeric CTC from range or direct value
+      let parsedNumericCtc = ctcLpa ? parseFloat(ctcLpa) : null;
+      if (!parsedNumericCtc && ctcRange) {
+        const parts = ctcRange.split("-").map((p) => parseFloat(p.replace(/[^0-9.]/g, "")));
+        parsedNumericCtc = parts[1] || parts[0] || null;
+      }
+
       const res = await addDrive({
         tenantId: activeTenant.id,
         companyName,
-        companyLogo: companyLogo || "https://upload.wikimedia.org/wikipedia/commons/e/ec/Zoho_Corporation_2019_logo.svg",
-        companyWebsite: companyWebsite || "https://example.com",
+        companyLogo: companyLogo?.trim() || undefined,
+        companyWebsite: companyWebsite?.trim() || undefined,
         roleTitle,
         jobDescription,
         location,
-        ctcLpa: parseFloat(ctcLpa) || 10,
+        ctcLpa: parsedNumericCtc || 10,
+        ctcRange: ctcRange?.trim() || (parsedNumericCtc ? `${parsedNumericCtc} LPA` : undefined),
         stipendPerMonth: parseInt(stipendPerMonth) || 0,
         isCtcConfidential: false,
+        pptDate: pptDate ? new Date(pptDate).toISOString() : undefined,
+        pptTime: pptTime || undefined,
+        pptMode: pptMode || "ONLINE",
+        pptVenue: pptVenue || undefined,
+        pptMeetingLink: pptMeetingLink || undefined,
         offerTypes: isDreamOffer ? ["FULL_TIME", "DREAM_OFFER"] : ["FULL_TIME"],
         sector,
         isDreamOffer,
@@ -674,7 +720,7 @@ function DrivesContent() {
 
       setDriveFeedback({
         type: "success",
-        message: `Placement Drive for ${companyName} (${roleTitle}) posted successfully! Eligible students are notified.`,
+        message: `Placement Drive for ${companyName} (${roleTitle}) posted successfully! Eligible students are notified and notice/calendar are updated.`,
       });
 
       setTimeout(() => {
@@ -687,7 +733,12 @@ function DrivesContent() {
         setJobDescription("");
         setLocation("");
         setCtcLpa("");
+        setCtcRange("");
         setStipendPerMonth("");
+        setPptDate("");
+        setPptTime("");
+        setPptVenue("");
+        setPptMeetingLink("");
         setSelectedBranches([]);
       }, 1500);
     } catch (err: any) {
@@ -1013,20 +1064,27 @@ function DrivesContent() {
                 </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Set the annual CTC package in LPA and monthly internship stipend.
+                Set the annual CTC package / range (e.g. 8 - 9 LPA) and monthly internship stipend.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="editCtcLpa" className="text-xs font-bold">Annual Package CTC (₹ in LPA) *</Label>
+                  <Label htmlFor="editCtcRange" className="text-xs font-bold">Annual Package CTC / Range *</Label>
                   <Input
-                    id="editCtcLpa"
-                    type="number"
-                    step="0.5"
-                    placeholder="e.g. 14.5"
-                    value={editCtcLpa}
-                    onChange={(e) => setEditCtcLpa(e.target.value)}
+                    id="editCtcRange"
+                    placeholder="e.g. 8 - 9 LPA or 14.5"
+                    value={editCtcRange}
+                    onChange={(e) => {
+                      setEditCtcRange(e.target.value);
+                      const cleaned = e.target.value.replace(/[^0-9.-]/g, "");
+                      if (cleaned.includes("-")) {
+                        const parts = cleaned.split("-");
+                        setEditCtcLpa(parts[1] || parts[0] || "");
+                      } else {
+                        setEditCtcLpa(cleaned);
+                      }
+                    }}
                     className="text-xs font-bold"
                   />
                 </div>
@@ -1054,6 +1112,83 @@ function DrivesContent() {
                   <Label htmlFor="editDreamOffer" className="font-bold text-xs cursor-pointer text-foreground">
                     ✨ Mark as Dream Offer (Quota Exemption)
                   </Label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Pre-Placement Talk (PPT) & Schedule (Direct Placement Calendar Sync) */}
+          <Card className="border-primary/30 shadow-xs rounded-2xl bg-card">
+            <CardHeader className="bg-primary/5 border-b border-border/80 p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
+                    Pre-Placement Talk (PPT) &amp; Placement Calendar Schedule
+                  </CardTitle>
+                </div>
+                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-extrabold border border-primary/25">
+                  ⚡ Auto-Syncs to Placement Calendar
+                </span>
+              </div>
+              <CardDescription className="text-xs">
+                Schedule PPT date, time, presentation mode, and venue/link. Updates directly into student &amp; TPO placement calendars.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editPptDate" className="text-xs font-semibold flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-primary" /> PPT Date
+                  </Label>
+                  <Input
+                    id="editPptDate"
+                    type="date"
+                    value={editPptDate}
+                    onChange={(e) => setEditPptDate(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editPptTime" className="text-xs font-semibold flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-primary" /> PPT Time
+                  </Label>
+                  <Input
+                    id="editPptTime"
+                    type="time"
+                    value={editPptTime}
+                    onChange={(e) => setEditPptTime(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editPptMode" className="text-xs font-semibold">PPT Mode</Label>
+                  <select
+                    id="editPptMode"
+                    value={editPptMode}
+                    onChange={(e) => setEditPptMode(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs font-medium"
+                  >
+                    <option value="ONLINE">Online / Virtual</option>
+                    <option value="VIDEO_CALL">Video Conference (Meet / Zoom)</option>
+                    <option value="OFFLINE">On-Campus / Auditorium</option>
+                    <option value="HYBRID">Hybrid</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editPptVenue" className="text-xs font-semibold">
+                    {editPptMode === "OFFLINE" ? "Campus Venue / Hall" : "Meeting Link or Venue"}
+                  </Label>
+                  <Input
+                    id="editPptVenue"
+                    placeholder={editPptMode === "OFFLINE" ? "e.g. Main Auditorium" : "e.g. Google Meet Link or Seminar Hall 1"}
+                    value={editPptVenue}
+                    onChange={(e) => setEditPptVenue(e.target.value)}
+                    className="text-xs"
+                  />
                 </div>
               </div>
             </CardContent>
@@ -1732,13 +1867,21 @@ function DrivesContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="ctcLpa">Annual CTC (in Lakhs INR)</Label>
+                  <Label htmlFor="ctcRange">Annual CTC / Range (e.g. 8 - 9 LPA)</Label>
                   <Input
-                    id="ctcLpa"
-                    type="number"
-                    step="0.5"
-                    value={ctcLpa}
-                    onChange={(e) => setCtcLpa(e.target.value)}
+                    id="ctcRange"
+                    placeholder="e.g. 8 - 9 LPA or 14.5"
+                    value={ctcRange}
+                    onChange={(e) => {
+                      setCtcRange(e.target.value);
+                      const cleaned = e.target.value.replace(/[^0-9.-]/g, "");
+                      if (cleaned.includes("-")) {
+                        const parts = cleaned.split("-");
+                        setCtcLpa(parts[1] || parts[0] || "");
+                      } else {
+                        setCtcLpa(cleaned);
+                      }
+                    }}
                   />
                 </div>
 
@@ -1750,6 +1893,76 @@ function DrivesContent() {
                     value={stipendPerMonth}
                     onChange={(e) => setStipendPerMonth(e.target.value)}
                   />
+                </div>
+              </div>
+
+              {/* Pre-Placement Talk (PPT) & Schedule (Direct Placement Calendar Sync) */}
+              <div className="p-4 rounded-xl bg-primary/5 border border-primary/25 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-primary" />
+                    <Label className="font-bold text-xs uppercase tracking-wider text-foreground">
+                      Pre-Placement Talk (PPT) &amp; Calendar Schedule
+                    </Label>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold border border-primary/25">
+                    ⚡ Auto-Syncs to Placement Calendar
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Specify PPT presentation schedule, mode, and hall/link. Automatically scheduled into the Placement Calendar for all students and TPOs.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                  <div className="space-y-1">
+                    <Label htmlFor="pptDate" className="text-xs font-semibold">PPT Date</Label>
+                    <Input
+                      id="pptDate"
+                      type="date"
+                      value={pptDate}
+                      onChange={(e) => setPptDate(e.target.value)}
+                      className="text-xs h-8.5"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="pptTime" className="text-xs font-semibold">PPT Time</Label>
+                    <Input
+                      id="pptTime"
+                      type="time"
+                      value={pptTime}
+                      onChange={(e) => setPptTime(e.target.value)}
+                      className="text-xs h-8.5"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="pptMode" className="text-xs font-semibold">PPT Mode</Label>
+                    <select
+                      id="pptMode"
+                      value={pptMode}
+                      onChange={(e) => setPptMode(e.target.value as any)}
+                      className="w-full h-8.5 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs"
+                    >
+                      <option value="ONLINE">Online / Virtual</option>
+                      <option value="VIDEO_CALL">Video Conference</option>
+                      <option value="OFFLINE">On-Campus / Auditorium</option>
+                      <option value="HYBRID">Hybrid</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="pptVenue" className="text-xs font-semibold">
+                      {pptMode === "OFFLINE" ? "Auditorium / Hall" : "Meeting Link / Venue"}
+                    </Label>
+                    <Input
+                      id="pptVenue"
+                      placeholder={pptMode === "OFFLINE" ? "e.g. Main Auditorium" : "e.g. Google Meet Link"}
+                      value={pptVenue}
+                      onChange={(e) => setPptVenue(e.target.value)}
+                      className="text-xs h-8.5"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2087,8 +2300,12 @@ function DrivesContent() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-muted p-1.5 flex items-center justify-center border border-border shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
+                        {drive.companyLogo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={drive.companyLogo} alt={drive.companyName} className="w-full h-full object-contain" />
+                        ) : (
+                          <Building2 className="w-5 h-5 text-primary" />
+                        )}
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
@@ -2105,7 +2322,7 @@ function DrivesContent() {
 
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold text-foreground bg-secondary px-2 py-0.5 rounded-full">
-                        ₹{drive.ctcLpa || "12"} LPA
+                        ₹{drive.ctcRange || (drive.ctcLpa ? `${drive.ctcLpa} LPA` : "Competitive")}
                       </span>
                       <button
                         type="button"
@@ -2239,6 +2456,9 @@ function DrivesContent() {
                           return "Expired / Closed";
                         })()}
                       </span>
+                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                        ₹{selectedDrive.ctcRange || (selectedDrive.ctcLpa ? `${selectedDrive.ctcLpa} LPA` : "Competitive")}
+                      </span>
                       <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
                         {selectedDrive.createdAt ? `Posted on ${new Date(selectedDrive.createdAt).toLocaleDateString()}` : "Active"}
@@ -2263,6 +2483,32 @@ function DrivesContent() {
                       </a>
                     )}
                   </div>
+
+                  {/* Pre-Placement Talk Scheduled Highlight */}
+                  {selectedDrive.pptDate && (
+                    <div className="p-3 rounded-xl bg-primary/10 border border-primary/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                          <Calendar className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="font-bold text-foreground text-xs flex items-center gap-1.5">
+                            <span>Pre-Placement Talk (PPT) Scheduled</span>
+                            <span className="text-[10px] px-2 py-0.2 rounded-full bg-primary text-primary-foreground font-semibold">
+                              {selectedDrive.pptMode || "ONLINE"}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            📅 {new Date(selectedDrive.pptDate).toLocaleDateString()} {selectedDrive.pptTime ? `at ${selectedDrive.pptTime}` : ""}
+                            {selectedDrive.pptVenue ? ` · ${selectedDrive.pptVenue}` : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-primary font-bold px-2 py-1 rounded-md bg-card border border-primary/20 shadow-2xs self-start sm:self-auto">
+                        Synced to Placement Calendar ✓
+                      </span>
+                    </div>
+                  )}
 
                   <div>
                     <span className="font-bold text-foreground block mb-0.5">About the Job:</span>

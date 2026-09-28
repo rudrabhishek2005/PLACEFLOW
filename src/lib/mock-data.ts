@@ -35,8 +35,14 @@ export interface DriveData {
   jobDescription: string;
   location: string;
   ctcLpa?: number | null;
+  ctcRange?: string | null;
   stipendPerMonth?: number | null;
   isCtcConfidential?: boolean;
+  pptDate?: string | null;
+  pptTime?: string | null;
+  pptMode?: "ONLINE" | "OFFLINE" | "HYBRID" | "VIDEO_CALL" | null;
+  pptVenue?: string | null;
+  pptMeetingLink?: string | null;
   offerTypes: ("FULL_TIME" | "INTERNSHIP" | "INTERNSHIP_PLUS_PPO" | "DREAM_OFFER")[];
   sector: "IT_PRODUCT" | "IT_SERVICES" | "CORE_ENGINEERING" | "ANALYTICS_DATA_SCIENCE" | "FINANCE_FINTECH" | "MANAGEMENT_CONSULTING" | "OTHER";
   isDreamOffer: boolean;

@@ -596,12 +596,16 @@ export default function StudentDrivesPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-12 h-12 rounded-2xl bg-muted/70 p-2 flex items-center justify-center border border-border shrink-0 shadow-md ring-1 ring-border/40">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={drive.companyLogo || "/placeholder.svg"}
-                        alt={drive.companyName}
-                        className="w-full h-full object-contain"
-                      />
+                      {drive.companyLogo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={drive.companyLogo}
+                          alt={drive.companyName}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <Building2 className="w-6 h-6 text-primary" />
+                      )}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -619,7 +623,7 @@ export default function StudentDrivesPage() {
                   </div>
 
                   <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full shrink-0 shadow-2xs">
-                    ₹{drive.ctcLpa || "12"} LPA
+                    ₹{drive.ctcRange || (drive.ctcLpa ? `${drive.ctcLpa} LPA` : "Competitive")}
                   </span>
                 </div>
               </CardHeader>
@@ -791,12 +795,16 @@ export default function StudentDrivesPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-background/90 p-2.5 flex items-center justify-center border border-border/80 shrink-0 shadow-md ring-1 ring-border/50">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={applyingDrive.companyLogo || "/placeholder.svg"}
-                        alt={applyingDrive.companyName}
-                        className="w-full h-full object-contain"
-                      />
+                      {applyingDrive.companyLogo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={applyingDrive.companyLogo}
+                          alt={applyingDrive.companyName}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <Building2 className="w-7 h-7 text-primary" />
+                      )}
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
@@ -820,7 +828,7 @@ export default function StudentDrivesPage() {
                         <span>•</span>
                         <span className="flex items-center gap-1">
                           <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                          CTC: <strong className="text-emerald-600 font-bold">₹{applyingDrive.ctcLpa || "12"} LPA</strong>
+                          CTC: <strong className="text-emerald-600 font-bold">₹{applyingDrive.ctcRange || (applyingDrive.ctcLpa ? `${applyingDrive.ctcLpa} LPA` : "Competitive")}</strong>
                         </span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
@@ -858,6 +866,38 @@ export default function StudentDrivesPage() {
                   >
                     {applyFeedback.success ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
                     <span>{applyFeedback.message}</span>
+                  </div>
+                )}
+
+                {/* Pre-Placement Talk (PPT) Highlight in Modal */}
+                {applyingDrive.pptDate && (
+                  <div className="p-4 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0 shadow-inner">
+                        <Calendar className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-foreground text-xs">
+                            Pre-Placement Talk (PPT) Scheduled
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary text-primary-foreground">
+                            {applyingDrive.pptMode || "ONLINE"}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          📅 {new Date(applyingDrive.pptDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+                          {applyingDrive.pptTime ? ` at ${applyingDrive.pptTime}` : ""}
+                          {applyingDrive.pptVenue ? ` · Location/Link: ${applyingDrive.pptVenue}` : ""}
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      href="/student/calendar"
+                      className="text-[11px] font-bold text-primary hover:underline bg-background/80 px-3 py-1.5 rounded-xl border border-primary/25 shadow-2xs self-start sm:self-auto shrink-0 flex items-center gap-1"
+                    >
+                      <Calendar className="w-3.5 h-3.5" /> View on Calendar →
+                    </Link>
                   </div>
                 )}
 

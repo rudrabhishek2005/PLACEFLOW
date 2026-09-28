@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAccessToken } from "@/lib/jwt";
 import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { syncDriveNotice } from "@/app/api/notices/route";
+import { syncDriveCalendarEvents } from "@/app/api/calendar/route";
 
 export const dynamic = "force-dynamic";
 
@@ -166,8 +168,14 @@ export async function POST(request: Request) {
       attachmentUrl,
       attachmentName,
       ctcLpa,
+      ctcRange,
       stipendPerMonth,
       isCtcConfidential,
+      pptDate,
+      pptTime,
+      pptMode,
+      pptVenue,
+      pptMeetingLink,
       offerTypes,
       sector,
       isDreamOffer,
@@ -232,21 +240,42 @@ export async function POST(request: Request) {
       parsedDeadline.setHours(23, 59, 59, 999);
     }
 
+    let parsedCtcLpa: number | null = null;
+    let parsedCtcRange: string | null = ctcRange?.trim() || null;
+
+    if (typeof ctcLpa === "string" && ctcLpa.includes("-")) {
+      parsedCtcRange = parsedCtcRange || `${ctcLpa.replace(/lpa/gi, "").trim()} LPA`;
+      const parts = ctcLpa.split("-").map((p) => parseFloat(p.replace(/[^0-9.]/g, "")));
+      parsedCtcLpa = parts[1] || parts[0] || null;
+    } else if (ctcLpa) {
+      parsedCtcLpa = parseFloat(ctcLpa);
+    }
+
+    if (!parsedCtcRange && parsedCtcLpa) {
+      parsedCtcRange = `${parsedCtcLpa} LPA`;
+    }
+
     const drive = await prisma.drive.create({
       data: {
         tenantId: effectiveTenantId,
         companyId: companyRecord.id,
         companyName,
-        companyLogo: companyLogo || companyRecord.logoUrl,
-        companyWebsite: companyWebsite || companyRecord.website,
+        companyLogo: companyLogo?.trim() || companyRecord.logoUrl || null,
+        companyWebsite: companyWebsite?.trim() || companyRecord.website || null,
         roleTitle,
         jobDescription,
         location,
         attachmentUrl: attachmentUrl || null,
         attachmentName: attachmentName || null,
-        ctcLpa: ctcLpa ? parseFloat(ctcLpa) : null,
+        ctcLpa: parsedCtcLpa,
+        ctcRange: parsedCtcRange,
         stipendPerMonth: stipendPerMonth ? parseInt(stipendPerMonth) : null,
         isCtcConfidential: Boolean(isCtcConfidential),
+        pptDate: pptDate ? new Date(pptDate) : null,
+        pptTime: pptTime || null,
+        pptMode: (pptMode as any) || "ONLINE",
+        pptVenue: pptVenue || null,
+        pptMeetingLink: pptMeetingLink || null,
         offerTypes: offerTypes || ["FULL_TIME"],
         sector: sector || "IT_PRODUCT",
         isDreamOffer: Boolean(isDreamOffer),
@@ -270,6 +299,14 @@ export async function POST(request: Request) {
       },
       include: { rounds: true, company: true },
     });
+
+    // Sync notice & calendar events immediately
+    try {
+      syncDriveNotice(drive);
+      syncDriveCalendarEvents(drive);
+    } catch (syncErr) {
+      console.error("Notice/Calendar sync error:", syncErr);
+    }
 
     // 1. Immediately create in-app notifications in PostgreSQL for all active campus students
     try {
@@ -473,6 +510,17 @@ export async function PATCH(request: Request) {
       updates.companyId = companyRecord.id;
     }
 
+    let parsedCtcLpa = updates.ctcLpa !== undefined ? (updates.ctcLpa ? parseFloat(updates.ctcLpa) : null) : undefined;
+    let parsedCtcRange = updates.ctcRange !== undefined ? (updates.ctcRange?.trim() || null) : undefined;
+
+    if (typeof updates.ctcLpa === "string" && updates.ctcLpa.includes("-")) {
+      parsedCtcRange = parsedCtcRange || `${updates.ctcLpa.replace(/lpa/gi, "").trim()} LPA`;
+      const parts = updates.ctcLpa.split("-").map((p: string) => parseFloat(p.replace(/[^0-9.]/g, "")));
+      parsedCtcLpa = parts[1] || parts[0] || null;
+    } else if (parsedCtcLpa && !parsedCtcRange && updates.ctcLpa !== undefined) {
+      parsedCtcRange = `${parsedCtcLpa} LPA`;
+    }
+
     const updatedDrive = await prisma.drive.update({
       where: { id },
       data: {
@@ -483,9 +531,15 @@ export async function PATCH(request: Request) {
         roleTitle: updates.roleTitle !== undefined ? updates.roleTitle : undefined,
         jobDescription: updates.jobDescription !== undefined ? updates.jobDescription : undefined,
         location: updates.location !== undefined ? updates.location : undefined,
-        ctcLpa: updates.ctcLpa !== undefined ? (updates.ctcLpa ? parseFloat(updates.ctcLpa) : null) : undefined,
+        ctcLpa: parsedCtcLpa,
+        ctcRange: parsedCtcRange,
         stipendPerMonth: updates.stipendPerMonth !== undefined ? (updates.stipendPerMonth ? parseInt(updates.stipendPerMonth) : null) : undefined,
         isCtcConfidential: updates.isCtcConfidential !== undefined ? Boolean(updates.isCtcConfidential) : undefined,
+        pptDate: updates.pptDate !== undefined ? (updates.pptDate ? new Date(updates.pptDate) : null) : undefined,
+        pptTime: updates.pptTime !== undefined ? updates.pptTime : undefined,
+        pptMode: updates.pptMode !== undefined ? updates.pptMode : undefined,
+        pptVenue: updates.pptVenue !== undefined ? updates.pptVenue : undefined,
+        pptMeetingLink: updates.pptMeetingLink !== undefined ? updates.pptMeetingLink : undefined,
         offerTypes: updates.offerTypes !== undefined ? updates.offerTypes : undefined,
         sector: updates.sector !== undefined ? updates.sector : undefined,
         isDreamOffer: updates.isDreamOffer !== undefined ? Boolean(updates.isDreamOffer) : undefined,
@@ -530,6 +584,16 @@ export async function PATCH(request: Request) {
         _count: { select: { applications: true } },
       },
     });
+
+    // Sync notice & calendar events immediately
+    if (freshDrive) {
+      try {
+        syncDriveNotice(freshDrive);
+        syncDriveCalendarEvents(freshDrive);
+      } catch (syncErr) {
+        console.error("Notice/Calendar sync error on update:", syncErr);
+      }
+    }
 
     // Immediately create notifications for all campus students and the updating admin
     try {

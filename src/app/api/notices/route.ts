@@ -16,46 +16,121 @@ export interface NoticeItem {
   driveTitle?: string;
   companyName?: string;
   targetBatch?: number;
+  tenantId?: string | null;
 }
 
-// In-memory notice state initialized empty
+// In-memory notice state
 let noticesStore: NoticeItem[] = [];
 
-// GET /api/notices - List all notices with filtering
+// Helper to add or update a drive announcement notice
+export function syncDriveNotice(drive: {
+  id: string;
+  tenantId?: string | null;
+  companyName: string;
+  roleTitle: string;
+  ctcLpa?: number | null;
+  ctcRange?: string | null;
+  deadline: string | Date;
+  minCgpa?: number;
+  location?: string;
+  isUpdate?: boolean;
+}) {
+  const existingIdx = noticesStore.findIndex(
+    (n) => n.driveId === drive.id || n.title.includes(drive.companyName)
+  );
+
+  const formattedDeadline = new Date(drive.deadline).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const ctcDisplay = drive.ctcRange || (drive.ctcLpa ? `${drive.ctcLpa} LPA` : "Competitive");
+
+  const noticeData: NoticeItem = {
+    id: existingIdx !== -1 ? noticesStore[existingIdx].id : `notice_drive_${drive.id}`,
+    title: drive.isUpdate
+      ? `📢 Update: ${drive.companyName} (${drive.roleTitle}) Placement Drive`
+      : `🏢 New Placement Drive: ${drive.companyName} (${drive.roleTitle})`,
+    category: "JOB",
+    priority: "HIGH",
+    isPinned: true,
+    publishedBy: "Campus Placement Operations",
+    companyName: drive.companyName,
+    driveTitle: drive.roleTitle,
+    driveId: drive.id,
+    tenantId: drive.tenantId || null,
+    createdAt: new Date().toISOString(),
+    content: drive.isUpdate
+      ? `Placement drive details for ${drive.companyName} (${drive.roleTitle}) have been updated. Package: ₹${ctcDisplay}. Location: ${drive.location || "On-Campus"}. Deadline: ${formattedDeadline}. Review latest instructions in the drives portal.`
+      : `Campus hiring drive announced for ${drive.companyName} offering ₹${ctcDisplay}. Role: ${drive.roleTitle}. Location: ${drive.location || "On-Campus"}. Minimum CGPA: ${drive.minCgpa || "All"}. Application Deadline: ${formattedDeadline}. Check eligibility & register in your student portal.`,
+  };
+
+  if (existingIdx !== -1) {
+    noticesStore[existingIdx] = noticeData;
+  } else {
+    noticesStore.unshift(noticeData);
+  }
+}
+
+// GET /api/notices - List all unique notices with filtering
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
+    const tenantId = searchParams.get("tenantId");
     const query = searchParams.get("q")?.toLowerCase();
 
-    let items = [...noticesStore];
-
-    // Fetch tenant-specific notifications if available
+    // 1. Also load published placement drives from PostgreSQL to guarantee they appear in notices
     try {
-      const dbNotifs = await prisma.notification.findMany({
-        take: 15,
+      const dbDrives = await prisma.drive.findMany({
+        where: {
+          status: "PUBLISHED",
+          ...(tenantId && tenantId !== "ALL" ? { tenantId } : {}),
+        },
         orderBy: { createdAt: "desc" },
+        take: 15,
       });
 
-      const convertedNotifs: NoticeItem[] = dbNotifs.map((n) => ({
-        id: n.id,
-        title: n.title,
-        category: n.type === "DRIVE" ? "JOB" : n.type === "WARNING" ? "REMINDER" : "ANNOUNCEMENT",
-        content: n.message,
-        publishedBy: "Placement Operations Cell",
-        createdAt: n.createdAt.toISOString(),
-        priority: n.type === "WARNING" ? "HIGH" : "NORMAL",
-      }));
-
-      const existingTitles = new Set(items.map((i) => i.title));
-      for (const cn of convertedNotifs) {
-        if (!existingTitles.has(cn.title)) {
-          items.push(cn);
-        }
+      for (const d of dbDrives) {
+        syncDriveNotice({
+          id: d.id,
+          tenantId: d.tenantId,
+          companyName: d.companyName,
+          roleTitle: d.roleTitle,
+          ctcLpa: d.ctcLpa,
+          ctcRange: (d as any).ctcRange || null,
+          deadline: d.deadline,
+          minCgpa: d.minCgpa,
+          location: d.location,
+        });
       }
     } catch {
-      // Fallback to in-memory store
+      // ignore
     }
+
+    // 2. Deduplicate notices by unique normalized identifier (driveId or title)
+    const seenMap = new Map<string, NoticeItem>();
+    for (const item of noticesStore) {
+      if (tenantId && tenantId !== "ALL" && item.tenantId && item.tenantId !== tenantId) {
+        continue;
+      }
+      const key = item.driveId || item.title.trim().toLowerCase();
+      if (!seenMap.has(key)) {
+        seenMap.set(key, item);
+      }
+    }
+
+    let items = Array.from(seenMap.values());
+
+    // Sort pinned first, then newest first
+    items.sort((a, b) => {
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
     if (category && category !== "ALL") {
       items = items.filter((i) => i.category === category);
@@ -66,7 +141,8 @@ export async function GET(request: Request) {
         (i) =>
           i.title.toLowerCase().includes(query) ||
           i.content.toLowerCase().includes(query) ||
-          i.publishedBy.toLowerCase().includes(query)
+          i.publishedBy.toLowerCase().includes(query) ||
+          i.companyName?.toLowerCase().includes(query)
       );
     }
 
@@ -102,37 +178,42 @@ export async function POST(request: Request) {
 
     const newNotice: NoticeItem = {
       id: `notice_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      title,
-      content,
+      title: title.trim(),
+      content: content.trim(),
       category,
       priority,
       isPinned,
       publishedBy,
       companyName,
       driveTitle,
+      tenantId: tenantId || null,
       targetBatch: targetBatch ? parseInt(targetBatch) : undefined,
       createdAt: new Date().toISOString(),
     };
 
-    // Prepend to top of store
+    // Remove any duplicate with the exact same title
+    noticesStore = noticesStore.filter(
+      (n) => n.title.trim().toLowerCase() !== newNotice.title.toLowerCase()
+    );
     noticesStore.unshift(newNotice);
 
-    // Persist as notification for tenant students
+    // Persist notification for tenant students
     let notifiedStudents = 0;
     try {
       const students = await prisma.user.findMany({
-        where: { role: "STUDENT", tenantId: tenantId || undefined },
-        select: { id: true, email: true },
+        where: { role: "STUDENT", ...(tenantId ? { tenantId } : {}) },
+        select: { id: true, tenantId: true },
       });
 
       if (students.length > 0) {
         await prisma.notification.createMany({
           data: students.map((s) => ({
             userId: s.id,
-            tenantId: tenantId || null,
-            title: `[Notice] ${title}`,
-            message: content.slice(0, 250),
+            tenantId: s.tenantId,
+            title: `📌 [Notice] ${newNotice.title}`,
+            message: newNotice.content.slice(0, 250),
             type: category === "JOB" ? "DRIVE" : "INFO",
+            link: "/student/notices",
           })),
         });
         notifiedStudents = students.length;
@@ -171,8 +252,8 @@ export async function PATCH(request: Request) {
 
     noticesStore[index] = {
       ...noticesStore[index],
-      ...(title !== undefined && { title }),
-      ...(content !== undefined && { content }),
+      ...(title !== undefined && { title: title.trim() }),
+      ...(content !== undefined && { content: content.trim() }),
       ...(category !== undefined && { category }),
       ...(priority !== undefined && { priority }),
       ...(isPinned !== undefined && { isPinned }),
@@ -183,7 +264,7 @@ export async function PATCH(request: Request) {
     // Persist notice update notification for tenant students
     try {
       const students = await prisma.user.findMany({
-        where: { role: "STUDENT" },
+        where: { role: "STUDENT", ...(updatedNotice.tenantId ? { tenantId: updatedNotice.tenantId } : {}) },
         select: { id: true, tenantId: true },
       });
 
@@ -223,10 +304,8 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: "Notice ID is required." }, { status: 400 });
     }
 
-    const initialLength = noticesStore.length;
     noticesStore = noticesStore.filter((n) => n.id !== id);
 
-    // Also attempt deleting from DB if it corresponds to a notification
     try {
       await prisma.notification.deleteMany({ where: { id } });
     } catch {

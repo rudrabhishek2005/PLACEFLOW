@@ -198,8 +198,16 @@ model Drive {
   attachmentName   String?
   
   ctcLpa           Float?          // CTC in Lakhs Per Annum
+  ctcRange         String?         // e.g. "8 - 9 LPA"
   stipendPerMonth  Int?            // Monthly stipend in INR
   isCtcConfidential Boolean        @default(false)
+  
+  // Pre-Placement Talk (PPT) Schedule & Calendar Sync
+  pptDate          DateTime?
+  pptTime          String?
+  pptMode          RoundMode?      @default(ONLINE)
+  pptVenue         String?
+  pptMeetingLink   String?
   
   offerTypes       OfferType[]     @default([FULL_TIME])
   sector           Sector          @default(IT_PRODUCT)
