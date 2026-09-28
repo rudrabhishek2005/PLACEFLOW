@@ -416,12 +416,10 @@ export default function AdminCompaniesPage() {
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-border flex items-center gap-2">
-                  <Link href={`/admin/drives?action=new&company=${encodeURIComponent(company.name)}`} className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full text-xs font-semibold gap-1.5">
-                      <Briefcase className="w-3.5 h-3.5" /> Schedule Drive
-                    </Button>
-                  </Link>
+                <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Registered Partner
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -429,10 +427,10 @@ export default function AdminCompaniesPage() {
                       setDeleteError(null);
                       setCompanyToDelete(company);
                     }}
-                    className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-8 w-8 p-0"
+                    className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-7 px-2.5 text-xs gap-1"
                     title="Delete Company"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" /> Remove
                   </Button>
                 </div>
               </CardContent>

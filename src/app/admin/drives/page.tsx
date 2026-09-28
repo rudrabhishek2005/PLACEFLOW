@@ -198,12 +198,20 @@ function DrivesContent() {
       (c) => c.name.trim().toLowerCase() === selectedName.trim().toLowerCase()
     );
     if (found) {
-      if (found.logoUrl && !companyLogo) setCompanyLogo(found.logoUrl);
-      if (found.website && !companyWebsite) setCompanyWebsite(found.website);
-      if (found.location && !location) setLocation(found.location);
+      if (found.logoUrl) setCompanyLogo(found.logoUrl);
+      if (found.website) setCompanyWebsite(found.website);
+      if (found.location) setLocation(found.location);
       if (found.sector) setSector(found.sector as any);
+      if (found.tier === "DREAM") setIsDreamOffer(true);
     }
   };
+
+  useEffect(() => {
+    const queryCompany = searchParams.get("company");
+    if (queryCompany && registeredCompanies.length > 0) {
+      handleSelectCompany(queryCompany);
+    }
+  }, [searchParams, registeredCompanies]);
 
   const handleSelectEditCompany = (selectedName: string) => {
     setEditCompanyName(selectedName);
@@ -799,6 +807,39 @@ function DrivesContent() {
                     <p className="text-[11px] text-muted-foreground">
                       Pick a company from {registeredCompanies.length} registered campus partner(s).
                     </p>
+                  )}
+
+                  {/* Quick-select chips of existing registered companies */}
+                  {registeredCompanies.length > 0 && (
+                    <div className="space-y-1 pt-1.5">
+                      <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">
+                        Registered Partners (Click to Select):
+                      </span>
+                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                        {registeredCompanies.map((c) => {
+                          const isSelected =
+                            companyName.trim().toLowerCase() === c.name.trim().toLowerCase();
+                          return (
+                            <button
+                              type="button"
+                              key={c.id}
+                              onClick={() => handleSelectCompany(c.name)}
+                              className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-all flex items-center gap-1.5 font-medium ${
+                                isSelected
+                                  ? "bg-primary text-primary-foreground border-primary shadow-xs font-bold"
+                                  : "bg-muted/40 hover:bg-muted text-foreground border-border"
+                              }`}
+                            >
+                              <Building2 className="w-3 h-3 text-muted-foreground" />
+                              {c.name}
+                              {c.tier === "DREAM" && (
+                                <span className="text-[9px] text-amber-500 font-bold">✨</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
                 </div>
 
