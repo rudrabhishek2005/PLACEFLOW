@@ -81,7 +81,7 @@ interface AppStateContextType {
   refreshData: () => Promise<void>;
   logout: () => Promise<void>;
   
-  // CRUD Actions executing against Neon PostgreSQL
+  // CRUD Actions executing against PostgreSQL database
   addTenant: (tenant: any) => Promise<{ success: boolean; data?: any; error?: string }>;
   bulkAddTenants: (tenants: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
   updateTenantSettings: (tenantId: string, updates: Partial<TenantData>) => Promise<void>;
@@ -159,7 +159,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return null;
   }, []);
 
-  // 2. Refresh Real Data from Neon PostgreSQL (Parallel High-Performance Fetch)
+  // 2. Refresh Real Data from PostgreSQL Database (Parallel High-Performance Fetch)
   const refreshData = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
     try {

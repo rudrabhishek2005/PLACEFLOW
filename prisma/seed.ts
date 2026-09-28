@@ -8,7 +8,7 @@ const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log("Connecting to Neon PostgreSQL...");
+  console.log("Connecting to PostgreSQL Database...");
 
   // 1. Create Default Tenants
   const amrita = await prisma.tenant.upsert({
@@ -128,7 +128,7 @@ async function main() {
     },
   });
 
-  console.log("✅ Seed completed successfully in Neon PostgreSQL!");
+  console.log("✅ Seed completed successfully in PostgreSQL Database!");
 }
 
 main()

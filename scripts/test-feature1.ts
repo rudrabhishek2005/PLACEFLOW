@@ -26,7 +26,7 @@ async function testFeature1() {
   const nonMatchingGmail = `intruder.${Date.now()}@gmail.com`;
 
   try {
-    // 0. Ensure target tenant exists with retry for Neon serverless wake-up
+    // 0. Ensure target tenant exists with retry for Database serverless wake-up
     let tenant: any = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
@@ -34,7 +34,7 @@ async function testFeature1() {
         if (tenant) break;
       } catch (e) {
         if (attempt === 3) throw e;
-        console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+        console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
         await new Promise((r) => setTimeout(r, 2000));
       }
     }
@@ -57,7 +57,7 @@ async function testFeature1() {
       include: { tenant: true },
     });
 
-    assert("Campus Admin Created in Neon", Boolean(newAdmin.id), `ID: ${newAdmin.id}`);
+    assert("Campus Admin Created in Database", Boolean(newAdmin.id), `ID: ${newAdmin.id}`);
     assert("Account Status Initialized to PENDING", newAdmin.status === "PENDING", `Status: ${newAdmin.status}`);
 
     // Trigger onboarding invitation email
@@ -104,7 +104,7 @@ async function testFeature1() {
       include: { tenant: true },
     });
 
-    assert("Matching User Found in Neon", Boolean(matchedUser));
+    assert("Matching User Found in Database", Boolean(matchedUser));
     assert("Matching User is COLLEGE_ADMIN", matchedUser?.role === "COLLEGE_ADMIN");
 
     // Activate the user
@@ -129,7 +129,7 @@ async function testFeature1() {
     const notifs = await prisma.notification.findMany({
       where: { userId: newAdmin.id },
     });
-    assert("In-App Notification Recorded in Neon", notifs.length >= 1, `Count: ${notifs.length}`);
+    assert("In-App Notification Recorded in Database", notifs.length >= 1, `Count: ${notifs.length}`);
 
     // -------------------------------------------------------------
     // TEST 5: Verify Existing Auth Flows Unaffected

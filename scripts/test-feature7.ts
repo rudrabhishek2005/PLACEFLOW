@@ -23,7 +23,7 @@ async function main() {
     }
   }
 
-  // 1. Warm up Neon and fetch target tenant
+  // 1. Warm up Database and fetch target tenant
   let tenant: any = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -33,12 +33,12 @@ async function main() {
       if (tenant) break;
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
 
-  if (!tenant) throw new Error("No tenant found in Neon database for testing.");
+  if (!tenant) throw new Error("No tenant found in database for testing.");
 
   const testTenantId = tenant.id;
   const suffix = Date.now();

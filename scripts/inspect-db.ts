@@ -44,7 +44,7 @@ async function inspect() {
     });
 
     console.log("==========================================");
-    console.log("📊 NEON POSTGRESQL DATABASE AUDIT REPORT");
+    console.log("📊 PostgreSQL DATABASE AUDIT REPORT");
     console.log("==========================================");
 
     console.log(`\n🏫 Colleges / Tenants (${tenants.length}):`);
@@ -70,10 +70,10 @@ async function inspect() {
     }
 
     console.log("\n==========================================");
-    console.log("✅ Neon Audit Finished Successfully!");
+    console.log("✅ Database Audit Finished Successfully!");
     console.log("==========================================");
   } catch (error) {
-    console.error("❌ Neon Inspection Failed:", error);
+    console.error("❌ Database Inspection Failed:", error);
   } finally {
     await prisma.$disconnect();
     process.exit(0);

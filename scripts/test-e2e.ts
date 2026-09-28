@@ -29,7 +29,7 @@ async function runTests() {
     // 1. Database Connection Check
     console.log("\n[TEST GROUP 1] Database Connectivity & Schema Verification");
     const tenantCount = await prisma.tenant.count();
-    assert(tenantCount >= 1, `Neon PostgreSQL connected (Found ${tenantCount} tenants)`);
+    assert(tenantCount >= 1, `PostgreSQL connected (Found ${tenantCount} tenants)`);
 
     const userCount = await prisma.user.count();
     assert(userCount >= 1, `Users table verified (Found ${userCount} users)`);
@@ -214,7 +214,7 @@ async function runTests() {
     await prisma.studentProfile.deleteMany({ where: { user: { tenantId: newTenant.id } } });
     await prisma.user.deleteMany({ where: { tenantId: newTenant.id } });
     await prisma.tenant.delete({ where: { id: newTenant.id } });
-    assert(true, "Test records cleaned up cleanly from Neon PostgreSQL");
+    assert(true, "Test records cleaned up cleanly from PostgreSQL");
 
     console.log("\n==========================================");
     console.log(`📊 TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);

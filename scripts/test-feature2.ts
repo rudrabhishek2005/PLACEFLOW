@@ -24,7 +24,7 @@ async function main() {
     }
   }
 
-  // 0. Ensure a test tenant exists with retry for Neon serverless
+  // 0. Ensure a test tenant exists with retry for Database serverless
   let tenant: any = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -32,12 +32,12 @@ async function main() {
       if (tenant) break;
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
   if (!tenant) {
-    throw new Error("No tenant found in Neon DB to run tests with.");
+    throw new Error("No tenant found in Database to run tests with.");
   }
 
   const testStudentEmail = `f2_test_${Date.now()}@student.edu`;
@@ -82,11 +82,11 @@ async function main() {
   const createData = await createRes.json();
   assert(createRes.status === 201 && createData.success, "Student created successfully via API");
 
-  // Verify in Neon DB
+  // Verify in Database
   const dbStudent = await prisma.user.findUnique({
     where: { email: testStudentEmail },
   });
-  assert(dbStudent !== null, "Student record found in Neon PostgreSQL");
+  assert(dbStudent !== null, "Student record found in PostgreSQL");
   assert(dbStudent?.mustChangePassword === true, "Student has mustChangePassword = true initially");
 
   // Check credentials email in Notification table
@@ -217,13 +217,13 @@ async function main() {
   assert(resetData.redirectUrl === "/student", "Password reset API returns redirectUrl: '/student'");
   assert(resetData.user?.mustChangePassword === false, "Returned user has mustChangePassword = false");
 
-  // Verify in Neon DB
+  // Verify in Database
   const updatedDbStudent = await prisma.user.findUnique({
     where: { email: testStudentEmail },
   });
   assert(
     updatedDbStudent?.mustChangePassword === false,
-    "Neon DB user record updated with mustChangePassword = false"
+    "Database user record updated with mustChangePassword = false"
   );
 
   // Check confirmation email in Notification table

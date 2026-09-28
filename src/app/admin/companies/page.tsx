@@ -317,7 +317,7 @@ export default function AdminCompaniesPage() {
       {/* Companies Grid */}
       {loading ? (
         <div className="p-12 text-center text-sm text-muted-foreground animate-pulse">
-          Loading campus companies from Neon database...
+          Loading campus companies...
         </div>
       ) : filteredCompanies.length === 0 ? (
         <Card className="p-12 text-center shadow-2xs">

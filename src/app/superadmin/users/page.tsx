@@ -665,7 +665,7 @@ export default function SuperAdminUsersPage() {
               </Button>
             </div>
             <CardDescription className="text-xs">
-              Provision single administrative or student accounts into Neon PostgreSQL.
+              Provision single administrative or student accounts into PostgreSQL database.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
@@ -1050,7 +1050,7 @@ export default function SuperAdminUsersPage() {
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 opacity-50" />
-                    Loading users from Neon PostgreSQL...
+                    Loading users from database...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (

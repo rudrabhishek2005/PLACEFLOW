@@ -24,7 +24,7 @@ async function main() {
     }
   }
 
-  // 1. Neon connection and target tenant
+  // 1. Database connection and target tenant
   let tenant: any = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -42,12 +42,12 @@ async function main() {
       if (tenant) break;
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
 
-  if (!tenant) throw new Error("No tenant found in Neon database for testing.");
+  if (!tenant) throw new Error("No tenant found in database for testing.");
 
   let campusAdmin = tenant.users?.find((u: any) => u.role === "COLLEGE_ADMIN" && u.status === "ACTIVE") || tenant.users?.[0];
   if (!campusAdmin) {
@@ -181,7 +181,7 @@ async function main() {
   });
   assert(
     checkDbUnplaced?.offerLetterUrl === null,
-    "Neon DB confirms zero offer letter saved for non-placed candidate"
+    "Database confirms zero offer letter saved for non-placed candidate"
   );
 
   console.log("\n🛡️ SECTION 2: File Format & Size Validation");
@@ -271,7 +271,7 @@ async function main() {
   });
   assert(
     updatedAppDb?.offerLetterUrl === dataValidPdf.offerLetterUrl,
-    "Neon Application table record contains correct offerLetterUrl"
+    "Database Application table record contains correct offerLetterUrl"
   );
 
   console.log("\n📧 SECTION 4: Email Notification Dispatch to Campus Admin");

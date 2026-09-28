@@ -37,7 +37,7 @@ async function main() {
       }
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
@@ -107,13 +107,13 @@ async function main() {
     "Direct student CGPA edit is blocked (HTTP 403 Forbidden)"
   );
 
-  // Verify in Neon DB that CGPA was NOT modified
+  // Verify in Database that CGPA was NOT modified
   const dbProfileBefore = await prisma.studentProfile.findUnique({
     where: { userId: student.id },
   });
   assert(
     dbProfileBefore?.cgpa === 7.50,
-    "Student CGPA in Neon PostgreSQL remains untouched at 7.50"
+    "Student CGPA in PostgreSQL remains untouched at 7.50"
   );
 
   // -------------------------------------------------------------
@@ -138,11 +138,11 @@ async function main() {
 
   const requestId1 = submitData.data?.id;
 
-  // Verify in Neon DB
+  // Verify in Database
   const dbRequest1 = await prisma.cgpaUpdateRequest.findUnique({
     where: { id: requestId1 },
   });
-  assert(dbRequest1 !== null, "Request record saved in Neon DB CgpaUpdateRequest table");
+  assert(dbRequest1 !== null, "Request record saved in Database CgpaUpdateRequest table");
   assert(
     dbRequest1?.currentCgpa === 7.50 && dbRequest1?.requestedCgpa === 8.80,
     "Correct current and requested CGPA recorded in DB"
@@ -156,7 +156,7 @@ async function main() {
     },
     orderBy: { createdAt: "desc" },
   });
-  assert(adminNotification !== null, "Admin notification email logged in Neon Notification table");
+  assert(adminNotification !== null, "Admin notification email logged in Database Notification table");
   assert(
     Boolean(adminNotification?.message.includes("8.80")),
     "Admin notification message contains requested CGPA (8.80)"
@@ -229,7 +229,7 @@ async function main() {
   });
   assert(
     dbRejected?.status === "REJECTED" && dbRejected?.rejectionReason === "Official seal missing from transcript document",
-    "Neon DB reflects REJECTED status with rejection reason"
+    "Database reflects REJECTED status with rejection reason"
   );
 
   // Verify Student's CGPA was NOT modified
@@ -249,7 +249,7 @@ async function main() {
     },
     orderBy: { createdAt: "desc" },
   });
-  assert(rejectNotification !== null, "Rejection email sent and logged in Neon Notification table");
+  assert(rejectNotification !== null, "Rejection email sent and logged in Database Notification table");
   assert(
     Boolean(rejectNotification?.message.includes("Official seal missing")),
     "Rejection email contains the specified rejection reason"
@@ -297,13 +297,13 @@ async function main() {
   assert(approveRes.status === 200 && approveData.success, "Request approved successfully (HTTP 200)");
   assert(approveData.data?.status === "APPROVED", "Request status updated to APPROVED");
 
-  // Verify Student's CGPA in Neon DB is updated!
+  // Verify Student's CGPA in Database is updated!
   const updatedStudentProfile = await prisma.studentProfile.findUnique({
     where: { userId: student.id },
   });
   assert(
     updatedStudentProfile?.cgpa === 8.95,
-    "Student CGPA successfully updated to 8.95 in Neon PostgreSQL!"
+    "Student CGPA successfully updated to 8.95 in PostgreSQL!"
   );
 
   // Verify approval email sent to Student
@@ -314,7 +314,7 @@ async function main() {
     },
     orderBy: { createdAt: "desc" },
   });
-  assert(approveNotification !== null, "Approval email logged in Neon Notification table");
+  assert(approveNotification !== null, "Approval email logged in Database Notification table");
   assert(
     Boolean(approveNotification?.message.includes("8.95")),
     "Approval email contains updated CGPA (8.95)"

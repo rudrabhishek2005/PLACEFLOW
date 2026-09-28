@@ -89,7 +89,7 @@ async function main() {
   });
   console.log(`   - Notification in DB: "${notification?.title}" | Type: ${notification?.type}`);
   if (!notification) {
-    throw new Error("❌ In-app notification was not recorded in Neon DB!");
+    throw new Error("❌ In-app notification was not recorded in Database!");
   }
 
   // 4. Test Drive Batch Eligibility Matching

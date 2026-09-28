@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Find Application in Neon database
+    // 3. Find Application in database
     const application = await prisma.application.findUnique({
       where: { id: applicationId },
       include: {

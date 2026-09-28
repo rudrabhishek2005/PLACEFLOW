@@ -102,7 +102,7 @@ async function main() {
   // --------------------------------------------------------------------------
   console.log("\n🌐 Section 2: Live Database & API Endpoint Verification");
 
-  // Warmup Neon connection
+  // Warmup Database connection
   let tenant: any = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -110,12 +110,12 @@ async function main() {
       if (tenant) break;
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
 
-  if (!tenant) throw new Error("No tenant found in Neon database for testing.");
+  if (!tenant) throw new Error("No tenant found in database for testing.");
 
   // Create a dedicated test Drive
   const testDrive = await prisma.drive.create({
@@ -331,7 +331,7 @@ async function main() {
 
   } finally {
     // Cleanup
-    console.log("\n🧹 Cleaning up test artifacts from Neon DB...");
+    console.log("\n🧹 Cleaning up test artifacts from Database...");
     await prisma.notification.deleteMany({
       where: { userId: { in: [studentA.id, studentB.id, studentC.id] } },
     });

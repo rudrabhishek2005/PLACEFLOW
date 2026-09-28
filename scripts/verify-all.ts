@@ -5,7 +5,7 @@ import * as XLSX from "xlsx";
 
 async function verifyAll() {
   console.log("===============================================================");
-  console.log("🚀 COMPREHENSIVE PLACEFLOW SYSTEM VERIFICATION (NEON ONLY)");
+  console.log("🚀 COMPREHENSIVE PLACEFLOW SYSTEM VERIFICATION (AWS RDS)");
   console.log("===============================================================\n");
 
   let totalTests = 0;
@@ -25,27 +25,27 @@ async function verifyAll() {
 
   try {
     // -----------------------------------------------------------------
-    // 1. NEON POSTGRESQL CONNECTIVITY & INFRASTRUCTURE
+    // 1. PostgreSQL CONNECTIVITY & INFRASTRUCTURE
     // -----------------------------------------------------------------
-    console.log("🔷 [PHASE 1] Neon PostgreSQL Connectivity & Raw SQL Performance");
+    console.log("🔷 [PHASE 1] PostgreSQL Connectivity & Raw SQL Performance");
     const startTime = Date.now();
     const [{ now, version }] = await prisma.$queryRaw<any[]>`SELECT NOW() as now, version() as version;`;
     const latencyMs = Date.now() - startTime;
     
-    test("Neon DB Connection Alive", Boolean(now), `Response Time: ${latencyMs}ms`);
-    test("Neon PostgreSQL Engine Version", typeof version === "string" && version.toLowerCase().includes("postgresql"), version.split(" on ")[0]);
+    test("Database Connection Alive", Boolean(now), `Response Time: ${latencyMs}ms`);
+    test("PostgreSQL Engine Version", typeof version === "string" && version.toLowerCase().includes("postgresql"), version.split(" on ")[0]);
 
     // -----------------------------------------------------------------
     // 2. CHECK PERSISTENT LIVE DATA
     // -----------------------------------------------------------------
-    console.log("\n🔷 [PHASE 2] Inspecting Persistent Records in Neon");
+    console.log("\n🔷 [PHASE 2] Inspecting Persistent Records in Database");
     const tenants = await prisma.tenant.findMany({
       include: {
         _count: { select: { users: true, drives: true } },
       },
       orderBy: { createdAt: "desc" },
     });
-    test("Tenants Found in Neon", tenants.length > 0, `Count: ${tenants.length}`);
+    test("Tenants Found in Database", tenants.length > 0, `Count: ${tenants.length}`);
     for (const t of tenants) {
       console.log(`   - College: "${t.name}" | Subdomain: "${t.subdomain}" | Users: ${t._count.users} | Drives: ${t._count.drives}`);
     }
@@ -54,7 +54,7 @@ async function verifyAll() {
       include: { tenant: true, studentProfile: true },
       orderBy: { role: "asc" },
     });
-    test("Users Found in Neon", users.length > 0, `Count: ${users.length}`);
+    test("Users Found in Database", users.length > 0, `Count: ${users.length}`);
     for (const u of users) {
       console.log(`   - User: [${u.role}] ${u.email} (${u.name}) | Tenant: ${u.tenant?.name || "Global"}`);
     }
@@ -62,7 +62,7 @@ async function verifyAll() {
     // -----------------------------------------------------------------
     // 3. AUTHENTICATION INTEGRITY (Check passwords for each role)
     // -----------------------------------------------------------------
-    console.log("\n🔷 [PHASE 3] Authentication Verification across Neon User Records");
+    console.log("\n🔷 [PHASE 3] Authentication Verification across Database User Records");
     for (const u of users) {
       if (!u.passwordHash) {
         test(`Auth verification for ${u.role}: ${u.email}`, true, "Google SSO / OAuth (Passwordless Auth)");
@@ -93,12 +93,12 @@ async function verifyAll() {
     const targetTenant = tenants[0];
     test("Target Tenant Selected for Workflow", Boolean(targetTenant), targetTenant.name);
 
-    // Create a new placement drive in Neon
+    // Create a new placement drive in Database
     const testDrive = await prisma.drive.create({
       data: {
         tenantId: targetTenant.id,
-        companyName: "Neon Cloud Systems",
-        companyWebsite: "https://neon.tech",
+        companyName: "Apex Cloud Systems",
+        companyWebsite: "https://Database.tech",
         roleTitle: "Staff Database Engineer",
         jobDescription: "Developing high-performance serverless PostgreSQL engines.",
         location: "Bengaluru (Hybrid)",
@@ -124,15 +124,15 @@ async function verifyAll() {
       include: { rounds: true },
     });
 
-    test("Drive Created in Neon", Boolean(testDrive.id), `ID: ${testDrive.id} (${testDrive.companyName})`);
+    test("Drive Created in Database", Boolean(testDrive.id), `ID: ${testDrive.id} (${testDrive.companyName})`);
     test("Drive Rounds Mapped Relational", testDrive.rounds.length === 3, `Rounds: ${testDrive.rounds.length}`);
 
-    // Test Drive Update in Neon (PATCH simulation)
+    // Test Drive Update in Database (PATCH simulation)
     const updatedDrive = await prisma.drive.update({
       where: { id: testDrive.id },
       data: { ctcLpa: 42.0, location: "Bengaluru / Remote" },
     });
-    test("Drive PATCH in Neon", updatedDrive.ctcLpa === 42.0 && updatedDrive.location === "Bengaluru / Remote", "CTC updated to 42.0 LPA");
+    test("Drive PATCH in Database", updatedDrive.ctcLpa === 42.0 && updatedDrive.location === "Bengaluru / Remote", "CTC updated to 42.0 LPA");
 
     // Student identification
     let studentUser = users.find((u) => u.role === "STUDENT" && u.tenantId === targetTenant.id);
@@ -167,16 +167,16 @@ async function verifyAll() {
       test("Existing Student Identified for Testing", true, studentUser.email);
     }
 
-    // Student Profile Update in Neon (PATCH simulation)
+    // Student Profile Update in Database (PATCH simulation)
     const originalSkills = studentUser.studentProfile?.skills || [];
     const updatedStudentProfile = await prisma.studentProfile.update({
       where: { userId: studentUser.id },
       data: {
-        skills: [...originalSkills, "Neon DB", "Distributed Systems"],
+        skills: [...originalSkills, "Database", "Distributed Systems"],
         linkedInUrl: "https://linkedin.com/in/verified-candidate",
       },
     });
-    test("Student Profile PATCH in Neon", updatedStudentProfile.skills.includes("Neon DB"), "Skills and LinkedIn URL updated in PostgreSQL");
+    test("Student Profile PATCH in Database", updatedStudentProfile.skills.includes("Database"), "Skills and LinkedIn URL updated in PostgreSQL");
 
     // Submit Application
     const application = await prisma.application.create({
@@ -191,7 +191,7 @@ async function verifyAll() {
         student: { include: { studentProfile: true } },
       },
     });
-    test("Student Application Inserted into Neon", Boolean(application.id), `Status: ${application.status}`);
+    test("Student Application Inserted into Database", Boolean(application.id), `Status: ${application.status}`);
 
     // Advance Application to Round 2
     const promotedApp = await prisma.application.update({
@@ -222,7 +222,7 @@ async function verifyAll() {
         placedPackageLpa: updatedDrive.ctcLpa,
       },
     });
-    test("Student Profile marked isPlaced=true", finalPlacedProfile.isPlaced === true && finalPlacedProfile.placedCompany === "Neon Cloud Systems");
+    test("Student Profile marked isPlaced=true", finalPlacedProfile.isPlaced === true && finalPlacedProfile.placedCompany === "Apex Cloud Systems");
 
     // -----------------------------------------------------------------
     // 5. BULK ONBOARDING ENGINE VALIDATION
@@ -255,7 +255,7 @@ async function verifyAll() {
       });
       bulkCreatedIds.push(u.id);
     }
-    test("Bulk Student Onboarding in Neon", bulkCreatedIds.length === 2, `Created ${bulkCreatedIds.length} users with password=email`);
+    test("Bulk Student Onboarding in Database", bulkCreatedIds.length === 2, `Created ${bulkCreatedIds.length} users with password=email`);
 
     // Clean up bulk test users
     await prisma.studentProfile.deleteMany({ where: { userId: { in: bulkCreatedIds } } });
@@ -285,7 +285,7 @@ async function verifyAll() {
     await prisma.application.delete({ where: { id: application.id } });
     await prisma.driveRound.deleteMany({ where: { driveId: testDrive.id } });
     await prisma.drive.delete({ where: { id: testDrive.id } });
-    test("Drive DELETE in Neon (Cascade)", true, "Drive and relations cleanly purged");
+    test("Drive DELETE in Database (Cascade)", true, "Drive and relations cleanly purged");
 
     if (createdStudentTemp) {
       await prisma.studentProfile.delete({ where: { userId: studentUser.id } });
@@ -307,7 +307,7 @@ async function verifyAll() {
     // -----------------------------------------------------------------
     // 8. FINAL AGGREGATED METRICS
     // -----------------------------------------------------------------
-    console.log("\n🔷 [PHASE 8] Final Neon DB Status");
+    console.log("\n🔷 [PHASE 8] Final Database Status");
     const totalTenants = await prisma.tenant.count();
     const totalUsers = await prisma.user.count();
     const totalDrives = await prisma.drive.count();

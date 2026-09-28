@@ -30,7 +30,7 @@ async function main() {
   });
 
   if (tenants.length === 0) {
-    throw new Error("No tenants found in Neon database for testing.");
+    throw new Error("No tenants found in database for testing.");
   }
 
   let tenantA = tenants[0];

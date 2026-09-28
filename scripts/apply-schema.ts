@@ -3,7 +3,7 @@ import { prisma } from "../src/lib/prisma";
 
 async function apply() {
   try {
-    console.log("Applying schema update to Neon...");
+    console.log("Applying schema update to Database...");
     
     // Check if type UserStatus exists
     await prisma.$executeRawUnsafe(`
@@ -20,7 +20,7 @@ async function apply() {
       ADD COLUMN IF NOT EXISTS "status" "UserStatus" NOT NULL DEFAULT 'ACTIVE';
     `);
 
-    console.log("✅ Successfully added UserStatus enum and status column to User table in Neon!");
+    console.log("✅ Successfully added UserStatus enum and status column to User table in Database!");
   } catch (err) {
     console.error("❌ Error applying schema:", err);
   } finally {

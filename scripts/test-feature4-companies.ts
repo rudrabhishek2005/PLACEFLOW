@@ -22,7 +22,7 @@ async function main() {
     }
   }
 
-  // 1. Warm up Neon and fetch 2 distinct tenants
+  // 1. Warm up Database and fetch 2 distinct tenants
   let tenants: any[] = [];
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -35,7 +35,7 @@ async function main() {
       if (tenants.length >= 2) break;
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
@@ -186,7 +186,7 @@ async function main() {
         name: driveCompanyName,
       },
     });
-    assert(Boolean(autoSyncedCompany), `Company record automatically created in Neon DB for ${driveCompanyName}`);
+    assert(Boolean(autoSyncedCompany), `Company record automatically created in Database for ${driveCompanyName}`);
     assert(Boolean(createdDriveA.companyId === autoSyncedCompany?.id), "Drive successfully linked to auto-synced company record");
 
     // Verify auto-synced company appears in Companies tab list
@@ -199,7 +199,7 @@ async function main() {
     // ------------------------------------------------------------------------
     // CLEANUP
     // ------------------------------------------------------------------------
-    console.log("\n🧹 Cleaning up test artifacts from Neon database...");
+    console.log("\n🧹 Cleaning up test artifacts from database...");
     if (createdDriveA?.id) {
       await prisma.drive.delete({ where: { id: createdDriveA.id } }).catch(() => {});
     }

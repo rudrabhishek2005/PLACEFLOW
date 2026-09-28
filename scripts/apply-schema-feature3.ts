@@ -2,7 +2,7 @@ import "dotenv/config";
 import { prisma } from "../src/lib/prisma";
 
 async function main() {
-  console.log("Applying Feature 3 DDL to Neon PostgreSQL...");
+  console.log("Applying Feature 3 DDL to PostgreSQL...");
 
   // 1. Create RequestStatus ENUM if not exists
   await prisma.$executeRawUnsafe(`

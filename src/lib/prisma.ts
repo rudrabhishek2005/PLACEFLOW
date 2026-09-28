@@ -31,11 +31,11 @@ function createPrismaClient(): PrismaClient {
     });
 
   pool.on("error", (err) => {
-    // Suppress non-fatal idle connection resets from Neon's serverless pooler
+    // Suppress non-fatal idle connection resets
     if (err.message.includes("Connection terminated") || err.message.includes("closed by the remote host")) {
       return;
     }
-    console.warn("Neon pool client notice:", err.message);
+    console.warn("Database pool client notice:", err.message);
   });
 
   globalForPrisma.pool = pool;

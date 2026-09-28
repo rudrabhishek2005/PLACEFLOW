@@ -22,7 +22,7 @@ async function main() {
     }
   }
 
-  // 1. Warm up Neon and fetch target tenant
+  // 1. Warm up Database and fetch target tenant
   let tenant: any = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -34,12 +34,12 @@ async function main() {
       if (tenant) break;
     } catch (e) {
       if (attempt === 3) throw e;
-      console.log(`Neon warming up, retrying in 2s (attempt ${attempt}/3)...`);
+      console.log(`Database warming up, retrying in 2s (attempt ${attempt}/3)...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
 
-  if (!tenant) throw new Error("No tenant found in Neon database for testing.");
+  if (!tenant) throw new Error("No tenant found in database for testing.");
 
   // Create an eligible student (Student E)
   const eligibleEmail = `f6.eligible.${Date.now()}@student.edu`;
@@ -131,13 +131,13 @@ async function main() {
     assert(postJson.success === true, "Job posting creation succeeded");
     createdDriveId = postJson.data.id;
 
-    // Verify fields stored in Neon DB
+    // Verify fields stored in Database
     const dbDrive = await prisma.drive.findUnique({
       where: { id: createdDriveId! },
       include: { rounds: { orderBy: { roundNumber: "asc" } }, company: true },
     });
 
-    assert(Boolean(dbDrive), "Drive record found in Neon PostgreSQL");
+    assert(Boolean(dbDrive), "Drive record found in PostgreSQL");
     assert(dbDrive?.attachmentUrl === "/uploads/job_descriptions/stripe-jd.pdf", "JD Attachment URL stored correctly in DB");
     assert(dbDrive?.attachmentName === "Stripe_Engineer_JD_2026.pdf", "JD Attachment filename stored correctly in DB");
     assert(dbDrive?.ctcLpa === 38.0, "Salary / CTC stored correctly (38.0 LPA)");
@@ -259,7 +259,7 @@ async function main() {
     // ------------------------------------------------------------------------
     // CLEANUP
     // ------------------------------------------------------------------------
-    console.log("\n🧹 Cleaning up test artifacts from Neon database...");
+    console.log("\n🧹 Cleaning up test artifacts from database...");
     if (createdDriveId) {
       await prisma.application.deleteMany({ where: { driveId: createdDriveId } }).catch(() => {});
       await prisma.driveRound.deleteMany({ where: { driveId: createdDriveId } }).catch(() => {});

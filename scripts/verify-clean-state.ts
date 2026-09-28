@@ -7,7 +7,7 @@ async function main() {
   console.log("==================================================================");
 
   // 1. Database Connection Check
-  console.log("\n[1/4] Verifying PostgreSQL Neon Connection...");
+  console.log("\n[1/4] Verifying PostgreSQL Database Connection...");
   let tenantCount = 0;
   let userCount = 0;
   let studentCount = 0;
@@ -22,7 +22,7 @@ async function main() {
       break;
     } catch (err: any) {
       if (attempt === 3) throw err;
-      console.log(`  ... Neon endpoint waking up (attempt ${attempt}/3), retrying in 2s ...`);
+      console.log(`  ... Database endpoint waking up (attempt ${attempt}/3), retrying in 2s ...`);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
