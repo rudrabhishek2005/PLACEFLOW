@@ -728,7 +728,7 @@ function DrivesContent() {
 
   if (editingDrive) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto pb-24 animate-in fade-in-50 duration-200">
+      <div className="space-y-6 max-w-7xl w-full mx-auto pb-28 animate-in fade-in-50 duration-200">
         {/* Top Header & Breadcrumb */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-primary/15 via-indigo-500/10 to-card border border-primary/25 shadow-xl">
           <div className="space-y-2">
