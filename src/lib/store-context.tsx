@@ -131,11 +131,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const refreshData = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
     try {
-      const [tenantsRes, drivesRes, studentsRes, appsRes] = await Promise.all([
+      const [tenantsRes, drivesRes, studentsRes, appsRes, notifsRes] = await Promise.all([
         fetch("/api/tenants").catch(() => null),
         fetch("/api/drives").catch(() => null),
         fetch("/api/students").catch(() => null),
         fetch("/api/applications").catch(() => null),
+        fetch("/api/notifications").catch(() => null),
       ]);
 
       if (tenantsRes && tenantsRes.ok) {
@@ -195,6 +196,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           setApplications(appsJson.data || []);
         }
       }
+
+      if (notifsRes && notifsRes.ok) {
+        const notifsJson = await notifsRes.json();
+        if (notifsJson.success && Array.isArray(notifsJson.data)) {
+          setNotifications(notifsJson.data);
+        }
+      }
     } catch (error) {
       console.error("Failed to load real data from PostgreSQL:", error);
     } finally {
@@ -202,11 +210,30 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshNotifications = useCallback(async () => {
+    try {
+      const res = await fetch("/api/notifications");
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          setNotifications(json.data);
+        }
+      }
+    } catch {}
+  }, []);
+
   useEffect(() => {
     // Initiate session verification and data loading in parallel
     fetchSession();
     refreshData();
-  }, [fetchSession, refreshData]);
+
+    // Background polling for notifications every 6 seconds
+    const interval = setInterval(() => {
+      refreshNotifications();
+    }, 6000);
+
+    return () => clearInterval(interval);
+  }, [fetchSession, refreshData, refreshNotifications]);
 
   const currentRole = currentUser?.role || null;
   const currentTenantId = selectedTenantId || currentUser?.tenantId || tenants[0]?.id || null;
@@ -523,14 +550,32 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const markNotificationAsRead = (notificationId: string) => {
+  const markNotificationAsRead = async (notificationId: string) => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
     );
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: notificationId }),
+      });
+    } catch (e) {
+      console.error("Failed to mark notification as read:", e);
+    }
   };
 
-  const markAllNotificationsAsRead = () => {
+  const markAllNotificationsAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true }),
+      });
+    } catch (e) {
+      console.error("Failed to mark all notifications as read:", e);
+    }
   };
 
   return (

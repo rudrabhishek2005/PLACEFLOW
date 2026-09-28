@@ -188,7 +188,7 @@ export async function POST(request: Request) {
       },
     });
 
-    // Notify Campus Placement Officers (TPO) via Email & In-app Notification
+    // Notify Campus Placement Officers (TPO) via In-app Notification & Email
     (async () => {
       try {
         const tpoAdmins = await prisma.user.findMany({
@@ -200,15 +200,30 @@ export async function POST(request: Request) {
         });
 
         for (const tpo of tpoAdmins) {
-          await sendEmail({
+          try {
+            await prisma.notification.create({
+              data: {
+                userId: tpo.id,
+                tenantId,
+                title: `💬 New Placement Enquiry: ${subject.trim()}`,
+                message: `${studentName} (${studentRoll}) [${category}]: ${question.trim().slice(0, 150)}`,
+                type: "INFO",
+                link: "/admin/enquiries",
+              },
+            });
+          } catch (notifErr) {
+            console.error("Failed to insert enquiry in-app notification:", notifErr);
+          }
+
+          sendEmail({
             to: tpo.email,
             userId: tpo.id,
             tenantId,
-            subject: `New Student Placement Enquiry: ${subject.trim()}`,
+            subject: `💬 New Student Placement Enquiry: ${subject.trim()}`,
             text: `Hello Placement Officer,\n\nA new enquiry has been submitted by student ${studentName} (Roll No: ${studentRoll}).\n\nSubject: ${subject.trim()}\nCategory: ${category}\nQuestion:\n"${question.trim()}"\n\nPlease log in to the TPO Command Center to reply: ${process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com"}/admin/enquiries`,
             notificationType: "INFO",
             link: "/admin/enquiries",
-          });
+          }).catch((e) => console.error("TPO enquiry email error:", e));
         }
       } catch (notifyErr) {
         console.error("TPO enquiry notification failed:", notifyErr);
@@ -293,15 +308,30 @@ export async function PATCH(request: Request) {
     if (answer && answer.trim()) {
       (async () => {
         try {
-          await sendEmail({
+          try {
+            await prisma.notification.create({
+              data: {
+                userId: existing.student.id,
+                tenantId: existing.tenantId,
+                title: `💬 Placement Response: ${existing.subject}`,
+                message: `${tpoOfficerName} replied: "${answer.trim().slice(0, 150)}"`,
+                type: "SUCCESS",
+                link: "/student/enquiries",
+              },
+            });
+          } catch (notifErr) {
+            console.error("Failed to insert student reply notification:", notifErr);
+          }
+
+          sendEmail({
             to: existing.student.email,
             userId: existing.student.id,
             tenantId: existing.tenantId,
-            subject: `Placement Cell Response: ${existing.subject}`,
+            subject: `💬 Placement Cell Response: ${existing.subject}`,
             text: `Hello ${existing.student.name},\n\nThe Campus Placement Officer (${tpoOfficerName}) has responded to your enquiry:\n\nYour Question: "${existing.question}"\n\nOfficial Answer:\n"${answer.trim()}"\n\nView this response anytime in your student portal: ${process.env.NEXTAUTH_URL || "https://placeflow-a889.onrender.com"}/student/enquiries`,
             notificationType: "SUCCESS",
             link: "/student/enquiries",
-          });
+          }).catch((e) => console.error("Student reply email error:", e));
         } catch (studentNotifyErr) {
           console.error("Student reply notification failed:", studentNotifyErr);
         }

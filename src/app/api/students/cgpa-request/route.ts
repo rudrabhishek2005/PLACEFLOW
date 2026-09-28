@@ -190,7 +190,7 @@ export async function POST(request: Request) {
       },
     });
 
-    // Notify Campus Admins for this tenant via email
+    // Notify Campus Admins for this tenant via in-app notifications and email
     const admins = await prisma.user.findMany({
       where: {
         tenantId: student.tenantId,
@@ -199,14 +199,30 @@ export async function POST(request: Request) {
     });
 
     for (const admin of admins) {
-      await sendEmail({
+      try {
+        await prisma.notification.create({
+          data: {
+            userId: admin.id,
+            tenantId: student.tenantId,
+            title: `🎓 CGPA Update Request: ${student.name}`,
+            message: `${student.name} (${student.studentProfile.rollNo}) requested CGPA update from ${currentCgpa.toFixed(2)} to ${numCgpa.toFixed(2)}.`,
+            type: "WARNING",
+            link: "/admin/cgpa-requests",
+          },
+        });
+      } catch (e) {
+        console.error("Failed to insert admin notification:", e);
+      }
+
+      sendEmail({
         to: admin.email,
         userId: admin.id,
         tenantId: student.tenantId,
-        subject: `New CGPA Update Request: ${student.name} (${student.studentProfile.rollNo})`,
+        subject: `🎓 New CGPA Update Request: ${student.name} (${student.studentProfile.rollNo})`,
         text: `Hello Campus Placement Administrator,\n\nA new CGPA update request has been submitted.\n\nStudent: ${student.name}\nRoll No: ${student.studentProfile.rollNo}\nBranch: ${student.studentProfile.branch}\nCurrent CGPA: ${currentCgpa.toFixed(2)}\nRequested CGPA: ${numCgpa.toFixed(2)}\nProof Document: ${proofUrl}\n\nPlease review and approve/reject this request in your PlaceFlow Admin Dashboard under CGPA Requests.`,
-        notificationType: "INFO",
-      });
+        notificationType: "WARNING",
+        link: "/admin/cgpa-requests",
+      }).catch((err) => console.error("Admin email error:", err));
     }
 
     return NextResponse.json(
@@ -291,15 +307,31 @@ export async function PATCH(request: Request) {
         },
       });
 
-      // 3. Dispatch confirmation email to student
-      await sendEmail({
+      // 3. Dispatch confirmation email & in-app notification to student
+      try {
+        await prisma.notification.create({
+          data: {
+            userId: cgpaReq.studentId,
+            tenantId: cgpaReq.tenantId,
+            title: "🎓 CGPA Update Request Approved",
+            message: `Your CGPA has been verified and updated to ${cgpaReq.requestedCgpa.toFixed(2)} (Previous: ${cgpaReq.currentCgpa.toFixed(2)}).`,
+            type: "SUCCESS",
+            link: "/student/profile",
+          },
+        });
+      } catch (e) {
+        console.error("Failed to insert student notification:", e);
+      }
+
+      sendEmail({
         to: cgpaReq.student.email,
         userId: cgpaReq.studentId,
         tenantId: cgpaReq.tenantId,
-        subject: "Your CGPA update request has been approved",
+        subject: "🎓 Your CGPA update request has been approved",
         text: `Hello ${cgpaReq.student.name},\n\nYour CGPA update request has been approved by your Campus Placement Administrator.\n\nNew CGPA: ${cgpaReq.requestedCgpa.toFixed(2)}\nPrevious CGPA: ${cgpaReq.currentCgpa.toFixed(2)}\n\nYour verified placement profile has been updated automatically in the system.`,
         notificationType: "SUCCESS",
-      });
+        link: "/student/profile",
+      }).catch((err) => console.error("Student email error:", err));
 
       return NextResponse.json({
         success: true,
@@ -322,15 +354,31 @@ export async function PATCH(request: Request) {
         },
       });
 
-      // 2. Dispatch rejection email to student
-      await sendEmail({
+      // 2. Dispatch rejection email & in-app notification to student
+      try {
+        await prisma.notification.create({
+          data: {
+            userId: cgpaReq.studentId,
+            tenantId: cgpaReq.tenantId,
+            title: "⚠️ CGPA Update Request Rejected",
+            message: `Your request was rejected. Reason: ${reason}`,
+            type: "WARNING",
+            link: "/student/profile",
+          },
+        });
+      } catch (e) {
+        console.error("Failed to insert student rejection notification:", e);
+      }
+
+      sendEmail({
         to: cgpaReq.student.email,
         userId: cgpaReq.studentId,
         tenantId: cgpaReq.tenantId,
-        subject: "Your CGPA update request has been rejected",
+        subject: "⚠️ Your CGPA update request has been rejected",
         text: `Hello ${cgpaReq.student.name},\n\nYour CGPA update request has been rejected by your Campus Placement Administrator.\n\nReason: ${reason}\n\nYour CGPA remains unchanged (${cgpaReq.currentCgpa.toFixed(2)}). If you believe this is an error, please reach out to your placement cell with an updated official transcript.`,
         notificationType: "WARNING",
-      });
+        link: "/student/profile",
+      }).catch((err) => console.error("Student email error:", err));
 
       return NextResponse.json({
         success: true,

@@ -143,36 +143,72 @@ export function AdminNav() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifs.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" />
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-500 text-white font-bold text-[9px] shadow-sm animate-pulse">
+                    {unreadNotifs.length > 9 ? "9+" : unreadNotifs.length}
+                  </span>
                 )}
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-background/95 backdrop-blur-md border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      Notifications
-                    </span>
-                    <button
-                      onClick={markAllNotificationsAsRead}
-                      className="text-[11px] text-primary hover:underline flex items-center gap-1"
-                    >
-                      <CheckCircle2 className="w-3 h-3" /> Mark read
-                    </button>
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
+                  <div className="flex items-center justify-between pb-3 border-b border-border">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                        Officer Alerts
+                      </span>
+                      {unreadNotifs.length > 0 && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                          {unreadNotifs.length} new
+                        </span>
+                      )}
+                    </div>
+                    {unreadNotifs.length > 0 && (
+                      <button
+                        onClick={markAllNotificationsAsRead}
+                        className="text-[11px] text-primary hover:underline flex items-center gap-1 font-semibold"
+                      >
+                        <CheckCircle2 className="w-3 h-3" /> Mark all read
+                      </button>
+                    )}
                   </div>
-                  <div className="py-2 space-y-2 max-h-64 overflow-y-auto">
+
+                  <div className="py-2 space-y-2 max-h-80 overflow-y-auto divide-y divide-border/40">
                     {notifications.length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-4">No notifications yet.</p>
+                      <div className="text-center py-6 text-muted-foreground">
+                        <Bell className="w-6 h-6 mx-auto mb-2 opacity-30" />
+                        <p className="text-xs">No notifications yet.</p>
+                      </div>
                     ) : (
-                      notifications.slice(0, 4).map((n) => (
+                      notifications.slice(0, 8).map((n) => (
                         <div
                           key={n.id}
-                          className={`p-2.5 rounded-xl text-xs space-y-1 transition-colors ${
-                            n.isRead ? "bg-muted/40 text-muted-foreground" : "bg-primary/5 border border-primary/20 text-foreground"
+                          onClick={() => {
+                            if (!n.isRead) markAllNotificationsAsRead();
+                            if (n.link) {
+                              setShowNotifications(false);
+                              window.location.href = n.link;
+                            }
+                          }}
+                          className={`pt-2.5 pb-2 px-2 rounded-xl text-xs space-y-1 transition-all cursor-pointer ${
+                            n.isRead
+                              ? "opacity-75 hover:opacity-100 hover:bg-muted/40"
+                              : "bg-primary/5 border border-primary/20 hover:bg-primary/10"
                           }`}
                         >
-                          <div className="font-semibold">{n.title}</div>
-                          <div className="text-[11px] text-muted-foreground leading-relaxed">{n.message}</div>
+                          <div className="flex items-start justify-between gap-1">
+                            <span className="font-bold text-foreground leading-snug">{n.title}</span>
+                            {!n.isRead && (
+                              <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1" />
+                            )}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">
+                            {n.message}
+                          </div>
+                          {n.link && (
+                            <div className="text-[10px] text-primary font-semibold flex items-center gap-1 pt-0.5">
+                              <span>Action required →</span>
+                            </div>
+                          )}
                         </div>
                       ))
                     )}
