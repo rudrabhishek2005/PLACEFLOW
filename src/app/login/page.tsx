@@ -57,12 +57,6 @@ export default function LoginPage() {
   const [isForgotLoading, setIsForgotLoading] = useState(false);
   const [forgotFeedback, setForgotFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
-  const fillDemoCredentials = (demoEmail: string, demoPass: string = "Password@123") => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setErrorMessage(null);
-  };
-
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -237,48 +231,6 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Quick 1-Click Demo Login Helper Chips */}
-          <div className="p-3.5 rounded-2xl bg-card/80 border border-border/80 shadow-xs backdrop-blur-md space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between px-0.5">
-              <span>🚀 1-Click Quick Demo Login</span>
-              <span className="text-[10px] text-primary font-normal">Click to auto-fill</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials("rahul.cse25@amrita.edu")}
-                className="p-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 text-left transition-all hover:scale-[1.02] cursor-pointer"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  <GraduationCap className="w-3.5 h-3.5" /> Student
-                </div>
-                <div className="text-[10px] text-muted-foreground truncate mt-0.5">Rahul Sharma</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials("placement.dean@amrita.edu")}
-                className="p-2 rounded-xl border border-indigo-500/30 bg-indigo-500/5 hover:bg-indigo-500/15 text-left transition-all hover:scale-[1.02] cursor-pointer"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                  <Building2 className="w-3.5 h-3.5" /> TPO Officer
-                </div>
-                <div className="text-[10px] text-muted-foreground truncate mt-0.5">Dr. Venkat</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials("admin@placeflow.in")}
-                className="p-2 rounded-xl border border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/15 text-left transition-all hover:scale-[1.02] cursor-pointer"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600 dark:text-purple-400">
-                  <Shield className="w-3.5 h-3.5" /> SuperAdmin
-                </div>
-                <div className="text-[10px] text-muted-foreground truncate mt-0.5">Platform Owner</div>
-              </button>
-            </div>
-          </div>
-
           {/* Form Card */}
           <Card className="border border-border/80 bg-card/95 backdrop-blur-md shadow-2xl shadow-primary/5 rounded-2xl overflow-hidden">
             <CardContent className="p-6 sm:p-7 space-y-4.5">
@@ -391,7 +343,7 @@ export default function LoginPage() {
               {/* First-time helper */}
               <div className="pt-2 text-center border-t border-border/60">
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Default Demo Password for all accounts: <code className="font-mono font-bold text-foreground bg-muted px-1.5 py-0.5 rounded">Password@123</code>
+                  First time signing in? Check your official university inbox for your credentials or contact the placement cell.
                 </p>
               </div>
             </CardContent>
