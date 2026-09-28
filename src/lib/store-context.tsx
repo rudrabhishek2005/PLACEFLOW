@@ -102,7 +102,19 @@ const AppStateContext = createContext<AppStateContextType | undefined>(undefined
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(null);
-  const [selectedTenantId, setSelectedTenantId] = useState<string | null>(null);
+  const [selectedTenantId, setSelectedTenantIdState] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("placeflow_active_tenant_id") || null;
+    }
+    return null;
+  });
+
+  const setSelectedTenantId = (tenantId: string) => {
+    setSelectedTenantIdState(tenantId);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("placeflow_active_tenant_id", tenantId);
+    }
+  };
   const [tenants, setTenants] = useState<TenantData[]>([]);
   const [drives, setDrives] = useState<DriveData[]>([]);
   const [students, setStudents] = useState<StudentData[]>([]);
@@ -241,31 +253,58 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const activeTenant: TenantData =
     tenants.find((t) => t.id === currentTenantId) || tenants[0] || DEFAULT_TENANT;
 
+  // Scoped active student resolver:
+  // 1. If active user is logged in as a STUDENT, use their authentic profile.
+  // 2. If Super Admin or College Admin is previewing the student view:
+  //    Select an authentic enrolled student from that particular university (tenant).
+  // 3. If no student is enrolled in that university yet, generate a realistic preview student scoped to that campus.
   const activeStudent: StudentData =
-    students.find((s) => s.id === currentUser?.id) ||
-    (currentUser?.studentProfile ? {
-      id: currentUser.id,
-      tenantId: currentUser.tenantId || activeTenant.id,
-      name: currentUser.name,
-      email: currentUser.email,
-      rollNo: currentUser.studentProfile.rollNo || "N/A",
-      branch: currentUser.studentProfile.branch || "CSE",
-      batch: currentUser.studentProfile.batch || 2025,
-      gender: currentUser.studentProfile.gender || "Any",
-      cgpa: currentUser.studentProfile.cgpa || 0.0,
-      activeBacklogs: currentUser.studentProfile.activeBacklogs || 0,
-      skills: currentUser.studentProfile.skills || [],
-      resumeName: currentUser.studentProfile.resumeName || null,
-      resumeUrl: currentUser.studentProfile.resumeUrl || null,
-      linkedInUrl: currentUser.studentProfile.linkedInUrl || null,
-      githubUrl: currentUser.studentProfile.githubUrl || null,
-      isPlaced: Boolean(currentUser.studentProfile.isPlaced),
-      placedCompany: currentUser.studentProfile.placedCompany || null,
-      placedPackageLpa: currentUser.studentProfile.placedPackageLpa || null,
-      isFrozen: Boolean(currentUser.studentProfile.isFrozen),
-      frozenReason: currentUser.studentProfile.frozenReason || null,
-      frozenAt: currentUser.studentProfile.frozenAt || null,
-    } : students[0] || DEFAULT_STUDENT);
+    (currentUser?.role === "STUDENT" && students.find((s) => s.id === currentUser?.id)) ||
+    (currentUser?.studentProfile
+      ? {
+          id: currentUser.id,
+          tenantId: currentUser.tenantId || activeTenant.id,
+          name: currentUser.name,
+          email: currentUser.email,
+          rollNo: currentUser.studentProfile.rollNo || "N/A",
+          branch: currentUser.studentProfile.branch || "CSE",
+          batch: currentUser.studentProfile.batch || 2025,
+          gender: currentUser.studentProfile.gender || "Any",
+          cgpa: currentUser.studentProfile.cgpa || 0.0,
+          activeBacklogs: currentUser.studentProfile.activeBacklogs || 0,
+          skills: currentUser.studentProfile.skills || [],
+          resumeName: currentUser.studentProfile.resumeName || null,
+          resumeUrl: currentUser.studentProfile.resumeUrl || null,
+          linkedInUrl: currentUser.studentProfile.linkedInUrl || null,
+          githubUrl: currentUser.studentProfile.githubUrl || null,
+          isPlaced: Boolean(currentUser.studentProfile.isPlaced),
+          placedCompany: currentUser.studentProfile.placedCompany || null,
+          placedPackageLpa: currentUser.studentProfile.placedPackageLpa || null,
+          isFrozen: Boolean(currentUser.studentProfile.isFrozen),
+          frozenReason: currentUser.studentProfile.frozenReason || null,
+          frozenAt: currentUser.studentProfile.frozenAt || null,
+        }
+      : null) ||
+    students.find((s) => s.tenantId === activeTenant.id) ||
+    {
+      id: `preview-student-${activeTenant.id}`,
+      tenantId: activeTenant.id,
+      name: `Student (${activeTenant.name})`,
+      email: `student@${activeTenant.subdomain || "campus"}.placeflow.in`,
+      rollNo: `${(activeTenant.branches?.[0] || "CSE").toUpperCase()}-2025-042`,
+      branch: activeTenant.branches?.[0] || "CSE",
+      batch: 2025,
+      gender: "Any",
+      cgpa: 8.42,
+      activeBacklogs: 0,
+      historyOfBacklogs: 0,
+      skills: ["React", "Python", "SQL", "Data Structures"],
+      resumeName: "Student_Placement_Resume.pdf",
+      resumeUrl: null,
+      linkedInUrl: null,
+      githubUrl: null,
+      isPlaced: false,
+    };
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });

@@ -140,14 +140,16 @@ export default function StudentDrivesPage() {
     return evaluateEligibility(activeStudent, drive);
   };
 
-  // Strictly isolate drives to the student's campus and eligible batch
+  // Strictly isolate drives to the student's campus
   const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
-  const studentBatch = activeStudent?.batch ? Number(activeStudent.batch) : null;
   const campusDrives = drives.filter((d) => {
-    const campusMatch = !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId;
-    const batchMatch = !d.eligibleBatches || d.eligibleBatches.length === 0 || (studentBatch && d.eligibleBatches.includes(studentBatch));
-    return campusMatch && batchMatch;
+    return !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId;
   });
+
+  const totalDrivesCount = campusDrives.length;
+  const eligibleDrivesCount = campusDrives.filter((d) => checkDriveEligibility(d).isEligible).length;
+  const ineligibleDrivesCount = campusDrives.filter((d) => !checkDriveEligibility(d).isEligible).length;
+  const appliedDrivesCount = campusDrives.filter((d) => studentAppliedDriveIds.includes(d.id)).length;
 
   // Derive unique options dynamically
   const uniqueCompanies = Array.from(new Set(campusDrives.map((d) => d.companyName).filter(Boolean))).sort();
@@ -397,59 +399,21 @@ export default function StudentDrivesPage() {
                 setSelectedJobType("ALL");
                 setSelectedSalaryRange("ALL");
                 setFilterEligibility("ALL");
+                setSelectedAppStatus("ALL");
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-                selectedJobType === "ALL" && selectedSalaryRange === "ALL" && filterEligibility === "ALL"
+                selectedJobType === "ALL" && selectedSalaryRange === "ALL" && filterEligibility === "ALL" && selectedAppStatus === "ALL"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
             >
-              🎯 All Active ({drives.length})
-            </button>
-
-            <button
-              onClick={() => {
-                setSelectedSalaryRange("GT_20");
-                setSelectedJobType("DREAM");
-              }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
-                selectedSalaryRange === "GT_20" || selectedJobType === "DREAM"
-                  ? "bg-amber-500 text-white shadow-sm shadow-amber-500/25"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" /> ✨ Dream Tier (≥ 15 LPA)
-            </button>
-
-            <button
-              onClick={() => {
-                setSelectedJobType("FULL_TIME");
-              }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-                selectedJobType === "FULL_TIME"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20"
-              }`}
-            >
-              💼 Full Time (FTE)
-            </button>
-
-            <button
-              onClick={() => {
-                setSelectedJobType("INTERNSHIP");
-              }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-                selectedJobType === "INTERNSHIP"
-                  ? "bg-purple-600 text-white shadow-sm"
-                  : "bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20"
-              }`}
-            >
-              🚀 Internships / PPO
+              🎯 All Campus Drives ({totalDrivesCount})
             </button>
 
             <button
               onClick={() => {
                 setFilterEligibility("ELIGIBLE");
+                setSelectedAppStatus("ALL");
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
                 filterEligibility === "ELIGIBLE"
@@ -457,7 +421,50 @@ export default function StudentDrivesPage() {
                   : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
               }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5" /> ✓ 100% Eligible
+              <CheckCircle2 className="w-3.5 h-3.5" /> ✓ Eligible ({eligibleDrivesCount})
+            </button>
+
+            <button
+              onClick={() => {
+                setFilterEligibility("INELIGIBLE");
+                setSelectedAppStatus("ALL");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                filterEligibility === "INELIGIBLE"
+                  ? "bg-rose-600 text-white shadow-sm"
+                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20"
+              }`}
+            >
+              <XCircle className="w-3.5 h-3.5" /> ✗ Ineligible ({ineligibleDrivesCount})
+            </button>
+
+            <button
+              onClick={() => {
+                setSelectedAppStatus("APPLIED");
+                setFilterEligibility("ALL");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                selectedAppStatus === "APPLIED"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20"
+              }`}
+            >
+              <CheckSquare className="w-3.5 h-3.5" /> Applied ({appliedDrivesCount})
+            </button>
+
+            <button
+              onClick={() => {
+                setSelectedSalaryRange("GT_20");
+                setSelectedJobType("DREAM");
+                setFilterEligibility("ALL");
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                selectedSalaryRange === "GT_20" || selectedJobType === "DREAM"
+                  ? "bg-amber-500 text-white shadow-sm shadow-amber-500/25"
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" /> ✨ Dream Tier
             </button>
           </div>
 
@@ -663,7 +670,7 @@ export default function StudentDrivesPage() {
                   {drive.jobDescription}
                 </p>
 
-                {/* Eligibility Breakdown Pill */}
+                {/* Eligibility Breakdown Section */}
                 <div className="pt-2 border-t border-border/70">
                   {isDeadlinePassed ? (
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20">
@@ -671,23 +678,29 @@ export default function StudentDrivesPage() {
                       <span>Applications closed on {formattedDeadline}.</span>
                     </div>
                   ) : isEligible ? (
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20 shadow-2xs">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Criteria Met • CGPA ≥ {drive.minCgpa}, Backlogs ≤ {drive.maxBacklogs}</span>
+                      <span>✓ Fully Eligible • CGPA ≥ {drive.minCgpa}, Backlogs ≤ {drive.maxBacklogs}</span>
                     </div>
                   ) : (
-                    <div className="text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20 space-y-1">
-                      <div className="flex items-center justify-between font-semibold">
-                        <div className="flex items-center gap-1.5">
-                          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" /> Criteria Not Met
+                    <div className="text-xs text-rose-700 dark:text-rose-300 bg-rose-500/10 p-3 rounded-2xl border border-rose-500/30 space-y-2 shadow-2xs">
+                      <div className="flex items-center justify-between font-bold">
+                        <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                          <AlertTriangle className="w-4 h-4 shrink-0" />
+                          <span>Not Eligible for this Company</span>
                         </div>
-                        <span className="text-[10px] underline font-bold">Click card for details</span>
+                        <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                          {reasons.length} {reasons.length === 1 ? "Condition" : "Conditions"} Unmet
+                        </span>
                       </div>
-                      <ul className="text-[11px] list-disc list-inside space-y-0.5">
-                        {reasons.slice(0, 2).map((r, i) => (
-                          <li key={i}>{r}</li>
+                      <div className="space-y-1 pt-0.5">
+                        {reasons.map((r, i) => (
+                          <div key={i} className="flex items-start gap-1.5 text-[11px] leading-tight">
+                            <span className="text-rose-600 dark:text-rose-400 font-bold shrink-0">✕</span>
+                            <span className="text-foreground/90 font-medium">{r}</span>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -716,15 +729,15 @@ export default function StudentDrivesPage() {
                   <Button
                     size="sm"
                     onClick={() => setApplyingDrive(drive)}
-                    className={`flex-1 text-[11px] h-8.5 font-extrabold rounded-xl shadow-sm ${
+                    className={`flex-1 text-[11px] h-8.5 font-extrabold rounded-xl shadow-sm transition-all ${
                       hasApplied
                         ? "bg-muted text-muted-foreground cursor-default"
                         : isEligible
                         ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/25"
-                        : "bg-secondary text-secondary-foreground"
+                        : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 shadow-xs"
                     }`}
                   >
-                    {hasApplied ? "View Details" : "View & Apply →"}
+                    {hasApplied ? "View Details" : isEligible ? "View & Apply →" : "Why Ineligible? →"}
                   </Button>
                 </div>
               </CardContent>
@@ -845,6 +858,27 @@ export default function StudentDrivesPage() {
                   >
                     {applyFeedback.success ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
                     <span>{applyFeedback.message}</span>
+                  </div>
+                )}
+
+                {/* Ineligibility Alert Banner in Modal */}
+                {!isEligible && (
+                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-200 space-y-2 animate-in fade-in shadow-xs">
+                    <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-300 text-xs">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>Application Restricted: Criteria Not Met</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      Your student profile credentials do not meet one or more minimum requirements specified by {applyingDrive.companyName}:
+                    </p>
+                    <ul className="text-[11px] space-y-1 pl-1">
+                      {reasons.map((r, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <span className="text-rose-600 dark:text-rose-400 font-bold shrink-0">✕</span>
+                          <span className="font-semibold text-foreground">{r}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
 

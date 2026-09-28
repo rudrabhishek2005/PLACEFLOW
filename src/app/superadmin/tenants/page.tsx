@@ -22,6 +22,7 @@ import {
   Edit3,
   Image as ImageIcon,
   Globe,
+  GraduationCap,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -935,14 +936,28 @@ export default function SuperAdminTenantsPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex items-center gap-2 pt-1 flex-wrap">
                   <Link
                     href="/admin"
                     onClick={() => setCurrentTenantId(tenant.id)}
-                    className="flex-1"
+                    className="flex-1 min-w-[120px]"
                   >
                     <Button variant="outline" size="sm" className="w-full text-xs gap-1.5 font-semibold">
-                      <Building2 className="w-3.5 h-3.5 text-primary" /> Enter Campus Portal
+                      <Building2 className="w-3.5 h-3.5 text-primary" /> Admin View
+                    </Button>
+                  </Link>
+
+                  <Link
+                    href="/student"
+                    onClick={() => setCurrentTenantId(tenant.id)}
+                    className="flex-1 min-w-[120px]"
+                  >
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-xs gap-1.5 font-semibold border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                    >
+                      <GraduationCap className="w-3.5 h-3.5 text-emerald-500" /> Student View
                     </Button>
                   </Link>
 

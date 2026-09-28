@@ -31,7 +31,7 @@ import { TenantLogo } from "@/components/tenant-logo";
 
 export function AdminNav() {
   const pathname = usePathname();
-  const { activeTenant, notifications, markAllNotificationsAsRead, logout } = useAppState();
+  const { currentUser, tenants, setCurrentTenantId, activeTenant, notifications, markAllNotificationsAsRead, logout } = useAppState();
   const [showNotifications, setShowNotifications] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -63,6 +63,43 @@ export function AdminNav() {
 
   return (
     <>
+      {/* Super Admin Campus Switcher Top Banner */}
+      {currentUser?.role === "SUPER_ADMIN" && (
+        <div className="bg-purple-950/90 text-purple-200 border-b border-purple-800/60 px-3 sm:px-6 py-2 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 backdrop-blur-md shadow-sm z-50">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-extrabold uppercase tracking-wider text-[10px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-md shadow-xs">
+              👑 Super Admin Mode
+            </span>
+            <span className="text-purple-300 font-medium">Campus Workspace:</span>
+            <select
+              value={activeTenant.id}
+              onChange={(e) => setCurrentTenantId(e.target.value)}
+              className="bg-purple-900/95 text-white font-bold border border-purple-600 rounded-lg px-2.5 py-1 text-xs shadow-inner cursor-pointer"
+            >
+              {tenants.map((t) => (
+                <option key={t.id} value={t.id} className="bg-purple-950 text-white">
+                  {t.name} ({t.subdomain}.placeflow.in)
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/student"
+              className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition-colors"
+            >
+              <GraduationCap className="w-3.5 h-3.5" /> Preview Student View →
+            </Link>
+            <Link
+              href="/superadmin/tenants"
+              className="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1 rounded-lg shadow-xs transition-all text-xs"
+            >
+              Super Admin Console
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Top Header */}
       <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 shadow-2xs">
         <div className="flex h-14 sm:h-16 items-center justify-between px-3 sm:px-6 gap-2 sm:gap-3">

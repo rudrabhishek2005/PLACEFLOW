@@ -38,6 +38,7 @@ import {
   Calculator,
   HelpCircle,
 } from "lucide-react";
+import { evaluateEligibility } from "@/lib/eligibility";
 
 export default function StudentDashboardPage() {
   const { activeStudent, activeTenant, drives, applications } = useAppState();
@@ -62,25 +63,16 @@ export default function StudentDashboardPage() {
       : "Level 1 • Getting Started 🌱";
 
   const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
-  const studentBatch = activeStudent?.batch ? Number(activeStudent.batch) : null;
   
-  // Strictly filter by campus AND batch targeting
+  // Strictly filter by campus
   const campusDrives = drives.filter((d) => {
-    const campusMatch = !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId;
-    const batchMatch = !d.eligibleBatches || d.eligibleBatches.length === 0 || (studentBatch && d.eligibleBatches.includes(studentBatch));
-    return campusMatch && batchMatch;
+    return !studentTenantId || studentTenantId === "default" || d.tenantId === studentTenantId;
   });
 
   // Eligible drives calculation (empty if frozen)
   const eligibleDrives = isStudentFrozen
     ? []
-    : campusDrives.filter((drive) => {
-        const branchMatch = !drive.eligibleBranches || drive.eligibleBranches.length === 0 || drive.eligibleBranches.includes(activeStudent.branch);
-        const batchMatch = !drive.eligibleBatches || drive.eligibleBatches.length === 0 || (studentBatch && drive.eligibleBatches.includes(studentBatch));
-        const cgpaMatch = activeStudent.cgpa >= drive.minCgpa;
-        const backlogMatch = activeStudent.activeBacklogs <= drive.maxBacklogs;
-        return branchMatch && batchMatch && cgpaMatch && backlogMatch;
-      });
+    : campusDrives.filter((drive) => evaluateEligibility(activeStudent, drive).isEligible);
 
   const featuredDrives = eligibleDrives.slice(0, 3);
   const dreamDrivesCount = eligibleDrives.filter((d) => d.isDreamOffer || (d.ctcLpa && d.ctcLpa >= 15)).length;
