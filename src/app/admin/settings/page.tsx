@@ -130,7 +130,7 @@ export default function CollegeSettingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">College Workspace Settings</h1>
           <p className="text-sm text-muted-foreground">
-            Configure university logo, branding, email domain verification rules, eligible branches, and placement offer quotas.
+            Configure university logo, branding, email domain verification rules, eligible academic branches, and instant broadcast channels.
           </p>
         </div>
       </div>
@@ -387,32 +387,6 @@ export default function CollegeSettingsPage() {
                   </button>
                 </span>
               ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Placement Policy */}
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle className="text-base">Placement Rules & Quota</CardTitle>
-            <CardDescription className="text-xs">
-              Govern student application behavior after receiving offers.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="space-y-1.5 max-w-xs">
-              <Label htmlFor="maxOffers">Max Allowed Offers per Student</Label>
-              <Input
-                id="maxOffers"
-                type="number"
-                min="1"
-                max="5"
-                value={maxOffersAllowed}
-                onChange={(e) => setMaxOffersAllowed(e.target.value)}
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Once a student reaches this offer count, new applications will be locked unless applying for Dream Offers.
-              </p>
             </div>
           </CardContent>
         </Card>
