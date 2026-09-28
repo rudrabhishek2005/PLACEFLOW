@@ -177,7 +177,101 @@ export function PlacementReportModal({
   if (!isOpen) return null;
 
   const handlePrintPdf = () => {
-    window.print();
+    const reportElement = document.getElementById("printable-placement-report");
+    if (!reportElement) {
+      window.print();
+      return;
+    }
+
+    // Collect all stylesheets and style tags to preserve layout and vector charts
+    let stylesHtml = "";
+    const styleElements = document.querySelectorAll("style, link[rel='stylesheet']");
+    styleElements.forEach((el) => {
+      stylesHtml += el.outerHTML;
+    });
+
+    const printIframe = document.createElement("iframe");
+    printIframe.style.position = "fixed";
+    printIframe.style.right = "0";
+    printIframe.style.bottom = "0";
+    printIframe.style.width = "0";
+    printIframe.style.height = "0";
+    printIframe.style.border = "0";
+    document.body.appendChild(printIframe);
+
+    const doc = printIframe.contentWindow?.document;
+    if (!doc) {
+      window.print();
+      return;
+    }
+
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>Placement_Report_${activeTenant.name.replace(/[^a-zA-Z0-9]/g, "_")}</title>
+          ${stylesHtml}
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 10mm 10mm 10mm 10mm;
+            }
+            html, body {
+              background: #ffffff !important;
+              color: #0f172a !important;
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              width: 100% !important;
+              height: auto !important;
+              overflow: visible !important;
+            }
+            #printable-placement-report {
+              padding: 0 !important;
+              margin: 0 !important;
+              max-height: none !important;
+              overflow: visible !important;
+              background: #ffffff !important;
+            }
+            .print-break-inside-avoid {
+              break-inside: avoid !important;
+              page-break-inside: avoid !important;
+            }
+            table {
+              border-collapse: collapse !important;
+              width: 100% !important;
+            }
+            th, td {
+              border-color: #e2e8f0 !important;
+            }
+          </style>
+        </head>
+        <body class="bg-white text-slate-900 p-0 m-0">
+          <div id="printable-placement-report" class="p-0 m-0 space-y-6 bg-white text-slate-900">
+            ${reportElement.innerHTML}
+          </div>
+        </body>
+      </html>
+    `);
+    doc.close();
+
+    setTimeout(() => {
+      try {
+        printIframe.contentWindow?.focus();
+        printIframe.contentWindow?.print();
+      } catch (err) {
+        console.error("Print iframe error:", err);
+        window.print();
+      } finally {
+        setTimeout(() => {
+          try {
+            document.body.removeChild(printIframe);
+          } catch {}
+        }, 2000);
+      }
+    }, 400);
   };
 
   const handleDownloadFile = () => {
@@ -631,9 +725,11 @@ export function PlacementReportModal({
                     size: A4 portrait;
                     margin: 10mm;
                   }
-                  body {
+                  html, body {
                     background: #ffffff !important;
                     color: #000000 !important;
+                    height: auto !important;
+                    overflow: visible !important;
                   }
                   body * {
                     visibility: hidden;
@@ -643,9 +739,8 @@ export function PlacementReportModal({
                     visibility: visible;
                   }
                   #printable-placement-report {
-                    position: absolute !important;
-                    left: 0 !important;
-                    top: 0 !important;
+                    position: static !important;
+                    display: block !important;
                     width: 100% !important;
                     margin: 0 !important;
                     padding: 0 !important;
