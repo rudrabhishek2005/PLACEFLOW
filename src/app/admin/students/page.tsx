@@ -35,6 +35,14 @@ import {
   Award,
   Mail,
   Loader2,
+  Eye,
+  Phone,
+  Calendar,
+  Building2,
+  Briefcase,
+  Layers,
+  Cpu,
+  FileText,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
@@ -66,6 +74,9 @@ function StudentsDirectoryContent() {
   const [placedFilter, setPlacedFilter] = useState("ALL");
   const [backlogFilter, setBacklogFilter] = useState("ALL");
   const [freezeFilter, setFreezeFilter] = useState("ALL"); // ALL, ACTIVE_ONLY, FROZEN_ONLY
+
+  // Student Info Modal state
+  const [infoModalStudent, setInfoModalStudent] = useState<StudentData | null>(null);
 
   // Selection for bulk freeze / unfreeze
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
@@ -795,14 +806,18 @@ function StudentsDirectoryContent() {
                         />
                       </td>
                       <td className="p-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0 ${
+                        <div
+                          onClick={() => setInfoModalStudent(student)}
+                          className="flex items-center gap-2.5 cursor-pointer group"
+                          title="Click to view full student profile & academic details"
+                        >
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0 shadow-2xs transition-transform group-hover:scale-105 ${
                             student.isFrozen ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300" : "bg-primary/10 text-primary"
                           }`}>
                             {student.name.charAt(0)}
                           </div>
                           <div>
-                            <div className="font-semibold text-foreground flex items-center gap-1.5">
+                            <div className="font-semibold text-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
                               <span>{student.name}</span>
                               {student.isFrozen && (
                                 <span title={`Account Frozen: ${student.frozenReason || 'Restricted'}`}>
@@ -884,6 +899,15 @@ function StudentsDirectoryContent() {
                           <Button
                             size="sm"
                             variant="outline"
+                            onClick={() => setInfoModalStudent(student)}
+                            title="View student personal info, academic scores & resume"
+                            className="h-7 text-[11px] px-2.5 gap-1 border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 font-bold"
+                          >
+                            <Eye className="w-3 h-3" /> View Info
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
                             onClick={() => {
                               setSelectedStudentId(student.id);
                               window.location.href = "/student";
@@ -891,7 +915,7 @@ function StudentsDirectoryContent() {
                             title={`Open student portal view as ${student.name}`}
                             className="h-7 text-[11px] px-2.5 gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold"
                           >
-                            <GraduationCap className="w-3 h-3" /> View Portal
+                            <GraduationCap className="w-3 h-3" /> Portal
                           </Button>
                           <Button
                             size="sm"
@@ -1107,6 +1131,294 @@ function StudentsDirectoryContent() {
                 </Button>
               </div>
             </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Student Comprehensive Info Inspector Modal */}
+      {infoModalStudent && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <Card className="w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border-primary/30 bg-card">
+            {/* Modal Header */}
+            <CardHeader className="bg-primary/5 border-b border-border/80 p-5 shrink-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg shrink-0 shadow-sm ${
+                    infoModalStudent.isFrozen
+                      ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30"
+                      : "bg-primary text-primary-foreground"
+                  }`}>
+                    {infoModalStudent.name.charAt(0)}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <CardTitle className="text-lg font-bold text-foreground">
+                        {infoModalStudent.name}
+                      </CardTitle>
+                      {infoModalStudent.isPlaced ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" /> Placed: {infoModalStudent.placedCompany}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary text-secondary-foreground border border-border">
+                          Seeking Placement
+                        </span>
+                      )}
+                      {infoModalStudent.isFrozen && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+                          <Snowflake className="w-3 h-3 animate-pulse" /> Drives Frozen
+                        </span>
+                      )}
+                    </div>
+                    <CardDescription className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+                      <span>Roll No: <strong className="font-mono text-foreground">{infoModalStudent.rollNo}</strong></span>
+                      <span>•</span>
+                      <span>Branch: <strong className="text-foreground">{infoModalStudent.branch}</strong></span>
+                      <span>•</span>
+                      <span>Class of <strong className="text-foreground">{infoModalStudent.batch || new Date().getFullYear()}</strong></span>
+                    </CardDescription>
+                  </div>
+                </div>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setInfoModalStudent(null)}
+                  className="h-8 w-8 p-0"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+
+            {/* Modal Body */}
+            <CardContent className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 text-xs">
+              {/* Academic Metrics Grid */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-primary" /> Academic Scorecard
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                    <span className="text-[10px] text-muted-foreground block font-medium">Cumulative CGPA</span>
+                    <span className="text-base font-black text-foreground">{infoModalStudent.cgpa || 0.0}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                    <span className="text-[10px] text-muted-foreground block font-medium">Active Backlogs</span>
+                    <span className={`text-base font-black ${infoModalStudent.activeBacklogs === 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                      {infoModalStudent.activeBacklogs || 0}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                    <span className="text-[10px] text-muted-foreground block font-medium">10th Score (%)</span>
+                    <span className="text-base font-black text-foreground">
+                      {infoModalStudent.tenthPercentage ? `${infoModalStudent.tenthPercentage}%` : "—"}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                    <span className="text-[10px] text-muted-foreground block font-medium">12th / Diploma (%)</span>
+                    <span className="text-base font-black text-foreground">
+                      {infoModalStudent.twelfthPercentage ? `${infoModalStudent.twelfthPercentage}%` : "—"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Personal & Contact Details */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-indigo-500" /> Contact &amp; Personal Info
+                </div>
+                <div className="p-3.5 rounded-xl bg-card border border-border grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block font-medium">Official Email Address</span>
+                    <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
+                      <Mail className="w-3 h-3 text-muted-foreground" /> {infoModalStudent.email}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block font-medium">Contact Phone</span>
+                    <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
+                      <Phone className="w-3 h-3 text-muted-foreground" /> {infoModalStudent.phone || "Not Specified"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block font-medium">Gender</span>
+                    <span className="font-semibold text-foreground mt-0.5 block">
+                      {infoModalStudent.gender || "Not Specified"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block font-medium">Date of Birth</span>
+                    <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
+                      <Calendar className="w-3 h-3 text-muted-foreground" />
+                      {infoModalStudent.dob ? new Date(infoModalStudent.dob).toLocaleDateString() : "Not Specified"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Skills & Resume */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Skills */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-emerald-500" /> Verified Skills ({infoModalStudent.skills?.length || 0})
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-card border border-border min-h-[90px] flex flex-wrap gap-1.5 items-start">
+                    {infoModalStudent.skills && infoModalStudent.skills.length > 0 ? (
+                      infoModalStudent.skills.map((skill, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground text-[11px] font-semibold border border-border"
+                        >
+                          {skill}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-muted-foreground italic text-xs">No technical skills added yet.</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Resume Attachment */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-amber-500" /> Resume Document
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-card border border-border min-h-[90px] flex flex-col justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="truncate">
+                        <span className="font-semibold text-foreground truncate block">
+                          {infoModalStudent.resumeName || "Verified_Resume.pdf"}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">PDF Document</span>
+                      </div>
+                    </div>
+                    {infoModalStudent.resumeUrl ? (
+                      <a
+                        href={infoModalStudent.resumeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-primary hover:underline bg-primary/10 h-7 px-3 rounded-lg border border-primary/20 transition-colors mt-2"
+                      >
+                        <Download className="w-3 h-3" /> View / Download Resume
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground italic mt-2">
+                        No uploaded PDF resume attached.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Recruitment & Drive Applications History */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Briefcase className="w-3.5 h-3.5 text-primary" /> Drive Applications History
+                </div>
+                {(() => {
+                  const studentApps = applications.filter((a) => a.studentId === infoModalStudent.id);
+                  if (studentApps.length === 0) {
+                    return (
+                      <div className="p-4 rounded-xl bg-muted/30 border border-border text-center text-muted-foreground text-xs italic">
+                        Student has not applied to any campus placement drives yet.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="rounded-xl border border-border overflow-hidden">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-muted text-muted-foreground font-semibold">
+                          <tr>
+                            <th className="p-2.5">Company &amp; Role</th>
+                            <th className="p-2.5">Round</th>
+                            <th className="p-2.5">Status</th>
+                            <th className="p-2.5 text-right">Offer Letter</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {studentApps.map((app) => (
+                            <tr key={app.id} className="hover:bg-muted/20">
+                              <td className="p-2.5 font-medium">
+                                <span className="font-bold text-foreground">{app.drive?.companyName || "Placement Drive"}</span>
+                                <span className="text-muted-foreground block text-[10px]">{app.drive?.roleTitle || "Campus Role"}</span>
+                              </td>
+                              <td className="p-2.5 font-semibold">Round {app.currentRound || 1}</td>
+                              <td className="p-2.5">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  app.status === "SELECTED"
+                                    ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                                    : app.status === "REJECTED"
+                                    ? "bg-rose-500/15 text-rose-600 border border-rose-500/30"
+                                    : app.status === "IN_PROGRESS" || app.status === "SHORTLISTED"
+                                    ? "bg-amber-500/15 text-amber-600 border border-amber-500/30"
+                                    : "bg-secondary text-secondary-foreground"
+                                }`}>
+                                  {app.status}
+                                </span>
+                              </td>
+                              <td className="p-2.5 text-right">
+                                {app.offerLetterUrl ? (
+                                  <a
+                                    href={app.offerLetterUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 hover:underline bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
+                                  >
+                                    <Download className="w-2.5 h-2.5" /> Offer Letter
+                                  </a>
+                                ) : (
+                                  <span className="text-muted-foreground">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
+              </div>
+            </CardContent>
+
+            {/* Modal Footer with Actions */}
+            <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setSelectedStudentId(infoModalStudent.id);
+                    window.location.href = "/student";
+                  }}
+                  className="h-8 text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" /> Open Student Portal View
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleResendCredentials(infoModalStudent)}
+                  disabled={resendingStudentId === infoModalStudent.id}
+                  className="h-8 text-xs font-semibold gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5 text-primary" /> Resend Credentials Email
+                </Button>
+              </div>
+
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setInfoModalStudent(null)}
+                className="h-8 text-xs font-semibold"
+              >
+                Close Info
+              </Button>
+            </div>
           </Card>
         </div>
       )}

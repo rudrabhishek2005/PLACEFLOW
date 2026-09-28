@@ -623,10 +623,48 @@ export function PlacementReportModal({
             <div
               ref={reportPrintRef}
               id="printable-placement-report"
-              className="p-6 sm:p-8 space-y-6 bg-white text-slate-900 max-h-[75vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-0 print:m-0"
+              className="p-6 sm:p-8 space-y-6 bg-white text-slate-900 max-h-[75vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-0 print:m-0 print:text-black print:bg-white"
             >
+              <style jsx global>{`
+                @media print {
+                  @page {
+                    size: A4 portrait;
+                    margin: 10mm;
+                  }
+                  body {
+                    background: #ffffff !important;
+                    color: #000000 !important;
+                  }
+                  body * {
+                    visibility: hidden;
+                  }
+                  #printable-placement-report,
+                  #printable-placement-report * {
+                    visibility: visible;
+                  }
+                  #printable-placement-report {
+                    position: absolute !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 100% !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #ffffff !important;
+                    max-height: none !important;
+                    overflow: visible !important;
+                  }
+                  .print-break-inside-avoid {
+                    break-inside: avoid !important;
+                    page-break-inside: avoid !important;
+                  }
+                  .print-break-before-auto {
+                    break-before: auto !important;
+                  }
+                }
+              `}</style>
+
               {/* Document Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b-2 border-slate-800 gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b-2 border-slate-800 gap-4 print-break-inside-avoid">
                 <div className="flex items-center gap-3.5">
                   <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-2xl shadow-md">
                     {activeTenant.name.charAt(0)}
@@ -658,7 +696,7 @@ export function PlacementReportModal({
               </div>
 
               {/* Top Metrics Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print-break-inside-avoid">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-[10px] font-bold uppercase text-slate-500">Placement Rate</div>
                   <div className="text-2xl font-black text-emerald-600">{stats.placementRate}%</div>
@@ -686,7 +724,7 @@ export function PlacementReportModal({
               </div>
 
               {/* VISUAL ANALYTICS SECTION: PIE CHART & CTC DISTRIBUTION */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200 print-break-inside-avoid">
                 {/* Visual Pie Chart */}
                 <div className="p-4 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-between gap-3 shadow-xs">
                   <div className="w-full text-left">
@@ -773,7 +811,7 @@ export function PlacementReportModal({
               </div>
 
               {/* Department / Branch Performance Table */}
-              <div className="space-y-2">
+              <div className="space-y-2 print-break-inside-avoid">
                 <div className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <GraduationCap className="w-4 h-4 text-indigo-600" /> Discipline / Branch-Wise Performance Metrics
                 </div>
@@ -807,7 +845,7 @@ export function PlacementReportModal({
               </div>
 
               {/* Certified Candidate Ledger Table */}
-              <div className="space-y-2">
+              <div className="space-y-2 print-break-inside-avoid">
                 <div className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center justify-between">
                   <span>Candidate Ledger ({filteredStudents.length} Records)</span>
                   <span className="text-[10px] text-slate-500 font-normal">
@@ -865,7 +903,7 @@ export function PlacementReportModal({
               </div>
 
               {/* Signatory Footer */}
-              <div className="pt-6 border-t border-slate-300 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-4">
+              <div className="pt-6 border-t border-slate-300 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-4 print-break-inside-avoid">
                 <div>
                   <div className="font-bold text-slate-900">Head of Training &amp; Placements (TPO)</div>
                   <div className="text-[11px] text-slate-500">{activeTenant.name}</div>

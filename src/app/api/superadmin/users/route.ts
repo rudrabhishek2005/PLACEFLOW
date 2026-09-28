@@ -83,6 +83,27 @@ export async function POST(request: Request) {
       where: { email: cleanEmail },
     });
 
+    // Check domain restriction if creating a student under a tenant
+    if (role === "STUDENT" && tenantId) {
+      const tenant = await prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true, allowedDomains: true },
+      });
+      if (tenant?.allowedDomains && Array.isArray(tenant.allowedDomains) && tenant.allowedDomains.length > 0) {
+        const allowed = tenant.allowedDomains.map((d: string) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean);
+        const matches = allowed.some((d: string) => cleanEmail.endsWith(`@${d}`) || cleanEmail.endsWith(`.${d}`));
+        if (!matches) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Domain Restriction: Email '${cleanEmail}' is not allowed for ${tenant.name}. Allowed domains: [@${allowed.join(", @")}].`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
     if (existing) {
       return NextResponse.json(
         { success: false, error: "An account with this email already exists." },

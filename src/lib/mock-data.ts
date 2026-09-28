@@ -70,6 +70,8 @@ export interface StudentData {
   branch: string;
   batch: number;
   gender?: string | null;
+  phone?: string | null;
+  dob?: string | null;
   cgpa: number;
   activeBacklogs: number;
   historyOfBacklogs?: number;

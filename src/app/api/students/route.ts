@@ -117,16 +117,44 @@ export async function POST(request: Request) {
     const loginUrl = `${portalUrl}/login`;
 
     // Fetch tenant name for email branding
+    // Fetch tenant details for email branding and domain security policy
     let collegeName = "Your University";
+    let allowedDomains: string[] = [];
     if (effectiveTenantId) {
       const tenantRecord = await prisma.tenant.findUnique({
         where: { id: effectiveTenantId },
-        select: { name: true },
+        select: { name: true, allowedDomains: true },
       });
       if (tenantRecord?.name) collegeName = tenantRecord.name;
+      if (tenantRecord?.allowedDomains && Array.isArray(tenantRecord.allowedDomains)) {
+        allowedDomains = tenantRecord.allowedDomains
+          .map((d: string) => d.trim().toLowerCase().replace(/^@/, ""))
+          .filter(Boolean);
+      }
     }
 
+    const isDomainAllowed = (emailStr: string) => {
+      if (!allowedDomains || allowedDomains.length === 0) return true;
+      const lower = emailStr.toLowerCase().trim();
+      return allowedDomains.some((dom) => lower.endsWith(`@${dom}`) || lower.endsWith(`.${dom}`));
+    };
+
     if (students && Array.isArray(students)) {
+      // Domain restriction check on bulk students
+      if (allowedDomains.length > 0) {
+        const invalidStudents = students.filter((s: any) => !isDomainAllowed(s.email));
+        if (invalidStudents.length > 0) {
+          const sampleInvalid = invalidStudents.slice(0, 3).map((s: any) => s.email).join(", ");
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Domain Restriction: ${invalidStudents.length} student email(s) are invalid (e.g. ${sampleInvalid}). Only institutional email addresses ending with [@${allowedDomains.join(", @")}] are permitted for ${collegeName}.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
       const { generateStudentWelcomeHtml } = await import("@/lib/email");
       const results = [];
       for (const item of students) {
@@ -212,8 +240,20 @@ export async function POST(request: Request) {
     }
 
     if (singleStudent) {
-      const { generateStudentWelcomeHtml } = await import("@/lib/email");
       const studentEmail = singleStudent.email.toLowerCase().trim();
+
+      // Enforce domain restriction policy on single student creation
+      if (!isDomainAllowed(studentEmail)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Domain Restriction: Email '${studentEmail}' is not permitted for ${collegeName}. Only institutional addresses ending with [@${allowedDomains.join(", @")}] are accepted.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const { generateStudentWelcomeHtml } = await import("@/lib/email");
       const tempPassword = singleStudent.password?.trim() || generateTempPassword();
       const studentPasswordHash = await bcrypt.hash(tempPassword, BCRYPT_SALT_ROUNDS);
       const studentBatch = parseInt(singleStudent.batch) || currentYear;
