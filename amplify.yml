@@ -7,7 +7,7 @@ frontend:
         - npx prisma generate
     build:
       commands:
-        - env | grep -E '^(DATABASE_URL|NEXTAUTH_SECRET|JWT_SECRET|NEXTAUTH_URL|SMTP_|AWS_)' >> .env.production
+        - env | grep -E '^(DATABASE_URL|NEXTAUTH_SECRET|JWT_SECRET|NEXTAUTH_URL|SMTP_|S3_|AWS_)' >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next

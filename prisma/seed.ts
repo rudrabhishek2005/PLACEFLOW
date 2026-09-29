@@ -1,10 +1,21 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 import bcrypt from "bcryptjs";
 
-const connectionString = process.env.DATABASE_URL || "";
-const adapter = new PrismaPg({ connectionString });
+const connectionString = (process.env.DATABASE_URL || "")
+  .replace("&channel_binding=require", "")
+  .replace("?channel_binding=require", "")
+  .replace("&sslmode=require", "")
+  .replace("?sslmode=require", "");
+
+const pool = new Pool({
+  connectionString,
+  ssl: { rejectUnauthorized: false },
+});
+
+const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
@@ -138,4 +149,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await pool.end();
   });

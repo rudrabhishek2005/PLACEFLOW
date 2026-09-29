@@ -40,32 +40,32 @@ export async function POST(request: Request) {
       const fileMimeType = file.type || "application/pdf";
 
       // 1. Attempt upload to AWS S3 if credentials are provided in environment
-      if (
-        process.env.AWS_ACCESS_KEY_ID &&
-        process.env.AWS_SECRET_ACCESS_KEY &&
-        process.env.AWS_S3_BUCKET_NAME
-      ) {
+      const s3AccessKey = process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
+      const s3SecretKey = process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY;
+      const s3Bucket = process.env.S3_BUCKET_NAME || process.env.AWS_S3_BUCKET_NAME;
+      const s3Region = process.env.S3_REGION || process.env.AWS_REGION || "us-east-1";
+
+      if (s3AccessKey && s3SecretKey && s3Bucket) {
         try {
-          const region = process.env.AWS_REGION || "us-east-1";
           const s3 = new S3Client({
-            region,
+            region: s3Region,
             credentials: {
-              accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-              secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+              accessKeyId: s3AccessKey,
+              secretAccessKey: s3SecretKey,
             },
           });
 
           const s3Key = `${folder}/${safeFilename}`;
           await s3.send(
             new PutObjectCommand({
-              Bucket: process.env.AWS_S3_BUCKET_NAME,
+              Bucket: s3Bucket,
               Key: s3Key,
               Body: buffer,
               ContentType: fileMimeType,
             })
           );
 
-          const s3Url = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${region}.amazonaws.com/${s3Key}`;
+          const s3Url = `https://${s3Bucket}.s3.${s3Region}.amazonaws.com/${s3Key}`;
           return NextResponse.json({
             success: true,
             url: s3Url,
@@ -115,8 +115,12 @@ export async function POST(request: Request) {
     const cleanFolder = folder || "resumes";
     const key = `${cleanFolder}/${Date.now()}-${filename.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
 
-    // If AWS credentials exist, generate presigned S3 upload URL
-    if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
+    // If S3 / AWS credentials exist, generate presigned S3 upload URL
+    const hasS3Creds =
+      (process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY) ||
+      (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY);
+
+    if (hasS3Creds) {
       const { uploadUrl, fileUrl } = await generatePresignedUploadUrl(
         key,
         contentType || "application/pdf"
