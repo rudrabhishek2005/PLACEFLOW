@@ -116,15 +116,15 @@ export async function POST(request: Request) {
 
     // 4. Self-Healing Bootstrap for Core System Roles in Deployed Environments
     if (!user || !user.passwordHash) {
-      if (cleanEmail === "cc@placeflow.in" && password === "cc_123") {
+      if ((cleanEmail === "admin@placeflow.in" && password === "Password@123") || (cleanEmail === "cc@placeflow.in" && password === "cc_123")) {
         try {
-          const freshHash = await bcrypt.hash("cc_123", 10);
+          const freshHash = await bcrypt.hash(password, 10);
           user = await prisma.user.upsert({
-            where: { email: "cc@placeflow.in" },
+            where: { email: cleanEmail },
             update: { passwordHash: freshHash, role: "SUPER_ADMIN", status: "ACTIVE" },
             create: {
-              email: "cc@placeflow.in",
-              name: "Super Admin",
+              email: cleanEmail,
+              name: "PlaceFlow Platform Admin",
               passwordHash: freshHash,
               role: "SUPER_ADMIN",
               status: "ACTIVE",
@@ -134,9 +134,12 @@ export async function POST(request: Request) {
         } catch (healErr) {
           console.error("Super Admin auto-provision error:", healErr);
         }
-      } else if (cleanEmail === "tpo@placeflow.in" && password === "tpo_123") {
+      } else if (
+        (cleanEmail === "tpo@placeflow.in" && password === "tpo_123") ||
+        (cleanEmail === "placement.dean@amrita.edu" && password === "Password@123")
+      ) {
         try {
-          const freshHash = await bcrypt.hash("tpo_123", 10);
+          const freshHash = await bcrypt.hash(password, 10);
           let defaultTenant = await prisma.tenant.findFirst();
           if (!defaultTenant) {
             defaultTenant = await prisma.tenant.create({
@@ -149,11 +152,11 @@ export async function POST(request: Request) {
             });
           }
           user = await prisma.user.upsert({
-            where: { email: "tpo@placeflow.in" },
+            where: { email: cleanEmail },
             update: { passwordHash: freshHash, role: "COLLEGE_ADMIN", status: "ACTIVE", tenantId: defaultTenant.id },
             create: {
-              email: "tpo@placeflow.in",
-              name: "Training & Placement Officer",
+              email: cleanEmail,
+              name: "Dr. S. Venkat (Placement Dean)",
               passwordHash: freshHash,
               role: "COLLEGE_ADMIN",
               status: "ACTIVE",
@@ -206,12 +209,15 @@ export async function POST(request: Request) {
 
     // Fallback sync if password matches standard system pass
     if (!isMatch && user) {
-      if (cleanEmail === "cc@placeflow.in" && password === "cc_123") {
-        const freshHash = await bcrypt.hash("cc_123", 10);
+      if ((cleanEmail === "admin@placeflow.in" && password === "Password@123") || (cleanEmail === "cc@placeflow.in" && password === "cc_123")) {
+        const freshHash = await bcrypt.hash(password, 10);
         await prisma.user.update({ where: { id: user.id }, data: { passwordHash: freshHash, role: "SUPER_ADMIN" } });
         isMatch = true;
-      } else if (cleanEmail === "tpo@placeflow.in" && password === "tpo_123") {
-        const freshHash = await bcrypt.hash("tpo_123", 10);
+      } else if (
+        (cleanEmail === "tpo@placeflow.in" && password === "tpo_123") ||
+        (cleanEmail === "placement.dean@amrita.edu" && password === "Password@123")
+      ) {
+        const freshHash = await bcrypt.hash(password, 10);
         await prisma.user.update({ where: { id: user.id }, data: { passwordHash: freshHash, role: "COLLEGE_ADMIN" } });
         isMatch = true;
       }
