@@ -1637,20 +1637,131 @@ function DrivesContent() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Haveloc Sub-navigation Header */}
+      <div className="flex items-center justify-between border-b border-border/70 pb-3">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-bold text-foreground flex items-center gap-1">
+            <Briefcase className="w-3.5 h-3.5 text-primary" /> Jobs
+          </span>
+          <span>/</span>
+          <span>Campus Recruitment Drives</span>
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Link
+            href="/admin/jobs-haveloc"
+            className="text-xs px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Partner Network
+          </Link>
+          <Link
+            href="/admin/job-stats"
+            className="text-xs px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Job Stats
+          </Link>
+          <Link
+            href="/admin/job-inf-jnf"
+            className="text-xs px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            INF & JNF
+          </Link>
+          <Link
+            href="/admin/job-activity"
+            className="text-xs px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Job Activity
+          </Link>
+        </div>
+      </div>
+
+      {/* Main Header matching Haveloc Screenshot */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Placement Drives & Pipelines</h1>
-          <p className="text-sm text-muted-foreground">
-            Create recruitment drives, configure hiring rounds, and advance student candidates.
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Jobs</h1>
+          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+            {campusDrives.length} Jobs Listed
           </p>
         </div>
-        <Button
-          onClick={() => setIsCreatingDrive(!isCreatingDrive)}
-          className="gap-2 shadow-sm"
+
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <span className="bg-muted/40 text-xs font-semibold px-3 py-2 border-r border-border text-muted-foreground">
+              Company Name
+            </span>
+            <input
+              type="text"
+              placeholder="Search here..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3 py-2 text-xs bg-transparent outline-hidden w-36 sm:w-56"
+            />
+            <button className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 transition-colors">
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
+
+          <Button
+            onClick={() => setIsCreatingDrive(!isCreatingDrive)}
+            className="gap-1.5 shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"
+          >
+            <PlusCircle className="w-4 h-4" />
+            {isCreatingDrive ? "View Drives List" : "+ Create"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Haveloc Filter Chips Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        <div className="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1 shrink-0">
+          <span>Apply By (Desc)</span>
+        </div>
+
+        <select
+          value={filterBranch}
+          onChange={(e) => setFilterBranch(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
         >
-          {isCreatingDrive ? "View Drives List" : "+ Post New Drive"}
-        </Button>
+          <option value="ALL">Branch: All</option>
+          {activeTenant.branches.map((b) => (
+            <option key={b} value={b}>{b}</option>
+          ))}
+        </select>
+
+        <select
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Job Type: All</option>
+          <option value="FULL_TIME">Full Time</option>
+          <option value="INTERNSHIP">Internship</option>
+          <option value="HACKATHON">Hackathon</option>
+        </select>
+
+        <select
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Job Status: All</option>
+          <option value="OPEN">Open For Application</option>
+          <option value="CLOSED">Closed For Application</option>
+        </select>
+
+        <select
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Batch: All</option>
+          <option value="2027">2027</option>
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+        </select>
+
+        <button
+          onClick={() => {
+            setFilterBranch("ALL");
+            setSearchTerm("");
+          }}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground font-semibold flex items-center gap-1 shrink-0"
+        >
+          <Filter className="w-3.5 h-3.5" /> Reset
+        </button>
       </div>
 
       {/* CREATE DRIVE FORM MODAL / PANEL */}

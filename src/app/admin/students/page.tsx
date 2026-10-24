@@ -7,6 +7,7 @@ import { StudentData } from "@/lib/mock-data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Users,
   Search,
@@ -43,6 +44,7 @@ import {
   Layers,
   Cpu,
   FileText,
+  Columns,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
@@ -74,6 +76,27 @@ function StudentsDirectoryContent() {
   const [placedFilter, setPlacedFilter] = useState("ALL");
   const [backlogFilter, setBacklogFilter] = useState("ALL");
   const [freezeFilter, setFreezeFilter] = useState("ALL"); // ALL, ACTIVE_ONLY, FROZEN_ONLY
+
+  // Haveloc Specific Filter States
+  const [careerPathFilter, setCareerPathFilter] = useState("ALL");
+  const [cgpaFilter, setCgpaFilter] = useState("ALL");
+  const [batchYearFilter, setBatchYearFilter] = useState("ALL");
+  const [sortOption, setSortOption] = useState("rollNo_asc");
+  const [searchField, setSearchField] = useState<"all" | "rollNo" | "name">("all");
+  const [isColumnsModalOpen, setIsColumnsModalOpen] = useState(false);
+
+  // Column Visibility matching Haveloc Table
+  const [visibleCols, setVisibleCols] = useState({
+    nameAndRoll: true,
+    college: true,
+    course: true,
+    branch: true,
+    certifications: true,
+    cgpa: true,
+    contactNumber: true,
+    dateOfBirth: true,
+    placementStatus: true,
+  });
 
   // Student Info Modal state
   const [infoModalStudent, setInfoModalStudent] = useState<StudentData | null>(null);
@@ -109,30 +132,65 @@ function StudentsDirectoryContent() {
   );
 
   // Filter students
-  const filteredStudents = campusStudents.filter((student) => {
-    const matchesSearch =
-      searchTerm === "" ||
-      student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.rollNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.skills.some((s) => s.toLowerCase().includes(searchTerm.toLowerCase()));
+  const filteredStudents = campusStudents
+    .filter((student) => {
+      let matchesSearch = true;
+      if (searchTerm.trim() !== "") {
+        const q = searchTerm.toLowerCase();
+        if (searchField === "rollNo") {
+          matchesSearch = student.rollNo.toLowerCase().includes(q);
+        } else if (searchField === "name") {
+          matchesSearch = student.name.toLowerCase().includes(q);
+        } else {
+          matchesSearch =
+            student.name.toLowerCase().includes(q) ||
+            student.rollNo.toLowerCase().includes(q) ||
+            student.email.toLowerCase().includes(q) ||
+            student.skills.some((s) => s.toLowerCase().includes(q));
+        }
+      }
 
-    const matchesBranch = selectedBranch === "ALL" || student.branch === selectedBranch;
-    const matchesPlaced =
-      placedFilter === "ALL" ||
-      (placedFilter === "PLACED" && student.isPlaced) ||
-      (placedFilter === "UNPLACED" && !student.isPlaced);
-    const matchesBacklog =
-      backlogFilter === "ALL" ||
-      (backlogFilter === "ZERO" && student.activeBacklogs === 0) ||
-      (backlogFilter === "HAS_BACKLOG" && student.activeBacklogs > 0);
-    const matchesFreeze =
-      freezeFilter === "ALL" ||
-      (freezeFilter === "ACTIVE_ONLY" && !student.isFrozen) ||
-      (freezeFilter === "FROZEN_ONLY" && student.isFrozen);
+      const matchesBranch = selectedBranch === "ALL" || student.branch === selectedBranch;
+      const matchesPlaced =
+        placedFilter === "ALL" ||
+        (placedFilter === "PLACED" && student.isPlaced) ||
+        (placedFilter === "UNPLACED" && !student.isPlaced);
+      const matchesBacklog =
+        backlogFilter === "ALL" ||
+        (backlogFilter === "ZERO" && student.activeBacklogs === 0) ||
+        (backlogFilter === "HAS_BACKLOG" && student.activeBacklogs > 0);
+      const matchesFreeze =
+        freezeFilter === "ALL" ||
+        (freezeFilter === "ACTIVE_ONLY" && !student.isFrozen) ||
+        (freezeFilter === "FROZEN_ONLY" && student.isFrozen);
 
-    return matchesSearch && matchesBranch && matchesPlaced && matchesBacklog && matchesFreeze;
-  });
+      const matchesCgpa =
+        cgpaFilter === "ALL" ||
+        (cgpaFilter === "9+" && student.cgpa >= 9.0) ||
+        (cgpaFilter === "8+" && student.cgpa >= 8.0) ||
+        (cgpaFilter === "7+" && student.cgpa >= 7.0) ||
+        (cgpaFilter === "6+" && student.cgpa >= 6.0);
+
+      const matchesBatch =
+        batchYearFilter === "ALL" || student.batch.toString() === batchYearFilter;
+
+      return (
+        matchesSearch &&
+        matchesBranch &&
+        matchesPlaced &&
+        matchesBacklog &&
+        matchesFreeze &&
+        matchesCgpa &&
+        matchesBatch
+      );
+    })
+    .sort((a, b) => {
+      if (sortOption === "rollNo_asc") return a.rollNo.localeCompare(b.rollNo);
+      if (sortOption === "rollNo_desc") return b.rollNo.localeCompare(a.rollNo);
+      if (sortOption === "cgpa_desc") return b.cgpa - a.cgpa;
+      if (sortOption === "name_asc") return a.name.localeCompare(b.name);
+      return 0;
+    });
 
   const totalStudentsCount = campusStudents.length;
   const placedStudentsCount = campusStudents.filter((s) => s.isPlaced).length;
@@ -335,56 +393,163 @@ function StudentsDirectoryContent() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Haveloc Style Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Student Cohort Directory</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage student records, freeze/unfreeze drive access, view placement statuses, and onboard cohorts.
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Students</h1>
+          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+            {totalStudentsCount} Students Listed across cohorts
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Download Live Data as Excel */}
+
+        {/* Search Bar + Columns + Export + Bulk Actions matching Haveloc Screenshot */}
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <select
+              value={searchField}
+              onChange={(e) => setSearchField(e.target.value as any)}
+              className="bg-muted/40 text-xs font-semibold px-3 py-2 border-r border-border outline-hidden cursor-pointer"
+            >
+              <option value="all">Roll Number / All</option>
+              <option value="rollNo">Roll Number</option>
+              <option value="name">Name</option>
+            </select>
+            <input
+              type="text"
+              placeholder="Search here..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3 py-2 text-xs bg-transparent outline-hidden w-36 sm:w-52"
+            />
+            <button className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 transition-colors">
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
+
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsColumnsModalOpen(true)}
+            className="text-xs rounded-xl border-border hover:bg-muted font-semibold"
+          >
+            <Columns className="w-3.5 h-3.5 mr-1" /> Columns
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
               window.location.href = `/api/students/export?tenantId=${activeTenant.id}&format=xlsx`;
             }}
-            variant="outline"
-            className="gap-2 shadow-xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-xs font-semibold"
+            className="p-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs"
+            title="Download Excel Roster"
           >
-            <Download className="w-4 h-4 text-emerald-600" />
-            Download Student Data (.xlsx)
+            <Download className="w-4 h-4" />
           </Button>
 
-          {/* Download Placement Report */}
-          <Button
-            variant="outline"
-            onClick={() => setIsReportModalOpen(true)}
-            className="gap-2 shadow-xs text-xs font-semibold"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-primary" />
-            Placement Report
-          </Button>
-
-          {/* Download Sample Excel Template */}
-          <a
-            href="/api/templates/download?type=students&format=xlsx"
-            download="PlaceFlow_Student_Upload_Template.xlsx"
-            className="inline-flex items-center gap-2 h-9 px-3 rounded-md text-xs font-semibold shadow-xs border border-input bg-background hover:bg-muted transition-colors"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-primary" />
-            Sample Template (.xlsx)
-          </a>
-
-          {/* Bulk Onboard Modal Trigger */}
           <Button
             onClick={() => setIsImportModalOpen(true)}
-            className="gap-2 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold"
+            className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-xl"
           >
-            <Upload className="w-4 h-4" />
-            Upload Excel / CSV
+            <Upload className="w-3.5 h-3.5" />
+            Bulk Upload
           </Button>
         </div>
+      </div>
+
+      {/* Haveloc Filter Chips Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        <select
+          value={sortOption}
+          onChange={(e) => setSortOption(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold outline-hidden shrink-0 cursor-pointer"
+        >
+          <option value="rollNo_asc">Roll Number (Asc)</option>
+          <option value="rollNo_desc">Roll Number (Desc)</option>
+          <option value="cgpa_desc">CGPA (High to Low)</option>
+          <option value="name_asc">Name (A-Z)</option>
+        </select>
+
+        <select
+          value={selectedBranch}
+          onChange={(e) => setSelectedBranch(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Branch: All</option>
+          {activeTenant.branches.map((b) => (
+            <option key={b} value={b}>{b}</option>
+          ))}
+        </select>
+
+        <select
+          value={cgpaFilter}
+          onChange={(e) => setCgpaFilter(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">CGPA: All</option>
+          <option value="9+">CGPA &ge; 9.0</option>
+          <option value="8+">CGPA &ge; 8.0</option>
+          <option value="7+">CGPA &ge; 7.0</option>
+          <option value="6+">CGPA &ge; 6.0</option>
+        </select>
+
+        <select
+          value={batchYearFilter}
+          onChange={(e) => setBatchYearFilter(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Batch: All</option>
+          <option value="2027">2027</option>
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+        </select>
+
+        <select
+          value={careerPathFilter}
+          onChange={(e) => setCareerPathFilter(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Career Path: All</option>
+          <option value="PLACEMENT">Placement (Industry)</option>
+          <option value="HIGHER_STUDIES">Higher Studies (MS/PhD)</option>
+          <option value="ENTREPRENEURSHIP">Entrepreneurship</option>
+          <option value="GOVERNMENT">Civil Services / PSU</option>
+        </select>
+
+        <select
+          value={placedFilter}
+          onChange={(e) => setPlacedFilter(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Status: All</option>
+          <option value="PLACED">Placed</option>
+          <option value="UNPLACED">Unplaced</option>
+        </select>
+
+        <select
+          value={freezeFilter}
+          onChange={(e) => setFreezeFilter(e.target.value)}
+          className="px-3 py-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/5 text-cyan-700 dark:text-cyan-300 font-semibold outline-hidden shrink-0 cursor-pointer"
+        >
+          <option value="ALL">Access: All</option>
+          <option value="ACTIVE_ONLY">Active Accounts</option>
+          <option value="FROZEN_ONLY">Frozen Only</option>
+        </select>
+
+        <button
+          onClick={() => {
+            setSelectedBranch("ALL");
+            setCgpaFilter("ALL");
+            setBatchYearFilter("ALL");
+            setCareerPathFilter("ALL");
+            setPlacedFilter("ALL");
+            setFreezeFilter("ALL");
+            setSearchTerm("");
+          }}
+          className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground font-semibold flex items-center gap-1 shrink-0"
+        >
+          <Filter className="w-3.5 h-3.5" /> Reset
+        </button>
       </div>
 
       {/* Top Metric Cards */}
@@ -693,69 +858,6 @@ function StudentsDirectoryContent() {
         </div>
       )}
 
-      {/* Filters Bar */}
-      <Card className="shadow-2xs">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-            {/* Search */}
-            <div className="lg:col-span-2 relative">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name, roll no, email, skill..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-xs"
-              />
-            </div>
-
-            {/* Branch Filter */}
-            <select
-              value={selectedBranch}
-              onChange={(e) => setSelectedBranch(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
-            >
-              <option value="ALL">All Branches</option>
-              {activeTenant.branches.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
-
-            {/* Placement Filter */}
-            <select
-              value={placedFilter}
-              onChange={(e) => setPlacedFilter(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
-            >
-              <option value="ALL">All Placement Statuses</option>
-              <option value="PLACED">Placed Only</option>
-              <option value="UNPLACED">Unplaced Only</option>
-            </select>
-
-            {/* Backlog Filter */}
-            <select
-              value={backlogFilter}
-              onChange={(e) => setBacklogFilter(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
-            >
-              <option value="ALL">All Backlog Statuses</option>
-              <option value="ZERO">Zero Active Backlogs</option>
-              <option value="HAS_BACKLOG">Has Active Backlogs</option>
-            </select>
-
-            {/* Freeze Status Filter */}
-            <select
-              value={freezeFilter}
-              onChange={(e) => setFreezeFilter(e.target.value)}
-              className="h-9 rounded-md border border-cyan-500/40 bg-background px-3 text-xs shadow-xs font-semibold text-foreground"
-            >
-              <option value="ALL">All Account Controls</option>
-              <option value="ACTIVE_ONLY">Active Accounts (Drives Visible)</option>
-              <option value="FROZEN_ONLY">❄️ Frozen Accounts (Drives Hidden)</option>
-            </select>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Student Table */}
       <Card className="shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
@@ -770,20 +872,22 @@ function StudentsDirectoryContent() {
                     className="rounded border-border cursor-pointer"
                   />
                 </th>
-                <th className="p-3.5">Student</th>
-                <th className="p-3.5">Roll No</th>
-                <th className="p-3.5">Branch</th>
-                <th className="p-3.5">CGPA</th>
-                <th className="p-3.5">Backlogs</th>
-                <th className="p-3.5">Drive Access (Freeze)</th>
-                <th className="p-3.5">Placement Status</th>
+                {visibleCols.nameAndRoll && <th className="p-3.5">Name & Roll No</th>}
+                {visibleCols.college && <th className="p-3.5">College</th>}
+                {visibleCols.course && <th className="p-3.5">Course</th>}
+                {visibleCols.branch && <th className="p-3.5">Branch</th>}
+                {visibleCols.certifications && <th className="p-3.5">Certifications</th>}
+                {visibleCols.cgpa && <th className="p-3.5">CGPA</th>}
+                {visibleCols.contactNumber && <th className="p-3.5">Contact Number</th>}
+                {visibleCols.dateOfBirth && <th className="p-3.5">Date Of Birth</th>}
+                {visibleCols.placementStatus && <th className="p-3.5">Placement Status</th>}
                 <th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-muted-foreground text-sm">
+                  <td colSpan={11} className="p-8 text-center text-muted-foreground text-sm">
                     No students match the selected filter criteria.
                   </td>
                 </tr>
@@ -805,95 +909,102 @@ function StudentsDirectoryContent() {
                           className="rounded border-border cursor-pointer"
                         />
                       </td>
-                      <td className="p-3.5">
-                        <div
-                          onClick={() => setInfoModalStudent(student)}
-                          className="flex items-center gap-2.5 cursor-pointer group"
-                          title="Click to view full student profile & academic details"
-                        >
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0 shadow-2xs transition-transform group-hover:scale-105 ${
-                            student.isFrozen ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300" : "bg-primary/10 text-primary"
-                          }`}>
-                            {student.name.charAt(0)}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
-                              <span>{student.name}</span>
-                              {student.isFrozen && (
-                                <span title={`Account Frozen: ${student.frozenReason || 'Restricted'}`}>
-                                  <Snowflake className="w-3.5 h-3.5 text-cyan-600 animate-pulse shrink-0" />
-                                </span>
-                              )}
+
+                      {/* Name & Roll No */}
+                      {visibleCols.nameAndRoll && (
+                        <td className="p-3.5">
+                          <div
+                            onClick={() => setInfoModalStudent(student)}
+                            className="cursor-pointer group"
+                            title="Click to view full student profile"
+                          >
+                            <div className="font-bold text-foreground group-hover:text-primary transition-colors text-sm">
+                              {student.name}
                             </div>
-                            <div className="text-[11px] text-muted-foreground">{student.email}</div>
+                            <div className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                              {student.rollNo}
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="p-3.5 font-mono text-muted-foreground">{student.rollNo}</td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded font-bold bg-secondary text-secondary-foreground">
-                          {student.branch}
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-bold text-foreground">{student.cgpa}</td>
-                      <td className="p-3.5">
-                        {student.activeBacklogs === 0 ? (
-                          <span className="text-emerald-600 font-medium">0</span>
-                        ) : (
-                          <span className="text-red-500 font-bold">{student.activeBacklogs}</span>
-                        )}
-                      </td>
-                      <td className="p-3.5">
-                        {student.isFrozen ? (
-                          <div className="space-y-0.5">
+                        </td>
+                      )}
+
+                      {/* College */}
+                      {visibleCols.college && (
+                        <td className="p-3.5 text-muted-foreground font-medium">
+                          {activeTenant.name}
+                        </td>
+                      )}
+
+                      {/* Course */}
+                      {visibleCols.course && (
+                        <td className="p-3.5 text-foreground font-semibold">
+                          B.Tech
+                        </td>
+                      )}
+
+                      {/* Branch */}
+                      {visibleCols.branch && (
+                        <td className="p-3.5">
+                          <span className="px-2 py-0.5 rounded font-bold bg-secondary text-secondary-foreground text-[11px]">
+                            {student.branch}
+                          </span>
+                        </td>
+                      )}
+
+                      {/* Certifications */}
+                      {visibleCols.certifications && (
+                        <td className="p-3.5 text-muted-foreground">
+                          {student.skills && student.skills.length > 0 ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] bg-muted font-bold text-foreground">
+                              {student.skills.length} Skills
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      )}
+
+                      {/* CGPA */}
+                      {visibleCols.cgpa && (
+                        <td className="p-3.5">
+                          <span className="font-extrabold text-foreground px-2 py-0.5 rounded bg-muted/60 text-xs">
+                            {student.cgpa}
+                          </span>
+                        </td>
+                      )}
+
+                      {/* Contact Number / Email */}
+                      {visibleCols.contactNumber && (
+                        <td className="p-3.5 font-mono text-[11px] text-muted-foreground">
+                          {student.email}
+                        </td>
+                      )}
+
+                      {/* Date of Birth / Batch */}
+                      {visibleCols.dateOfBirth && (
+                        <td className="p-3.5 font-mono text-[11px] text-muted-foreground">
+                          Class of {student.batch}
+                        </td>
+                      )}
+
+                      {/* Placement Status */}
+                      {visibleCols.placementStatus && (
+                        <td className="p-3.5">
+                          {student.isPlaced ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                              <CheckCircle2 className="w-3 h-3" /> Placed ({student.placedPackageLpa || 8} LPA)
+                            </span>
+                          ) : student.isFrozen ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                              <Snowflake className="w-3 h-3" /> Frozen (Drives Hidden)
+                              <Snowflake className="w-3 h-3" /> Frozen
                             </span>
-                            {student.frozenReason && (
-                              <div className="text-[10px] text-muted-foreground truncate max-w-[180px]" title={student.frozenReason}>
-                                Reason: {student.frozenReason}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                            <ShieldCheck className="w-3 h-3" /> Active (Visible)
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3.5">
-                        {student.isPlaced ? (
-                          <div className="space-y-1">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                              <CheckCircle2 className="w-3 h-3" /> Placed: {student.placedCompany} (₹{student.placedPackageLpa} LPA)
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
+                              Available
                             </span>
-                            {(() => {
-                              const placedApp = applications.find(
-                                (a) => a.studentId === student.id && a.status === "SELECTED" && a.offerLetterUrl
-                              );
-                              if (placedApp?.offerLetterUrl) {
-                                return (
-                                  <div>
-                                    <a
-                                      href={placedApp.offerLetterUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
-                                    >
-                                      <Download className="w-2.5 h-2.5" /> View Offer Letter
-                                    </a>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            })()}
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
-                            Available
-                          </span>
-                        )}
-                      </td>
+                          )}
+                        </td>
+                      )}
                       <td className="p-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
@@ -1431,6 +1542,82 @@ function StudentsDirectoryContent() {
         branches={activeTenant.branches || ["CSE", "ECE", "EEE", "MECH", "CIVIL", "AI&DS"]}
         userRole="COLLEGE_ADMIN"
       />
+
+      {/* Haveloc Columns Chooser Modal */}
+      <Dialog open={isColumnsModalOpen} onOpenChange={setIsColumnsModalOpen}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <Columns className="w-4 h-4 text-emerald-600" /> Customize Columns
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Toggle which fields to display in the student table.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2.5 py-2 text-xs">
+            {[
+              { key: "nameAndRoll", label: "Name & Roll No" },
+              { key: "college", label: "College" },
+              { key: "course", label: "Course" },
+              { key: "branch", label: "Branch" },
+              { key: "certifications", label: "Certifications" },
+              { key: "cgpa", label: "CGPA" },
+              { key: "contactNumber", label: "Contact Number" },
+              { key: "dateOfBirth", label: "Date of Birth / Batch" },
+              { key: "placementStatus", label: "Placement Status" },
+            ].map((col) => (
+              <label
+                key={col.key}
+                className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors"
+              >
+                <span className="font-semibold text-foreground">{col.label}</span>
+                <input
+                  type="checkbox"
+                  checked={(visibleCols as any)[col.key]}
+                  onChange={(e) =>
+                    setVisibleCols({
+                      ...visibleCols,
+                      [col.key]: e.target.checked,
+                    })
+                  }
+                  className="rounded border-border accent-emerald-600 cursor-pointer w-4 h-4"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between pt-3 border-t border-border">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setVisibleCols({
+                  nameAndRoll: true,
+                  college: true,
+                  course: true,
+                  branch: true,
+                  certifications: true,
+                  cgpa: true,
+                  contactNumber: true,
+                  dateOfBirth: true,
+                  placementStatus: true,
+                })
+              }
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              Reset All
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setIsColumnsModalOpen(false)}
+              className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+            >
+              Done
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

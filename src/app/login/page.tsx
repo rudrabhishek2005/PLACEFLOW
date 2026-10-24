@@ -340,6 +340,48 @@ export default function LoginPage() {
                 </Button>
               </form>
 
+              {/* Quick Fill Credentials */}
+              <div className="pt-2 border-t border-border/60 space-y-2">
+                <div className="text-[10px] uppercase font-bold text-muted-foreground text-center tracking-wider">
+                  Quick Access Demo Credentials
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("superadmin@placeflow.com");
+                      setPassword("SuperAdmin@2026");
+                      setErrorMessage(null);
+                    }}
+                    className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 text-[11px] font-bold transition-all text-center cursor-pointer"
+                  >
+                    👑 Super Admin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("placement.dean@amrita.edu");
+                      setPassword("Password@123");
+                      setErrorMessage(null);
+                    }}
+                    className="p-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[11px] font-bold transition-all text-center cursor-pointer"
+                  >
+                    🏛️ Campus TPO
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("student@placeflow.on");
+                      setPassword("password123");
+                      setErrorMessage(null);
+                    }}
+                    className="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold transition-all text-center cursor-pointer"
+                  >
+                    🎓 Student
+                  </button>
+                </div>
+              </div>
+
               {/* First-time helper */}
               <div className="pt-2 text-center border-t border-border/60">
                 <p className="text-[11px] text-muted-foreground leading-relaxed">

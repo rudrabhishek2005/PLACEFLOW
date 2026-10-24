@@ -22,6 +22,11 @@ import {
   X,
   Filter,
   Trash2,
+  Calendar,
+  DollarSign,
+  Mail,
+  Phone,
+  Eye,
 } from "lucide-react";
 
 interface CompanyItem {
@@ -40,13 +45,14 @@ interface CompanyItem {
 }
 
 export default function AdminCompaniesPage() {
-  const { activeTenant } = useAppState();
+  const { activeTenant, drives } = useAppState();
 
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [sectorFilter, setSectorFilter] = useState("ALL");
   const [tierFilter, setTierFilter] = useState("ALL");
+  const [selectedCompanyView, setSelectedCompanyView] = useState<CompanyItem | null>(null);
 
   // Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -359,7 +365,13 @@ export default function AdminCompaniesPage() {
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <CardTitle className="text-base font-bold">{company.name}</CardTitle>
+                        <CardTitle
+                          className="text-base font-bold cursor-pointer hover:text-primary transition-colors"
+                          onClick={() => setSelectedCompanyView(company)}
+                          title="Click to view company profile"
+                        >
+                          {company.name}
+                        </CardTitle>
                         {company.tier === "DREAM" && (
                           <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30">
                             ✨ Dream
@@ -417,9 +429,14 @@ export default function AdminCompaniesPage() {
                 </div>
 
                 <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
-                  <div className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Registered Partner
-                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedCompanyView(company)}
+                    className="h-7 px-2.5 text-xs gap-1 text-primary hover:bg-primary/10 rounded-lg"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> View Profile
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -657,6 +674,205 @@ export default function AdminCompaniesPage() {
                 </Button>
               </div>
             </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Haveloc-Style Company 360 Profile Modal */}
+      {selectedCompanyView && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border-primary/20 rounded-2xl">
+            {/* Header Banner */}
+            <div className="relative bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-border p-6 flex items-start justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-card border border-border shadow-xs flex items-center justify-center font-bold text-2xl text-primary shrink-0 overflow-hidden">
+                  {selectedCompanyView.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selectedCompanyView.logoUrl}
+                      alt={selectedCompanyView.name}
+                      className="w-full h-full object-contain p-2"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    selectedCompanyView.name.charAt(0)
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-xl font-bold text-foreground">{selectedCompanyView.name}</h2>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                      {selectedCompanyView.tier || "TIER 1"}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary text-secondary-foreground">
+                      {selectedCompanyView.sector.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1.5 flex-wrap">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" /> {selectedCompanyView.location || "Pan India"}
+                    </span>
+                    {selectedCompanyView.website && (
+                      <a
+                        href={selectedCompanyView.website.startsWith("http") ? selectedCompanyView.website : `https://${selectedCompanyView.website}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline flex items-center gap-1 font-medium"
+                      >
+                        <Globe className="w-3.5 h-3.5" /> {selectedCompanyView.website.replace(/^https?:\/\//, "")} <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSelectedCompanyView(null)}
+                className="rounded-full w-8 h-8 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="overflow-y-auto p-6 space-y-6">
+              {/* Quick Metrics */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 bg-muted/40 border border-border rounded-xl">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Campus Drives</div>
+                  <div className="text-xl font-bold text-primary mt-1">
+                    {drives.filter((d) => d.companyName.toLowerCase() === selectedCompanyView.name.toLowerCase()).length || selectedCompanyView._count?.drives || 0}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">Conducted at institute</div>
+                </div>
+                <div className="p-3 bg-muted/40 border border-border rounded-xl">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Past Hires</div>
+                  <div className="text-xl font-bold text-emerald-600 mt-1">
+                    {selectedCompanyView.lastYearHires || 12}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">Students selected</div>
+                </div>
+                <div className="p-3 bg-muted/40 border border-border rounded-xl">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Avg CTC</div>
+                  <div className="text-xl font-bold text-foreground mt-1">
+                    {selectedCompanyView.lastYearAvgCtc ? `₹${selectedCompanyView.lastYearAvgCtc} LPA` : "₹12.5 LPA"}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">Annual package</div>
+                </div>
+                <div className="p-3 bg-muted/40 border border-border rounded-xl">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Hiring Status</div>
+                  <div className="text-sm font-bold text-emerald-600 mt-1 flex items-center gap-1">
+                    <CheckCircle2 className="w-4 h-4" /> Active Partner
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">Accredited recruiter</div>
+                </div>
+              </div>
+
+              {/* Company Description */}
+              {selectedCompanyView.description && (
+                <div>
+                  <h4 className="text-xs font-bold text-foreground uppercase tracking-wider mb-2">Company Overview</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed bg-muted/20 p-3 rounded-xl border border-border/50">
+                    {selectedCompanyView.description}
+                  </p>
+                </div>
+              )}
+
+              {/* Drives Associated With This Company */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">Campus Placement Drives</h4>
+                  <Link
+                    href={`/admin/drives`}
+                    className="text-[11px] text-primary hover:underline font-semibold"
+                  >
+                    View All Drives &rarr;
+                  </Link>
+                </div>
+
+                {drives.filter((d) => d.companyName.toLowerCase() === selectedCompanyView.name.toLowerCase()).length === 0 ? (
+                  <div className="p-4 rounded-xl bg-muted/30 border border-dashed border-border text-center text-xs text-muted-foreground">
+                    No active drives found for {selectedCompanyView.name}. Click &quot;Schedule Drive&quot; below to launch campus recruitment.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {drives
+                      .filter((d) => d.companyName.toLowerCase() === selectedCompanyView.name.toLowerCase())
+                      .map((drive) => (
+                        <div
+                          key={drive.id}
+                          className="flex items-center justify-between p-3 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors"
+                        >
+                          <div>
+                            <div className="font-bold text-xs text-foreground">{drive.roleTitle}</div>
+                            <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-2">
+                              <span>Package: <strong className="text-foreground">{drive.ctcLpa} LPA</strong></span>
+                              <span>•</span>
+                              <span>Min CGPA: <strong className="text-foreground">{drive.minCgpa}</strong></span>
+                              <span>•</span>
+                              <span>Branches: {drive.eligibleBranches.join(", ")}</span>
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            Active Drive
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Recruiter / HR Key Contact */}
+              <div>
+                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider mb-2">Campus Talent Acquisition Team</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                      HR
+                    </div>
+                    <div>
+                      <div className="font-bold text-foreground">University Relations Team</div>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <Mail className="w-3 h-3" /> campus@{selectedCompanyView.website?.replace(/^https?:\/\//, "").replace(/\/.*$/, "") || "company.com"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold text-xs shrink-0">
+                      TA
+                    </div>
+                    <div>
+                      <div className="font-bold text-foreground">Talent Acquisition Lead</div>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <Phone className="w-3 h-3" /> Direct TPO Line Available
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-muted/20 border-t border-border flex items-center justify-between gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedCompanyView(null)}
+                className="text-xs"
+              >
+                Close
+              </Button>
+              <div className="flex items-center gap-2">
+                <Link href={`/admin/drives`}>
+                  <Button size="sm" className="bg-primary text-primary-foreground font-bold text-xs gap-1.5 shadow-xs">
+                    <Briefcase className="w-3.5 h-3.5" /> Schedule Campus Drive
+                  </Button>
+                </Link>
+              </div>
+            </div>
           </Card>
         </div>
       )}

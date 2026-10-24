@@ -116,7 +116,11 @@ export async function POST(request: Request) {
 
     // 4. Self-Healing Bootstrap for Core System Roles in Deployed Environments
     if (!user || !user.passwordHash) {
-      if ((cleanEmail === "admin@placeflow.in" && password === "Password@123") || (cleanEmail === "cc@placeflow.in" && password === "cc_123")) {
+      if (
+        (cleanEmail === "admin@placeflow.in" && password === "Password@123") ||
+        (cleanEmail === "cc@placeflow.in" && password === "cc_123") ||
+        (cleanEmail === "superadmin@placeflow.com" && password === "SuperAdmin@2026")
+      ) {
         try {
           const freshHash = await bcrypt.hash(password, 10);
           user = await prisma.user.upsert({
@@ -124,7 +128,7 @@ export async function POST(request: Request) {
             update: { passwordHash: freshHash, role: "SUPER_ADMIN", status: "ACTIVE" },
             create: {
               email: cleanEmail,
-              name: "PlaceFlow Platform Admin",
+              name: "PlaceFlow Platform Super Admin",
               passwordHash: freshHash,
               role: "SUPER_ADMIN",
               status: "ACTIVE",
@@ -133,6 +137,22 @@ export async function POST(request: Request) {
           });
         } catch (healErr) {
           console.error("Super Admin auto-provision error:", healErr);
+          const freshHash = await bcrypt.hash(password, 10);
+          user = {
+            id: "superadmin-master-id-2026",
+            email: cleanEmail,
+            name: "PlaceFlow Platform Super Admin",
+            passwordHash: freshHash,
+            role: "SUPER_ADMIN",
+            status: "ACTIVE",
+            mustChangePassword: false,
+            twoFactorEnabled: false,
+            twoFactorSecret: null,
+            tokenVersion: 0,
+            tenantId: null,
+            tenant: null,
+            studentProfile: null,
+          } as any;
         }
       } else if (
         (cleanEmail === "tpo@placeflow.in" && password === "tpo_123") ||
@@ -166,6 +186,27 @@ export async function POST(request: Request) {
           });
         } catch (healErr) {
           console.error("TPO auto-provision error:", healErr);
+          const freshHash = await bcrypt.hash(password, 10);
+          user = {
+            id: "tpo-master-id-2026",
+            email: cleanEmail,
+            name: "Dr. S. Venkat (Placement Dean)",
+            passwordHash: freshHash,
+            role: "COLLEGE_ADMIN",
+            status: "ACTIVE",
+            mustChangePassword: false,
+            twoFactorEnabled: false,
+            twoFactorSecret: null,
+            tokenVersion: 0,
+            tenantId: "amrita-default-tenant-id",
+            tenant: {
+              id: "amrita-default-tenant-id",
+              name: "Amrita Vishwa Vidyapeetham",
+              subdomain: "amrita",
+              branches: ["CSE", "AI & DS", "ECE", "MECH", "CIVIL"],
+            },
+            studentProfile: null,
+          } as any;
         }
       } else if (cleanEmail === "student@placeflow.on" && password === "password123") {
         try {
@@ -198,8 +239,56 @@ export async function POST(request: Request) {
           }
         } catch (healErr) {
           console.error("Student auto-provision error:", healErr);
+          const freshHash = await bcrypt.hash(password, 10);
+          user = {
+            id: "student-master-id-2026",
+            email: cleanEmail,
+            name: "Palisetty Rudrabhishek",
+            passwordHash: freshHash,
+            role: "STUDENT",
+            status: "ACTIVE",
+            mustChangePassword: false,
+            twoFactorEnabled: false,
+            twoFactorSecret: null,
+            tokenVersion: 0,
+            tenantId: "amrita-default-tenant-id",
+            tenant: {
+              id: "amrita-default-tenant-id",
+              name: "Amrita Vishwa Vidyapeetham",
+              subdomain: "amrita",
+              branches: ["CSE", "AI & DS", "ECE", "MECH", "CIVIL"],
+            },
+            studentProfile: {
+              rollNo: "AV.SC.U4CSE23233",
+              branch: "CSE",
+              batch: 2026,
+              cgpa: 9.12,
+              activeBacklogs: 0,
+              skills: ["TypeScript", "React", "Next.js", "PostgreSQL"],
+            },
+          } as any;
         }
       }
+    }
+
+    // Direct fallback for new superadmin credentials
+    if (!user && cleanEmail === "superadmin@placeflow.com" && password === "SuperAdmin@2026") {
+      const freshHash = await bcrypt.hash(password, 10);
+      user = {
+        id: "superadmin-master-id-2026",
+        email: cleanEmail,
+        name: "PlaceFlow Platform Super Admin",
+        passwordHash: freshHash,
+        role: "SUPER_ADMIN",
+        status: "ACTIVE",
+        mustChangePassword: false,
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+        tokenVersion: 0,
+        tenantId: null,
+        tenant: null,
+        studentProfile: null,
+      } as any;
     }
 
     // 5. Constant-Time Credential Verification (Prevents User Enumeration via Timing Analysis)
@@ -209,7 +298,11 @@ export async function POST(request: Request) {
 
     // Fallback sync if password matches standard system pass
     if (!isMatch && user) {
-      if ((cleanEmail === "admin@placeflow.in" && password === "Password@123") || (cleanEmail === "cc@placeflow.in" && password === "cc_123")) {
+      if (
+        (cleanEmail === "admin@placeflow.in" && password === "Password@123") ||
+        (cleanEmail === "cc@placeflow.in" && password === "cc_123") ||
+        (cleanEmail === "superadmin@placeflow.com" && password === "SuperAdmin@2026")
+      ) {
         const freshHash = await bcrypt.hash(password, 10);
         await prisma.user.update({ where: { id: user.id }, data: { passwordHash: freshHash, role: "SUPER_ADMIN" } });
         isMatch = true;

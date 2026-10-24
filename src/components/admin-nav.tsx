@@ -26,6 +26,14 @@ import {
   HelpCircle,
   PanelLeftClose,
   PanelLeftOpen,
+  MessageSquare,
+  Sparkles,
+  TrendingUp,
+  History,
+  Globe,
+  LayoutGrid,
+  FileText,
+  FileCheck,
 } from "lucide-react";
 import { TenantLogo } from "@/components/tenant-logo";
 
@@ -49,6 +57,7 @@ export function AdminNav({ children }: AdminNavProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showAppLauncher, setShowAppLauncher] = useState(false);
 
   // Read collapsed preference from localStorage on mount
   useEffect(() => {
@@ -76,32 +85,82 @@ export function AdminNav({ children }: AdminNavProps) {
 
   const unreadNotifs = notifications.filter((n) => !n.isRead);
 
+  // Haveloc Top Header Pills
+  const havelocTopTabs = [
+    { href: "/admin", label: "Home", exact: true },
+    { href: "/admin/companies", label: "Companies" },
+    {
+      href: "/admin/drives",
+      label: "Jobs",
+      matchPrefixes: [
+        "/admin/drives",
+        "/admin/job-inf-jnf",
+        "/admin/job-stats",
+        "/admin/job-activity",
+        "/admin/jobs-haveloc",
+      ],
+    },
+    { href: "/admin/students", label: "Students" },
+    { href: "/admin/chat", label: "Chat" },
+    { href: "/admin/skills-matrix", label: "Skills" },
+    { href: "/admin/calendar", label: "Calendar" },
+    { href: "/admin/notices", label: "Notice" },
+    { href: "/admin/configs", label: "Configs" },
+  ];
+
+  // App Launcher Grid Modules
+  const appLauncherModules = [
+    { href: "/admin/drives", label: "Jobs", desc: "Live Campus Drives", icon: Briefcase, color: "text-blue-500 bg-blue-500/10" },
+    { href: "/admin/companies", label: "Companies", desc: "1,563 Directory", icon: Building2, color: "text-indigo-500 bg-indigo-500/10" },
+    { href: "/admin/students", label: "Students", desc: "Talent Roster", icon: Users, color: "text-emerald-500 bg-emerald-500/10" },
+    { href: "/admin/chat", label: "Chat", desc: "Direct Messaging", icon: MessageSquare, color: "text-rose-500 bg-rose-500/10" },
+    { href: "/admin/skills-matrix", label: "Skills Matrix", desc: "Institutional Rankings", icon: Sparkles, color: "text-amber-500 bg-amber-500/10" },
+    { href: "/admin/job-inf-jnf", label: "INF & JNF", desc: "Recruiter Intake", icon: FileCheck, color: "text-purple-500 bg-purple-500/10" },
+    { href: "/admin/job-stats", label: "Job Stats", desc: "Cohort Distributions", icon: TrendingUp, color: "text-sky-500 bg-sky-500/10" },
+    { href: "/admin/job-activity", label: "Job Activity", desc: "Hiring Audit Trail", icon: History, color: "text-teal-500 bg-teal-500/10" },
+    { href: "/admin/jobs-haveloc", label: "Partner Network", desc: "Consortium Drives", icon: Globe, color: "text-cyan-500 bg-cyan-500/10" },
+    { href: "/admin/calendar", label: "Calendar", desc: "Tests & Interviews", icon: Calendar, color: "text-violet-500 bg-violet-500/10" },
+    { href: "/admin/notices", label: "Notice", desc: "Announcements & Circulars", icon: Bell, color: "text-orange-500 bg-orange-500/10" },
+    { href: "/admin/configs", label: "Configs", desc: "Eligibility & Cycles", icon: Settings, color: "text-gray-500 bg-gray-500/10" },
+  ];
+
   const navCategories = [
     {
       category: "Main",
       items: [
-        { href: "/admin", label: "Overview", icon: LayoutDashboard },
-        { href: "/admin/drives", label: "Drives", icon: Briefcase },
+        { href: "/admin", label: "Home", icon: LayoutDashboard },
+        { href: "/admin/drives", label: "Jobs", icon: Briefcase },
         { href: "/admin/companies", label: "Companies", icon: Building2 },
         { href: "/admin/students", label: "Students", icon: Users },
+        { href: "/admin/chat", label: "Chat", icon: MessageSquare },
+        { href: "/admin/skills-matrix", label: "Skills Matrix", icon: Sparkles },
+      ],
+    },
+    {
+      category: "Haveloc Hiring Operations",
+      items: [
+        { href: "/admin/job-inf-jnf", label: "INF & JNF Requests", icon: FileCheck },
+        { href: "/admin/job-stats", label: "Job Stats", icon: TrendingUp },
+        { href: "/admin/job-activity", label: "Job Activity", icon: History },
+        { href: "/admin/jobs-haveloc", label: "Partner Network", icon: Globe },
       ],
     },
     {
       category: "Campus Operations",
       items: [
-        { href: "/admin/enquiries", label: "Enquiries", icon: HelpCircle },
-        { href: "/admin/notices", label: "Notices", icon: Bell },
         { href: "/admin/calendar", label: "Calendar", icon: Calendar },
+        { href: "/admin/notices", label: "Notice Board", icon: Bell },
         { href: "/admin/attendance", label: "Attendance & QR", icon: QrCode },
+        { href: "/admin/enquiries", label: "Enquiries", icon: HelpCircle },
       ],
     },
     {
-      category: "Management",
+      category: "Management & Configs",
       items: [
+        { href: "/admin/configs", label: "Configs", icon: Settings },
         { href: "/admin/policies", label: "Policies", icon: ShieldCheck },
         { href: "/admin/surveys", label: "Surveys", icon: ClipboardCheck },
         { href: "/admin/cgpa-requests", label: "CGPA Requests", icon: GraduationCap },
-        { href: "/admin/settings", label: "Settings", icon: Settings },
       ],
     },
   ];
@@ -111,10 +170,10 @@ export function AdminNav({ children }: AdminNavProps) {
 
   // Bottom navigation items on mobile devices
   const bottomBarItems = [
-    { href: "/admin", label: "Overview", icon: LayoutDashboard },
-    { href: "/admin/drives", label: "Drives", icon: Briefcase },
+    { href: "/admin", label: "Home", icon: LayoutDashboard },
+    { href: "/admin/drives", label: "Jobs", icon: Briefcase },
     { href: "/admin/students", label: "Students", icon: Users },
-    { href: "/admin/attendance", label: "QR Pass", icon: QrCode },
+    { href: "/admin/chat", label: "Chat", icon: MessageSquare },
   ];
 
   return (
@@ -357,8 +416,90 @@ export function AdminNav({ children }: AdminNavProps) {
             </div>
           </div>
 
-          {/* Right: Quick actions, notifications, student view & Admin Profile */}
+          {/* Center: Haveloc Top Navigation Tabs (Desktop / Tablet) */}
+          <nav className="hidden lg:flex items-center gap-1 bg-muted/40 p-1 rounded-full border border-border/60 shadow-2xs">
+            {havelocTopTabs.map((tab) => {
+              const isActive = tab.exact
+                ? pathname === tab.href
+                : tab.matchPrefixes
+                ? tab.matchPrefixes.some((p) => pathname === p || pathname?.startsWith(p + "/"))
+                : pathname === tab.href || pathname?.startsWith(tab.href + "/");
+
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ${
+                    isActive
+                      ? "bg-foreground text-background font-bold shadow-xs"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right: Quick actions, App Launcher, notifications, student view & Admin Profile */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* 3x3 App Launcher matching Haveloc Top Right */}
+            <div className="relative">
+              <button
+                onClick={() => setShowAppLauncher(!showAppLauncher)}
+                className={`p-2 rounded-xl border transition-colors ${
+                  showAppLauncher
+                    ? "bg-primary/10 border-primary text-primary"
+                    : "border-border/60 bg-card hover:bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+                title="Haveloc App Launcher"
+                aria-label="App Launcher"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+
+              {showAppLauncher && (
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95">
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-border px-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      PlaceFlow / Haveloc Modules
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                      12 Modules
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {appLauncherModules.map((mod) => {
+                      const Icon = mod.icon;
+                      const isCurrent = pathname === mod.href || pathname?.startsWith(mod.href + "/");
+                      return (
+                        <Link
+                          key={mod.href}
+                          href={mod.href}
+                          onClick={() => setShowAppLauncher(false)}
+                          className={`p-2.5 rounded-xl border flex flex-col items-center text-center transition-all group ${
+                            isCurrent
+                              ? "border-primary bg-primary/5 shadow-2xs"
+                              : "border-border/50 hover:border-border hover:bg-muted/40"
+                          }`}
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center mb-1.5 ${mod.color} group-hover:scale-105 transition-transform`}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <span className="font-bold text-[11px] text-foreground group-hover:text-primary transition-colors truncate w-full">
+                            {mod.label}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Link
               href="/admin/drives?action=new"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-sm shadow-primary/25 transition-all duration-200 hover:scale-[1.02]"
@@ -368,7 +509,7 @@ export function AdminNav({ children }: AdminNavProps) {
 
             <Link
               href="/student"
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               title="Preview as Student"
             >
               <GraduationCap className="w-3.5 h-3.5 text-emerald-500" />
