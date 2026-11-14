@@ -12,9 +12,15 @@ const ipAttempts = new Map<string, AttemptRecord>();
 const accountAttempts = new Map<string, AttemptRecord>();
 
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_ATTEMPTS = 5; // Max 5 attempts per window
-const CAPTCHA_THRESHOLD = 3; // Trigger CAPTCHA requirement after 3 failures
+const MAX_ACCOUNT_ATTEMPTS = 5; // Max 5 failed attempts per individual account before lockout
+const ACCOUNT_CAPTCHA_THRESHOLD = 3; // Trigger CAPTCHA for this account after 3 failures
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15-minute account lockout
+
+// Enterprise / University Campus NAT Scale:
+// In university environments, 2,000 - 3,000 students share the same campus Wi-Fi / NAT router IP.
+// The IP limit prevents volumetric bot-flooding while preventing collegiate NAT lockout.
+const MAX_IP_ATTEMPTS = 5000; // Max failed attempts per campus IP per window
+const IP_CAPTCHA_THRESHOLD = 1000;
 
 /**
  * Extracts client IP from request headers
@@ -77,13 +83,13 @@ export function checkRateLimit(ip: string, email?: string): {
     }
   }
 
-  // 2. Check IP Rate Limit
+  // 2. Check IP Rate Limit (Volumetric abuse / DDoS defense)
   const ipRec = ipAttempts.get(ip);
   if (ipRec) {
     // Window expired, reset
     if (now - ipRec.firstAttemptAt > WINDOW_MS) {
       ipAttempts.delete(ip);
-    } else if (ipRec.count >= MAX_ATTEMPTS) {
+    } else if (ipRec.count >= MAX_IP_ATTEMPTS) {
       const retryAfterSeconds = Math.ceil((ipRec.firstAttemptAt + WINDOW_MS - now) / 1000);
       return {
         allowed: false,
@@ -95,13 +101,12 @@ export function checkRateLimit(ip: string, email?: string): {
     }
   }
 
-  // Calculate remaining attempts & whether CAPTCHA is required
+  // Calculate remaining attempts & whether CAPTCHA is required (primarily keyed to individual account)
   const accountFailures = email ? (accountAttempts.get(email.toLowerCase().trim())?.count || 0) : 0;
   const ipFailures = ipRec?.count || 0;
-  const currentFailures = Math.max(accountFailures, ipFailures);
 
-  const remaining = Math.max(0, MAX_ATTEMPTS - currentFailures);
-  const requiresCaptcha = currentFailures >= CAPTCHA_THRESHOLD;
+  const remaining = Math.max(0, MAX_ACCOUNT_ATTEMPTS - accountFailures);
+  const requiresCaptcha = accountFailures >= ACCOUNT_CAPTCHA_THRESHOLD || ipFailures >= IP_CAPTCHA_THRESHOLD;
 
   return {
     allowed: true,
@@ -144,8 +149,8 @@ export function recordFailedAttempt(ip: string, email?: string) {
       accRec.count++;
       accRec.lastAttemptAt = now;
 
-      // Lockout trigger if consecutive failures reach MAX_ATTEMPTS
-      if (accRec.count >= MAX_ATTEMPTS) {
+      // Lockout trigger if consecutive failures reach MAX_ACCOUNT_ATTEMPTS
+      if (accRec.count >= MAX_ACCOUNT_ATTEMPTS) {
         accRec.lockedUntil = now + LOCKOUT_DURATION_MS;
       }
     }
@@ -156,9 +161,14 @@ export function recordFailedAttempt(ip: string, email?: string) {
  * Clears failed attempts upon successful authentication
  */
 export function recordSuccessfulAttempt(ip: string, email?: string) {
-  ipAttempts.delete(ip);
+  // Clear account failures on success
   if (email) {
     accountAttempts.delete(email.toLowerCase().trim());
+  }
+  // Decrement or clear IP attempts to avoid penalizing shared campus NAT
+  const ipRec = ipAttempts.get(ip);
+  if (ipRec && ipRec.count > 0) {
+    ipRec.count = Math.max(0, ipRec.count - 1);
   }
 }
 

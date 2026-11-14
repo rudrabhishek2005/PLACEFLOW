@@ -111,11 +111,10 @@ export default function LoginPage() {
       }
 
       setCurrentUser(data.user);
-      try {
-        await refreshData();
-      } catch (refreshErr) {
+      // Asynchronously pre-fetch data in the background so redirect is instantaneous (sub-100ms)
+      refreshData().catch((refreshErr) => {
         console.warn("Background data refresh deferred:", refreshErr);
-      }
+      });
       router.push(data.redirectUrl || "/student");
     } catch (err: any) {
       setErrorMessage(err.message || "Authentication failed. Please check your email and password.");
@@ -148,7 +147,9 @@ export default function LoginPage() {
       }
 
       setCurrentUser(data.user);
-      await refreshData();
+      refreshData().catch((refreshErr) => {
+        console.warn("Background data refresh deferred:", refreshErr);
+      });
       setRequires2FA(false);
       router.push(data.redirectUrl || "/student");
     } catch (err: any) {

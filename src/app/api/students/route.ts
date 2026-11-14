@@ -45,9 +45,13 @@ export async function GET(request: Request) {
     const session = await getCallerSession();
     const whereClause: any = { role: "STUDENT" };
 
-    // Strict Tenant Isolation:
-    // If college admin or student is logged in, restrict exclusively to their own campus.
-    if (session?.role === "COLLEGE_ADMIN" || session?.role === "STUDENT") {
+    // Strict Tenant Isolation & Student Least Privilege:
+    // 1. If a student is logged in, restrict query strictly to their OWN student profile.
+    //    A student NEVER needs all 3,000 campus peers, saving 9,000,000 relation joins under surge.
+    // 2. If a college admin is logged in, restrict to their campus tenant.
+    if (session?.role === "STUDENT") {
+      whereClause.id = session.userId;
+    } else if (session?.role === "COLLEGE_ADMIN") {
       let userTenantId = session.tenantId;
       if (!userTenantId && session.userId) {
         const u = await prisma.user.findUnique({

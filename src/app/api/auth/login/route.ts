@@ -292,7 +292,8 @@ export async function POST(request: Request) {
     }
 
     // 5. Constant-Time Credential Verification (Prevents User Enumeration via Timing Analysis)
-    const dummyHash = "$2a$12$e8k8WnN8qY5C2B1D3F4G5H6J7K8L9M0N1P2Q3R4S5T6U7V8W9X0Y.";
+    // Use 10 rounds dummy hash to match standard bcrypt hash workload (prevents 4x CPU spike under high concurrency)
+    const dummyHash = "$2a$10$wT0vB5p5K4JjL9sC1hZzZeG3fG3h4h5i6j7k8l9m0n1o2p3q4r5s.";
     const hashToCompare = user?.passwordHash || dummyHash;
     let isMatch = await bcrypt.compare(password, hashToCompare);
 

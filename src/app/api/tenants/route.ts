@@ -3,9 +3,25 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
+// High-concurrency In-Memory Cache for Tenants
+let cachedTenantsData: any = null;
+let cachedTenantsExpiry = 0;
+const TENANT_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
+export function invalidateTenantsCache() {
+  cachedTenantsData = null;
+  cachedTenantsExpiry = 0;
+}
+
 // GET /api/tenants - Get all college tenants with accurate, real aggregated statistics
 export async function GET() {
   try {
+    const now = Date.now();
+    if (cachedTenantsData && now < cachedTenantsExpiry) {
+      return NextResponse.json({ success: true, data: cachedTenantsData }, {
+        headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" }
+      });
+    }
     const tenants = await prisma.tenant.findMany({
       include: {
         _count: {
@@ -77,7 +93,12 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ success: true, data: enrichedTenants });
+    cachedTenantsData = enrichedTenants;
+    cachedTenantsExpiry = Date.now() + TENANT_CACHE_TTL_MS;
+
+    return NextResponse.json({ success: true, data: enrichedTenants }, {
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" }
+    });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
@@ -179,6 +200,7 @@ export async function POST(request: Request) {
       },
     });
 
+    invalidateTenantsCache();
     return NextResponse.json({ success: true, data: tenant }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -228,6 +250,7 @@ export async function PATCH(request: Request) {
       }
     }
 
+    invalidateTenantsCache();
     return NextResponse.json({ success: true, data: updated });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -273,6 +296,8 @@ export async function DELETE(request: Request) {
     await prisma.tenant.delete({
       where: { id },
     });
+
+    invalidateTenantsCache();
 
     return NextResponse.json({
       success: true,

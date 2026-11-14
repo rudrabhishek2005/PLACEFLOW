@@ -17,14 +17,27 @@ function createPrismaClient(): PrismaClient {
     .replace("&sslmode=require", "")
     .replace("?sslmode=require", "");
 
+  const isLambda = Boolean(
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.AWS_EXECUTION_ENV ||
+    process.env.VERCEL
+  );
+
+  // In Serverless (Amplify/Lambda/Vercel), each container needs a small pool (2-5)
+  // to prevent 100+ concurrent lambdas from exhausting RDS max_connections.
+  // In persistent servers (EC2/Docker/Render/PM2), use a larger dedicated pool (30-60).
+  const defaultMax = isLambda ? 3 : 50;
+  const poolMax = parseInt(process.env.DB_POOL_MAX || String(defaultMax), 10);
+  const poolTimeout = parseInt(process.env.DB_POOL_TIMEOUT || "20000", 10);
+
   const pool =
     globalForPrisma.pool ||
     new Pool({
       connectionString: cleanConnectionString,
       ssl: { rejectUnauthorized: false },
-      max: 15,
+      max: poolMax,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: poolTimeout,
       keepAlive: true,
       keepAliveInitialDelayMillis: 2000,
       allowExitOnIdle: true,

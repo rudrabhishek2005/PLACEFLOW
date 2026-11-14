@@ -210,10 +210,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const refreshData = useCallback(async (silent = false) => {
     if (!silent && !tenants.length) setIsLoading(true);
     try {
+      // Role-aware data fetching: Students never need the campus-wide student directory
+      const isStudentUser = currentUser?.role === "STUDENT";
       const [tenantsRes, drivesRes, studentsRes, appsRes, notifsRes] = await Promise.all([
         fetch("/api/tenants").catch(() => null),
         fetch("/api/drives").catch(() => null),
-        fetch("/api/students").catch(() => null),
+        isStudentUser ? Promise.resolve(null) : fetch("/api/students").catch(() => null),
         fetch("/api/applications").catch(() => null),
         fetch("/api/notifications").catch(() => null),
       ]);

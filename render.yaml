@@ -14,7 +14,7 @@ services:
       - key: NEXTAUTH_SECRET
         sync: false
       - key: DATABASE_URL
-        sync: false
+        value: postgresql://postgres:PlaceFlowPass2026!@placeflow-db.cdwaqmu26ic9.eu-north-1.rds.amazonaws.com:5432/placeflow?sslmode=require
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
