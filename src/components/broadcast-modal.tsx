@@ -120,16 +120,16 @@ export function BroadcastModal({
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
       <Card className="w-full max-w-3xl border-border shadow-2xl animate-in zoom-in-95 max-h-[92vh] flex flex-col overflow-hidden bg-card">
         {/* Header */}
-        <CardHeader className="bg-emerald-500/5 border-b border-border p-5 shrink-0">
+        <CardHeader className="bg-primary/5 border-b border-border p-5 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shadow-2xs">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shadow-2xs">
                 <Radio className="w-5 h-5 animate-pulse" />
               </div>
               <div>
                 <CardTitle className="text-base font-bold flex items-center gap-2">
                   Instant Mobile Broadcast Engine
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                     WhatsApp & Telegram
                   </span>
                 </CardTitle>
@@ -168,7 +168,7 @@ export function BroadcastModal({
                   onClick={() => setChannel("WHATSAPP")}
                   className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
                     channel === "WHATSAPP"
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                      ? "bg-primary text-primary-foreground border-primary shadow-2xs"
                       : "bg-muted text-muted-foreground border-border hover:text-foreground"
                   }`}
                 >
@@ -217,7 +217,7 @@ export function BroadcastModal({
                 <>
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Round:</span>
-                    <strong className="text-emerald-600">{roundName}</strong>
+                    <strong className="text-primary">{roundName}</strong>
                   </div>
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Venue:</span>
@@ -244,14 +244,14 @@ export function BroadcastModal({
           <div className="space-y-2 flex flex-col">
             <Label className="text-xs font-semibold flex items-center justify-between">
               <span>Live Phone Notification Mockup</span>
-              <span className="text-[10px] text-emerald-600 font-bold uppercase">Ready to Dispatch</span>
+              <span className="text-[10px] text-primary font-bold uppercase">Ready to Dispatch</span>
             </Label>
 
             {/* Mobile Phone Mockup Card */}
             <div className="flex-1 rounded-2xl border-2 border-border/80 bg-slate-900 text-slate-100 p-4 shadow-xl flex flex-col justify-between relative overflow-hidden">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-[11px] text-slate-400">
                 <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                  <div className="w-2 h-2 rounded-full bg-primary animate-ping" />
                   <span className="font-semibold text-slate-200">
                     {channel === "TELEGRAM" ? "Telegram Bot" : "WhatsApp Business"}
                   </span>
@@ -266,7 +266,7 @@ export function BroadcastModal({
 
               <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
                 <span>PlaceFlow Notification Engine</span>
-                <span className="text-emerald-400">✓✓ Delivered</span>
+                <span className="text-primary">✓✓ Delivered</span>
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@ export function BroadcastModal({
             {result && (
               <span
                 className={`text-xs font-semibold flex items-center gap-1.5 ${
-                  result.success ? "text-emerald-600" : "text-red-600"
+                  result.success ? "text-primary" : "text-red-600"
                 }`}
               >
                 {result.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
@@ -295,7 +295,7 @@ export function BroadcastModal({
               size="sm"
               onClick={handleSendBroadcast}
               disabled={isSending}
-              className="text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+              className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-xs"
             >
               {isSending ? (
                 <>

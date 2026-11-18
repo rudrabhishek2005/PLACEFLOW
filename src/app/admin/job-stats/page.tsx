@@ -152,7 +152,7 @@ export default function JobStatsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Job stats</h1>
-          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+          <p className="text-sm font-semibold text-primary mt-1">
             {filteredItems.length} Jobs Listed across active cohorts
           </p>
         </div>
@@ -170,7 +170,7 @@ export default function JobStatsPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="px-3 py-2 text-xs bg-transparent outline-hidden w-44 sm:w-60"
             />
-            <button className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 transition-colors">
+            <button className="bg-primary hover:bg-primary/90 text-primary-foreground p-2.5 transition-colors">
               <Search className="w-4 h-4" />
             </button>
           </div>
@@ -180,7 +180,7 @@ export default function JobStatsPage() {
           </Button>
 
           <Link href="/admin/drives?action=new">
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs rounded-xl font-bold">
+            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs rounded-xl font-bold">
               <Plus className="w-4 h-4 mr-1" /> Create
             </Button>
           </Link>
@@ -197,7 +197,7 @@ export default function JobStatsPage() {
 
       {/* Filter Chips Bar matching Haveloc Screenshot */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-        <div className="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1 shrink-0">
+        <div className="px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-bold flex items-center gap-1 shrink-0 font-mono">
           <span>Last modified (Desc)</span>
           <ChevronDown className="w-3.5 h-3.5" />
         </div>
@@ -294,17 +294,17 @@ export default function JobStatsPage() {
                   <td className="py-4 px-4">
                     <Link
                       href={`/admin/drives?selected=${j.id}`}
-                      className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline leading-snug line-clamp-2"
+                      className="font-semibold text-primary hover:underline leading-snug line-clamp-2"
                     >
                       {j.jobTitle}
                     </Link>
                     <div className="flex items-center gap-2 mt-1 text-[10px]">
-                      <span className="font-bold text-foreground">{j.salaryLpa} LPA</span>
+                      <span className="font-bold text-foreground font-mono">{j.salaryLpa} LPA</span>
                       <span>&bull;</span>
                       <span
-                        className={`px-1.5 py-0.2 rounded font-bold uppercase ${
+                        className={`px-1.5 py-0.2 rounded font-bold uppercase font-mono ${
                           j.policyCategory === "Super Dream"
-                            ? "bg-purple-500/10 text-purple-600"
+                            ? "bg-primary/10 text-primary border border-primary/20"
                             : j.policyCategory === "Dream"
                             ? "bg-blue-500/10 text-blue-600"
                             : "bg-muted text-muted-foreground"

@@ -46,14 +46,13 @@ export default function StudentPoliciesPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-900/30 via-indigo-900/20 to-card border border-amber-500/20 p-6 sm:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-12 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs font-bold shadow-2xs">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
               <span>Campus Recruitment Guidelines</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -65,8 +64,8 @@ export default function StudentPoliciesPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold px-3.5 py-2 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-2 shadow-2xs">
-              <CheckCircle2 className="w-4 h-4" /> AY 2026-27 Approved
+            <span className="text-xs font-mono font-bold px-3.5 py-2 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center gap-2 shadow-2xs">
+              <CheckCircle2 className="w-4 h-4 text-primary" /> AY 2026-27 Approved
             </span>
           </div>
         </div>
@@ -159,19 +158,19 @@ export default function StudentPoliciesPage() {
 
       {/* Tab 2: Dream & Upgrade Rules */}
       {activeTab === "DREAM" && (
-        <Card className="rounded-3xl border-border shadow-md">
+        <Card className="rounded-2xl border-border shadow-xs">
           <CardHeader>
             <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
-              <Sparkles className="w-5 h-5 text-indigo-600" /> Dream Offer Policy Guidelines
+              <Sparkles className="w-5 h-5 text-primary" /> Dream Offer Policy Guidelines
             </CardTitle>
             <CardDescription className="text-xs">
               Rules governing candidates seeking package enhancements after securing a primary offer.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 text-xs leading-relaxed text-muted-foreground">
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/5 to-card border border-indigo-500/20 space-y-2">
+            <div className="p-5 rounded-2xl bg-card border border-border space-y-2">
               <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-indigo-600" /> 200% CTC Enhancement Multiplier (2x Rule)
+                <TrendingUp className="w-4 h-4 text-primary" /> 200% CTC Enhancement Multiplier (2x Rule)
               </h4>
               <p>
                 A candidate holding an offer from a Tier 2 or Tier 3 company can only register for a subsequent Tier 1 Super Dream drive if the newly announced CTC is at least <strong>200% (double)</strong> of their existing offer package.
@@ -179,9 +178,9 @@ export default function StudentPoliciesPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 space-y-2">
-                <div className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400 text-sm">
-                  <CheckCircle2 className="w-4 h-4" /> Permitted Scenarios
+              <div className="p-5 rounded-2xl border border-primary/20 bg-primary/5 space-y-2">
+                <div className="flex items-center gap-2 font-bold text-primary text-sm">
+                  <CheckCircle2 className="w-4 h-4 text-primary" /> Permitted Scenarios
                 </div>
                 <ul className="list-disc list-inside space-y-1.5 text-xs">
                   <li>Placed in Tier 3 (₹6 LPA) $\rightarrow$ Can apply for Tier 1 (₹18+ LPA).</li>
@@ -191,7 +190,7 @@ export default function StudentPoliciesPage() {
               </div>
 
               <div className="p-5 rounded-2xl border border-rose-500/20 bg-rose-500/5 space-y-2">
-                <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-400 text-sm">
+                <div className="flex items-center gap-2 font-bold text-rose-500 text-sm">
                   <XCircle className="w-4 h-4" /> Prohibited Scenarios
                 </div>
                 <ul className="list-disc list-inside space-y-1.5 text-xs">
@@ -207,10 +206,10 @@ export default function StudentPoliciesPage() {
 
       {/* Tab 3: Academic & Arrears Rules */}
       {activeTab === "ELIGIBILITY" && (
-        <Card className="rounded-3xl border-border shadow-md">
+        <Card className="rounded-2xl border-border shadow-xs">
           <CardHeader>
             <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
-              <Scale className="w-5 h-5 text-indigo-600" /> Academic Standing &amp; Backlog Regulations
+              <Scale className="w-5 h-5 text-primary" /> Academic Standing &amp; Backlog Regulations
             </CardTitle>
             <CardDescription className="text-xs">
               Requirements for semester marks, CGPA verification, and backlog standing.

@@ -195,7 +195,7 @@ export default function AdminCgpaRequestsPage() {
         <div
           className={`flex items-center justify-between p-4 rounded-xl border text-xs font-medium animate-in fade-in ${
             bannerMessage.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600"
+              ? "bg-primary/10 border-primary/20 text-primary"
               : "bg-destructive/10 border-destructive/20 text-destructive"
           }`}
         >
@@ -339,8 +339,8 @@ export default function AdminCgpaRequestsPage() {
                         <div className="text-base font-extrabold text-primary flex items-center gap-1">
                           {item.requestedCgpa.toFixed(2)}
                           <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.2 rounded-md ${
-                              diff >= 0 ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"
+                            className={`text-[10px] font-semibold px-1.5 py-0.2 rounded-md font-mono ${
+                              diff >= 0 ? "bg-primary/10 text-primary" : "bg-rose-500/10 text-rose-600"
                             }`}
                           >
                             {diffSign}
@@ -374,7 +374,7 @@ export default function AdminCgpaRequestsPage() {
                             size="sm"
                             disabled={actionLoadingId === item.id}
                             onClick={() => handleApprove(item)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs shadow-xs"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5 text-xs shadow-xs"
                           >
                             {actionLoadingId === item.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -395,7 +395,7 @@ export default function AdminCgpaRequestsPage() {
                           </Button>
                         </>
                       ) : item.status === "APPROVED" ? (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-xl font-mono">
                           <CheckCircle2 className="w-4 h-4" />
                           Approved
                         </div>

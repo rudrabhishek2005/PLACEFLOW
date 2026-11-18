@@ -101,15 +101,15 @@ export default function StudentNoticesPage() {
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case "JOB":
-        return "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       case "REMINDER":
-        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
+        return "bg-rose-500/15 text-rose-500 border-rose-500/30 font-mono";
       case "EVENT":
-        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
+        return "bg-amber-500/15 text-amber-500 border-amber-500/30 font-mono";
       case "ANNOUNCEMENT":
-        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
+        return "bg-primary/15 text-primary border-primary/30 font-mono";
       default:
-        return "bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/30";
+        return "bg-muted text-muted-foreground border-border font-mono";
     }
   };
 
@@ -125,14 +125,13 @@ export default function StudentNoticesPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Header Visual Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900/40 via-purple-900/20 to-card border border-indigo-500/20 p-6 sm:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 -mb-12 w-64 h-64 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold shadow-2xs">
-              <Radio className="w-3.5 h-3.5 animate-pulse text-rose-500" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+              <Radio className="w-3.5 h-3.5 animate-pulse text-primary" />
               <span>Official TPO Notice Board</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -149,7 +148,7 @@ export default function StudentNoticesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search announcements, topics..."
-              className="pl-10 h-10 text-xs rounded-xl bg-background/80 border-border/80 focus-visible:ring-indigo-500 backdrop-blur-md shadow-xs"
+              className="pl-10 h-10 text-xs rounded-xl bg-background border-border focus-visible:ring-primary shadow-xs"
             />
           </div>
         </div>
@@ -196,9 +195,9 @@ export default function StudentNoticesPage() {
           </div>
 
           {/* Quick Notice Guidance Box */}
-          <div className="p-4 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 text-xs space-y-2">
-            <div className="font-bold flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
-              <Sparkles className="w-3.5 h-3.5" /> Pro-Tip for Candidates
+          <div className="p-4 rounded-2xl border border-border bg-muted/40 text-xs space-y-2">
+            <div className="font-bold flex items-center gap-1.5 text-primary">
+              <Sparkles className="w-3.5 h-3.5 text-primary" /> Pro-Tip for Candidates
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               Assessment schedules &amp; shortlist results are pushed live here. Bookmark this page on interview days for instant venue announcements.
@@ -335,13 +334,13 @@ export default function StudentNoticesPage() {
             </div>
 
             {selectedNotice.category === "JOB" && (
-              <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between text-xs">
+              <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400 block text-sm">Related Campus Drive</span>
+                  <span className="font-bold text-primary block text-sm">Related Campus Drive</span>
                   <span className="text-muted-foreground text-[11px]">{selectedNotice.driveTitle || "View active application details"}</span>
                 </div>
                 <Link href="/student/drives">
-                  <Button size="sm" className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md">
+                  <Button size="sm" className="gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl shadow-md">
                     Apply in Drives <ArrowRight className="w-3.5 h-3.5" />
                   </Button>
                 </Link>

@@ -154,26 +154,26 @@ export default function StudentTrackerPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "SELECTED":
-        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
+        return "bg-primary/15 text-primary border-primary/30 font-mono";
       case "SHORTLISTED":
-        return "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       case "IN_PROGRESS":
-        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
+        return "bg-amber-500/15 text-amber-500 border-amber-500/30 font-mono";
       case "REJECTED":
-        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
+        return "bg-rose-500/15 text-rose-500 border-rose-500/30 font-mono";
       default:
-        return "bg-primary/10 text-primary border-primary/20";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
     }
   };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16 animate-in fade-in-50 duration-300">
       {/* Top Hero Banner & Summary Metrics */}
-      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-primary/15 via-card to-emerald-500/10 border border-primary/25 shadow-xl backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-2xl p-6 sm:p-7 bg-card border border-border shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
-              <span className="p-2.5 rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
+              <span className="p-2.5 rounded-xl bg-primary text-primary-foreground shadow-xs">
                 <ListChecks className="w-5 h-5" />
               </span>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -186,22 +186,22 @@ export default function StudentTrackerPage() {
           </div>
 
           {/* Quick Metrics */}
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-            <div className="px-4 py-2.5 rounded-2xl bg-card/90 backdrop-blur-md border border-border shadow-xs text-center min-w-[90px]">
-              <div className="text-xl sm:text-2xl font-black text-primary">{appliedDrives.length}</div>
-              <div className="text-[10px] uppercase font-extrabold text-muted-foreground">Applied</div>
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap font-mono">
+            <div className="px-4 py-2.5 rounded-xl bg-muted/40 border border-border shadow-xs text-center min-w-[90px]">
+              <div className="text-xl sm:text-2xl font-black text-foreground">{appliedDrives.length}</div>
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Applied</div>
             </div>
-            <div className="px-4 py-2.5 rounded-2xl bg-card/90 backdrop-blur-md border border-border shadow-xs text-center min-w-[90px]">
-              <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400">
+            <div className="px-4 py-2.5 rounded-xl bg-muted/40 border border-border shadow-xs text-center min-w-[90px]">
+              <div className="text-xl sm:text-2xl font-black text-amber-500">
                 {appliedDrives.filter((a) => a.status === "IN_PROGRESS" || a.status === "SHORTLISTED").length}
               </div>
-              <div className="text-[10px] uppercase font-extrabold text-muted-foreground">Active</div>
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Active</div>
             </div>
-            <div className="px-4 py-2.5 rounded-2xl bg-card/90 backdrop-blur-md border border-border shadow-xs text-center min-w-[90px]">
-              <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
+            <div className="px-4 py-2.5 rounded-xl bg-muted/40 border border-border shadow-xs text-center min-w-[90px]">
+              <div className="text-xl sm:text-2xl font-black text-primary">
                 {appliedDrives.filter((a) => a.status === "SELECTED").length}
               </div>
-              <div className="text-[10px] uppercase font-extrabold text-muted-foreground">Offers</div>
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Offers</div>
             </div>
           </div>
         </div>
@@ -275,7 +275,7 @@ export default function StudentTrackerPage() {
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 border-t border-border/40">
-                      <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                      <span className="font-mono font-bold text-primary">
                         {app.ctcLpa ? `₹${app.ctcLpa} LPA` : "Stipend Only"}
                       </span>
                       <span>
@@ -359,15 +359,15 @@ export default function StudentTrackerPage() {
                   )}
 
                   {attendanceConfirmed[selectedApp.applicationId] && (
-                    <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs">
-                      <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600" />
+                    <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/25 flex items-center gap-2 text-xs font-bold text-primary shadow-2xs">
+                      <CheckCircle2 className="w-4.5 h-4.5 text-primary" />
                       Attendance Confirmed! Your slot is verified with the recruiting coordinator.
                     </div>
                   )}
 
                   {/* Hiring Process Stepper Timeline */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
                       <Layers className="w-4 h-4 text-primary" /> Hiring Pipeline &amp; Stage Progression
                     </h4>
 
@@ -381,7 +381,7 @@ export default function StudentTrackerPage() {
                             <span
                               className={`absolute -left-7 top-1 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ring-4 ring-card transition-colors ${
                                 isCompleted
-                                  ? "bg-emerald-600 text-white shadow-xs"
+                                  ? "bg-primary text-primary-foreground shadow-xs"
                                   : isCurrent
                                   ? "bg-primary text-primary-foreground shadow-md shadow-primary/30 animate-pulse"
                                   : "bg-muted text-muted-foreground border border-border"
@@ -396,7 +396,7 @@ export default function StudentTrackerPage() {
                                 isCurrent
                                   ? "bg-primary/5 border-primary/40 shadow-xs"
                                   : isCompleted
-                                  ? "bg-emerald-500/5 border-emerald-500/20"
+                                  ? "bg-primary/5 border-primary/20"
                                   : "bg-card border-border/70"
                               }`}
                             >
@@ -410,9 +410,9 @@ export default function StudentTrackerPage() {
                                   )}
                                 </div>
                                 <span
-                                  className={`text-[10px] uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-full border ${
+                                  className={`text-[10px] uppercase font-mono font-bold tracking-wider px-2.5 py-0.5 rounded-full border ${
                                     isCompleted
-                                      ? "text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
+                                      ? "text-primary bg-primary/10 border-primary/20"
                                       : isCurrent
                                       ? "text-primary bg-primary/10 border-primary/20"
                                       : "text-muted-foreground bg-muted border-border"
@@ -451,7 +451,7 @@ export default function StudentTrackerPage() {
                   <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="space-y-0.5">
                       <div className="font-extrabold text-foreground flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-emerald-600" />
+                        <FileText className="w-4 h-4 text-primary" />
                         Submitted Resume for this Drive
                       </div>
                       <p className="text-[11px] text-muted-foreground">

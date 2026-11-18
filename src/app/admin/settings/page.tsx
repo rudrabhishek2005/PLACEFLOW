@@ -140,13 +140,13 @@ export default function CollegeSettingsPage() {
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
             feedback.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              ? "bg-primary/10 border-primary/20 text-primary font-mono"
               : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
             ) : (
               <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
             )}
@@ -307,7 +307,7 @@ export default function CollegeSettingsPage() {
         <Card className="shadow-xs">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <ShieldCheck className="w-5 h-5 text-primary" />
               <CardTitle className="text-base">Allowed Email Domains (Student Security)</CardTitle>
             </div>
             <CardDescription className="text-xs">
@@ -351,7 +351,7 @@ export default function CollegeSettingsPage() {
         <Card className="shadow-xs">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5 text-indigo-600" />
+              <Globe className="w-5 h-5 text-primary" />
               <CardTitle className="text-base">Configurable Academic Branches</CardTitle>
             </div>
             <CardDescription className="text-xs">
@@ -392,10 +392,10 @@ export default function CollegeSettingsPage() {
         </Card>
 
         {/* Broadcast Notification Channels (WhatsApp & Telegram) */}
-        <Card className="shadow-xs border-emerald-500/30">
+        <Card className="shadow-xs border-primary/30">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Radio className="w-5 h-5 text-emerald-600" />
+              <Radio className="w-5 h-5 text-primary" />
               <CardTitle className="text-base">Instant Mobile Broadcast Channels</CardTitle>
             </div>
             <CardDescription className="text-xs">
@@ -407,9 +407,9 @@ export default function CollegeSettingsPage() {
               <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-foreground flex items-center gap-1.5">
-                    <MessageSquare className="w-4 h-4 text-emerald-600" /> WhatsApp Business API
+                    <MessageSquare className="w-4 h-4 text-primary" /> WhatsApp Business API
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-mono">
                     Active
                   </span>
                 </div>
@@ -438,7 +438,7 @@ export default function CollegeSettingsPage() {
         {/* Save Button */}
         <div className="flex items-center justify-end gap-3 pt-2">
           {isSaved && (
-            <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 animate-in fade-in">
+            <span className="flex items-center gap-1 text-xs font-bold text-primary animate-in fade-in font-mono">
               <CheckCircle2 className="w-4 h-4" /> Settings Saved to PostgreSQL!
             </span>
           )}

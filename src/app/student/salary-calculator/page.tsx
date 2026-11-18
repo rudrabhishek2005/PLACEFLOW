@@ -121,13 +121,12 @@ export default function StudentSalaryCalculatorPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Visual Hero Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900/40 via-indigo-900/20 to-card border border-emerald-500/20 p-6 sm:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-12 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
               <Calculator className="w-3.5 h-3.5" />
               <span>Campus CTC Intelligence Studio</span>
             </div>
@@ -151,7 +150,7 @@ export default function StudentSalaryCalculatorPage() {
                   setStockTotalLpa(preset.stocks);
                   setJoiningBonusLpa(preset.joining);
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-card border border-border/80 hover:border-primary/50 text-foreground hover:bg-primary/10 transition-all shadow-xs"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/60 border border-border hover:border-primary/50 text-foreground hover:bg-primary/10 hover:text-primary transition-all shadow-xs"
               >
                 ₹{preset.ctc}L · {preset.label}
               </button>
@@ -164,10 +163,10 @@ export default function StudentSalaryCalculatorPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Interactive Inputs (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <Card className="rounded-3xl border-border shadow-md bg-card/90">
+          <Card className="rounded-2xl border-border shadow-xs bg-card">
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-extrabold flex items-center gap-2 text-foreground">
-                <Receipt className="w-4 h-4 text-emerald-600" /> Offer Package Breakdown
+                <Receipt className="w-4 h-4 text-primary" /> Offer Package Breakdown
               </CardTitle>
               <CardDescription className="text-xs">
                 Adjust figures based on your company offer letter annexure.
@@ -180,7 +179,7 @@ export default function StudentSalaryCalculatorPage() {
                   <Label htmlFor="ctc" className="font-bold text-foreground">
                     Announced Cost-to-Company (CTC)
                   </Label>
-                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400 font-mono text-sm">
+                  <span className="font-extrabold text-primary font-mono text-sm">
                     ₹{totalCtcLpa.toFixed(1)} LPA
                   </span>
                 </div>
@@ -231,7 +230,7 @@ export default function StudentSalaryCalculatorPage() {
                   step="5"
                   value={variablePercent}
                   onChange={(e) => setVariablePercent(parseInt(e.target.value))}
-                  className="w-full accent-indigo-600 cursor-pointer"
+                  className="w-full accent-primary cursor-pointer"
                 />
                 <p className="text-[10px] text-muted-foreground">
                   Disbursed annually subject to company performance and individual appraisal.
@@ -318,53 +317,53 @@ export default function StudentSalaryCalculatorPage() {
         {/* Right Column: Real-Time Results & Take-Home Visuals (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           {/* Main Key Takeaway Hero Card */}
-          <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-card to-card border border-emerald-500/30 shadow-lg space-y-4">
+          <div className="p-6 sm:p-7 rounded-2xl bg-card border border-primary/30 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-primary">
                   Estimated Monthly In-Hand Cash
                 </span>
-                <div className="text-3xl sm:text-4xl font-black text-foreground mt-1">
+                <div className="text-3xl sm:text-4xl font-black text-foreground mt-1 font-mono">
                   ₹{Math.round(monthlyInHand).toLocaleString("en-IN")}{" "}
                   <span className="text-sm font-semibold text-muted-foreground">/ month</span>
                 </div>
               </div>
 
               <div className="sm:text-right">
-                <span className="text-[11px] font-bold text-muted-foreground block">
+                <span className="text-[11px] font-bold text-muted-foreground block font-mono">
                   Net Annual Cash In-Hand
                 </span>
-                <span className="text-xl font-extrabold text-foreground font-mono">
+                <span className="text-xl font-extrabold text-primary font-mono">
                   ₹{(annualInHand / 100000).toFixed(2)} Lakhs
                 </span>
               </div>
             </div>
 
             {/* Quick Metrics Bar */}
-            <div className="grid grid-cols-3 gap-3 pt-3 border-t border-border/60 text-xs">
-              <div className="p-3 rounded-2xl bg-background/80 border border-border">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">Monthly Gross</span>
-                <span className="font-extrabold text-foreground">₹{Math.round(monthlyGross).toLocaleString("en-IN")}</span>
+            <div className="grid grid-cols-3 gap-3 pt-3 border-t border-border text-xs">
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <span className="text-[10px] uppercase font-mono font-bold text-muted-foreground block">Monthly Gross</span>
+                <span className="font-extrabold text-foreground font-mono">₹{Math.round(monthlyGross).toLocaleString("en-IN")}</span>
               </div>
-              <div className="p-3 rounded-2xl bg-background/80 border border-border">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">TDS Tax Deduction</span>
-                <span className="font-extrabold text-rose-600">₹{Math.round(monthlyTax).toLocaleString("en-IN")}</span>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <span className="text-[10px] uppercase font-mono font-bold text-muted-foreground block">TDS Tax Deduction</span>
+                <span className="font-extrabold text-rose-500 font-mono">₹{Math.round(monthlyTax).toLocaleString("en-IN")}</span>
               </div>
-              <div className="p-3 rounded-2xl bg-background/80 border border-border">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">1st Year Cash Total</span>
-                <span className="font-extrabold text-indigo-600">₹{(firstYearTotalCash / 100000).toFixed(2)} Lakhs</span>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <span className="text-[10px] uppercase font-mono font-bold text-muted-foreground block">1st Year Cash Total</span>
+                <span className="font-extrabold text-primary font-mono">₹{(firstYearTotalCash / 100000).toFixed(2)} Lakhs</span>
               </div>
             </div>
           </div>
 
           {/* Breakdown Donut & Visual Allocation */}
-          <Card className="rounded-3xl border-border shadow-md">
+          <Card className="rounded-2xl border-border shadow-xs">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base font-extrabold flex items-center gap-2">
-                  <PieChartIcon className="w-4 h-4 text-indigo-600" /> Annual Compensation Distribution
+                  <PieChartIcon className="w-4 h-4 text-primary" /> Annual Compensation Distribution
                 </CardTitle>
-                <span className="text-xs text-muted-foreground">Values in INR</span>
+                <span className="text-xs text-muted-foreground font-mono">Values in INR</span>
               </div>
             </CardHeader>
             <CardContent>
@@ -386,10 +385,10 @@ export default function StudentSalaryCalculatorPage() {
                       <Tooltip
                         formatter={(val: any) => `₹${Number(val).toLocaleString("en-IN")}`}
                         contentStyle={{
-                          backgroundColor: "#0f172a",
+                          backgroundColor: "#141414",
                           borderRadius: "12px",
-                          border: "none",
-                          color: "#fff",
+                          border: "1px solid #44403C",
+                          color: "#FFFFFF",
                           fontSize: "12px",
                         }}
                       />
@@ -415,9 +414,9 @@ export default function StudentSalaryCalculatorPage() {
           </Card>
 
           {/* Advice Callout */}
-          <div className="p-4 rounded-3xl bg-indigo-500/10 border border-indigo-500/20 text-xs space-y-1.5">
-            <div className="font-extrabold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Placement Cell Salary Advisory
+          <div className="p-4 rounded-2xl bg-muted/40 border border-border text-xs space-y-1.5">
+            <div className="font-bold text-primary flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-primary" /> Placement Cell Salary Advisory
             </div>
             <p className="text-muted-foreground leading-relaxed text-[11px]">
               Companies often quote 4-year cumulative stock grants inside the first-year CTC banner. Always compare offers based on <strong>Annual Guaranteed Base Pay</strong> and <strong>Monthly Net In-Hand</strong> rather than on-paper CTC totals.

@@ -253,28 +253,28 @@ export default function StudentEnquiriesPage() {
   const getCategoryColor = (cat: string) => {
     switch (cat) {
       case "ELIGIBILITY":
-        return "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       case "SCHEDULE":
-        return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20";
+        return "bg-muted text-foreground border-border font-mono";
       case "POLICY":
-        return "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20";
+        return "bg-amber-500/10 text-amber-500 border-amber-500/20 font-mono";
       case "RESUME":
-        return "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20";
+        return "bg-primary/15 text-primary border-primary/30 font-mono";
       case "TECHNICAL":
-        return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20";
+        return "bg-rose-500/10 text-rose-500 border-rose-500/20 font-mono";
       default:
-        return "bg-primary/10 text-primary border-primary/20";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
     }
   };
 
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-300">
       {/* Dynamic Header & Ask CTA Banner */}
-      <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-primary/15 via-card to-indigo-500/10 border border-primary/25 shadow-xl backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-2xl p-5 sm:p-7 bg-card border border-border shadow-xs">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-primary/15 text-primary border border-primary/25 shadow-xs">
-              <HelpCircle className="w-3.5 h-3.5" /> Official TPO Placement Helpdesk
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20 shadow-xs">
+              <HelpCircle className="w-3.5 h-3.5 text-primary" /> Official TPO Placement Helpdesk
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
               Placement Enquiry &amp; Support Desk
@@ -288,7 +288,7 @@ export default function StudentEnquiriesPage() {
           <div className="flex items-center gap-2.5 shrink-0">
             <Button
               onClick={() => setIsAskModalOpen(true)}
-              className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs px-5 py-3 rounded-2xl shadow-lg shadow-primary/25 hover:scale-[1.02] transition-all"
+              className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs px-5 py-3 rounded-xl shadow-sm shadow-primary/25 hover:scale-[1.02] transition-all"
             >
               <Plus className="w-4 h-4" /> Ask Placement Officer
             </Button>
@@ -325,9 +325,9 @@ export default function StudentEnquiriesPage() {
         </div>
 
         {/* Quick Stats Indicator */}
-        <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono font-medium">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
             <span>{enquiries.filter((e) => e.status === "RESOLVED").length} Answered</span>
           </span>
           <span>•</span>
@@ -433,12 +433,12 @@ export default function StudentEnquiriesPage() {
                           )}
 
                           {isResolved ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                              <CheckCircle2 className="w-3 h-3" /> Answered by Placement Officer
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
+                              <CheckCircle2 className="w-3 h-3 text-primary" /> Answered by Placement Officer
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                              <Clock className="w-3 h-3 animate-spin" /> Pending Response
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                              <Clock className="w-3 h-3 animate-spin text-amber-500" /> Pending Response
                             </span>
                           )}
                         </div>
@@ -468,10 +468,10 @@ export default function StudentEnquiriesPage() {
 
                     {/* Official Answer Box Preview if Resolved */}
                     {isResolved && item.answer && (
-                      <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1.5 animate-in fade-in-50">
+                      <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/20 space-y-1.5 animate-in fade-in-50">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-extrabold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                            <BadgeCheck className="w-4 h-4 text-emerald-600" />
+                          <span className="font-bold text-primary flex items-center gap-1.5">
+                            <BadgeCheck className="w-4 h-4 text-primary" />
                             <span>Response from {item.answeredBy || "Campus Placement Officer"}</span>
                           </span>
                           {item.answeredAt && (
@@ -580,8 +580,8 @@ export default function StudentEnquiriesPage() {
                 </div>
               )}
               {formSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-600 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-xs font-semibold text-primary flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-primary" />
                   <span>{formSuccess}</span>
                 </div>
               )}
@@ -706,12 +706,12 @@ export default function StudentEnquiriesPage() {
                       {selectedEnquiry.category}
                     </span>
                     {selectedEnquiry.status === "RESOLVED" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                        <CheckCircle2 className="w-3 h-3" /> Answered
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
+                        <CheckCircle2 className="w-3 h-3 text-primary" /> Answered
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                        <Clock className="w-3 h-3" /> Awaiting Placement Cell Answer
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                        <Clock className="w-3 h-3 text-amber-500" /> Awaiting Placement Cell Answer
                       </span>
                     )}
                   </div>
@@ -725,7 +725,7 @@ export default function StudentEnquiriesPage() {
             <div className="p-5 sm:p-6 space-y-5 max-h-[70vh] overflow-y-auto">
               {/* Question Section */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
                   <span className="font-extrabold text-foreground flex items-center gap-1.5">
                     <User className="w-4 h-4 text-primary" /> My Submitted Question
                   </span>
@@ -756,14 +756,14 @@ export default function StudentEnquiriesPage() {
 
               {/* Official Answer Section */}
               {selectedEnquiry.status === "RESOLVED" && selectedEnquiry.answer ? (
-                <div className="p-5 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/30 space-y-2.5">
+                <div className="p-5 rounded-2xl bg-primary/5 border border-primary/25 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold">
-                        <BadgeCheck className="w-4 h-4" />
+                      <div className="w-7 h-7 rounded-lg bg-primary/20 text-primary flex items-center justify-center font-bold">
+                        <BadgeCheck className="w-4 h-4 text-primary" />
                       </div>
                       <div>
-                        <div className="font-extrabold text-emerald-800 dark:text-emerald-300">
+                        <div className="font-bold text-primary">
                           {selectedEnquiry.answeredBy || "Campus Placement Officer"}
                         </div>
                         <div className="text-[10px] text-muted-foreground">Placement Cell Official</div>
@@ -775,7 +775,7 @@ export default function StudentEnquiriesPage() {
                       </span>
                     )}
                   </div>
-                  <div className="text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line pt-2 border-t border-emerald-500/20">
+                  <div className="text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line pt-2 border-t border-primary/20">
                     {selectedEnquiry.answer}
                   </div>
                 </div>

@@ -26,7 +26,7 @@ export default function SuperAdminLayout({ children }: { children: ReactNode }) 
             <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-8 h-8 rounded-lg object-cover shadow-sm" />
             PlaceFlow
           </Link>
-          <p className="text-xs text-muted-foreground mt-1 font-semibold uppercase tracking-wider text-purple-600">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mt-1">
             Super Administrator
           </p>
         </div>
@@ -119,7 +119,7 @@ export default function SuperAdminLayout({ children }: { children: ReactNode }) 
 
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+              <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shadow-2xs">
                 SA
               </div>
               <span className="text-xs font-semibold hidden sm:inline">Platform Owner</span>

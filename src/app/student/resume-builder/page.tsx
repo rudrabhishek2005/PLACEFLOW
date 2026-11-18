@@ -259,11 +259,11 @@ export default function ResumeBuilderPage() {
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-300">
       {/* Top Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-primary/15 via-card to-emerald-500/10 border border-primary/25 shadow-xl backdrop-blur-xl print:hidden">
+      <div className="relative overflow-hidden rounded-2xl p-5 sm:p-7 bg-card border border-border shadow-xs print:hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-primary/15 text-primary border border-primary/25 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5" /> Harvard-Standard ATS Resume Builder &amp; Tailor
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20 shadow-xs">
+              <Sparkles className="w-3.5 h-3.5 text-primary" /> Harvard-Standard ATS Resume Builder &amp; Tailor
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
               AI Resume Studio &amp; 1-Click JD Tailor
@@ -278,14 +278,14 @@ export default function ResumeBuilderPage() {
               onClick={handleSaveToProfile}
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs font-bold rounded-xl border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 shadow-xs"
+              className="gap-1.5 text-xs font-bold rounded-xl border-primary/40 text-primary hover:bg-primary/10 shadow-xs"
             >
-              <Save className="w-4 h-4" /> Save to Profile
+              <Save className="w-4 h-4 text-primary" /> Save to Profile
             </Button>
             <Button
               onClick={handlePrint}
               size="sm"
-              className="gap-1.5 text-xs font-extrabold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25"
+              className="gap-1.5 text-xs font-extrabold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/25"
             >
               <Printer className="w-4 h-4" /> Download / Print PDF
             </Button>
@@ -294,8 +294,8 @@ export default function ResumeBuilderPage() {
       </div>
 
       {saveSuccessMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-2 print:hidden shadow-xs">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-xs font-bold text-primary flex items-center gap-2 print:hidden shadow-xs">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-primary" />
           <span>{saveSuccessMessage}</span>
         </div>
       )}
@@ -401,12 +401,12 @@ export default function ResumeBuilderPage() {
                         </div>
                       </div>
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
+                        className={`px-3 py-1 rounded-full text-xs font-mono font-bold uppercase ${
                           tailorResult.atsScore >= 80
-                            ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                            ? "bg-primary/15 text-primary border border-primary/30"
                             : tailorResult.atsScore >= 65
-                            ? "bg-amber-500/15 text-amber-600 border border-amber-500/30"
-                            : "bg-rose-500/15 text-rose-600 border border-rose-500/30"
+                            ? "bg-amber-500/15 text-amber-500 border border-amber-500/30"
+                            : "bg-rose-500/15 text-rose-500 border border-rose-500/30"
                         }`}
                       >
                         {tailorResult.atsScore >= 80 ? "Grade A+ • Strong Match" : "Moderate Match"}
@@ -449,9 +449,9 @@ export default function ResumeBuilderPage() {
                         {tailorResult.matchedKeywords.map((kw, i) => (
                           <span
                             key={i}
-                            className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold flex items-center gap-1"
+                            className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30 text-[10px] font-mono font-bold flex items-center gap-1"
                           >
-                            <Check className="w-2.5 h-2.5" /> {kw}
+                            <Check className="w-2.5 h-2.5 text-primary" /> {kw}
                           </span>
                         ))}
                       </div>

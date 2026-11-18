@@ -29,7 +29,7 @@ export default function SuperAdminDashboard() {
             onClick={() => setIsReportModalOpen(true)}
             className="gap-2 shadow-xs"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 text-primary" />
             <span>Download Placement Report</span>
           </Button>
           <Link href="/superadmin/tenants">
@@ -128,7 +128,7 @@ export default function SuperAdminDashboard() {
                         {tenant.subdomain}.placeflow.in
                       </p>
                     </div>
-                    <div className="ml-auto text-[11px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Active</div>
+                    <div className="ml-auto text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">Active</div>
                   </div>
                 ))}
               </div>

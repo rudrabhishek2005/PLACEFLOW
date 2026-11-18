@@ -73,29 +73,28 @@ export default function StudentCalendarPage() {
   const getEventBadge = (type: string) => {
     switch (type) {
       case "INTERVIEW":
-        return "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       case "TEST":
-        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
+        return "bg-amber-500/15 text-amber-500 border-amber-500/30 font-mono";
       case "PPT":
-        return "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30";
+        return "bg-primary/15 text-primary border-primary/30 font-mono";
       case "DEADLINE":
-        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
+        return "bg-rose-500/15 text-rose-500 border-rose-500/30 font-mono";
       default:
-        return "bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/30";
+        return "bg-muted text-muted-foreground border-border font-mono";
     }
   };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Top Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-purple-900/40 via-indigo-900/20 to-card border border-purple-500/20 p-6 sm:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 -mb-12 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30 text-xs font-bold shadow-2xs">
-              <CalendarIcon className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+              <CalendarIcon className="w-3.5 h-3.5 text-primary" />
               <span>Drive Scheduling &amp; Timetable</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -110,7 +109,7 @@ export default function StudentCalendarPage() {
             <a
               href="/api/calendar/ics"
               download="PlaceFlow_Placement_Schedule.ics"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 hover:bg-purple-500/25 transition-all shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-xs"
               title="Download RFC 5545 iCalendar file compatible with Google Calendar, Apple Calendar, and Outlook"
             >
               <Download className="w-3.5 h-3.5" />
@@ -212,9 +211,9 @@ export default function StudentCalendarPage() {
                     </span>
                     <span className="flex items-center gap-1">
                       {ev.mode === "VIDEO_CALL" ? (
-                        <Video className="w-3.5 h-3.5 text-indigo-500" />
+                        <Video className="w-3.5 h-3.5 text-primary" />
                       ) : (
-                        <MapPin className="w-3.5 h-3.5 text-amber-500" />
+                        <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
                       )}
                       {ev.venue}
                     </span>
@@ -279,7 +278,7 @@ export default function StudentCalendarPage() {
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Link href="/student/tracker">
-                <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold gap-1.5 rounded-xl shadow-md">
+                <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 rounded-xl shadow-xs">
                   Track in Applications <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>

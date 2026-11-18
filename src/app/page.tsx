@@ -75,7 +75,7 @@ export default function Home() {
               {/* Left Column: Authoritative Editorial Statement */}
               <div className="lg:col-span-7 space-y-6 pt-2">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[11px] font-mono tracking-wider uppercase text-muted-foreground bg-muted border border-border">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
                   Institutional Recruitment Infrastructure
                 </div>
 
@@ -125,12 +125,12 @@ export default function Home() {
                   {/* Ledger Card Chrome */}
                   <div className="px-4 py-3 bg-muted/50 border-b border-border flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <div className="w-2 h-2 rounded-full bg-primary" />
                       <span className="font-mono text-[11px] font-semibold text-foreground">
                         CAMPUS RECRUITMENT LEDGER
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="font-mono text-[10px] text-primary">
                       AUTONOMOUS ENGINE
                     </span>
                   </div>
@@ -149,14 +149,14 @@ export default function Home() {
                           Summer Analyst &bull; Full-Time Technology Track
                         </div>
                       </div>
-                      <div className="font-mono text-xs font-bold text-foreground text-right">
+                      <div className="font-mono text-xs font-bold text-primary text-right">
                         ₹24.0 LPA
                       </div>
                     </div>
 
                     {/* Criteria Check Result */}
                     <div className="p-2.5 rounded-lg bg-muted/60 border border-border/80 font-mono text-[11px] space-y-1">
-                      <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <div className="flex items-center justify-between text-primary font-semibold">
                         <span>CRITERIA VERIFIED: ELIGIBLE</span>
                         <span>PASS</span>
                       </div>
@@ -172,15 +172,15 @@ export default function Home() {
                         <span className="text-muted-foreground text-[10px]">Shortlist Broadcasted</span>
                       </div>
                       <div className="grid grid-cols-4 gap-1">
-                        <div className="h-1.5 rounded-xs bg-emerald-600" />
-                        <div className="h-1.5 rounded-xs bg-emerald-600" />
+                        <div className="h-1.5 rounded-xs bg-primary" />
+                        <div className="h-1.5 rounded-xs bg-primary" />
                         <div className="h-1.5 rounded-xs bg-foreground" />
                         <div className="h-1.5 rounded-xs bg-muted" />
                       </div>
                       <div className="flex justify-between text-[9px] font-mono text-muted-foreground">
                         <span>OA Test</span>
                         <span>Tech 1</span>
-                        <span className="font-semibold text-foreground">Tech 2</span>
+                        <span className="font-semibold text-primary">Tech 2</span>
                         <span>Offer</span>
                       </div>
                     </div>
@@ -192,7 +192,7 @@ export default function Home() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm text-foreground">Microsoft</span>
-                          <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground border border-border">
+                          <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-secondary text-primary border border-primary/30">
                             DREAM
                           </span>
                         </div>
@@ -200,13 +200,13 @@ export default function Home() {
                           Software Engineering &bull; Cloud &amp; AI
                         </div>
                       </div>
-                      <div className="font-mono text-xs font-bold text-foreground text-right">
+                      <div className="font-mono text-xs font-bold text-primary text-right">
                         ₹32.0 LPA
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-primary font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Eligible to Apply
                       </span>
                       <span className="font-mono text-[10px] text-muted-foreground">
@@ -321,19 +321,19 @@ export default function Home() {
                   <div className="space-y-2.5 font-mono text-xs">
                     <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
                       <span className="text-muted-foreground">Criterion: Minimum CGPA</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">8.75 &ge; 7.50 [OK]</span>
+                      <span className="font-semibold text-primary">8.75 &ge; 7.50 [OK]</span>
                     </div>
                     <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
                       <span className="text-muted-foreground">Criterion: Active Backlogs</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">0 == 0 [OK]</span>
+                      <span className="font-semibold text-primary">0 == 0 [OK]</span>
                     </div>
                     <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
                       <span className="text-muted-foreground">Criterion: Eligible Branch</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">CSE &isin; [CSE, ECE] [OK]</span>
+                      <span className="font-semibold text-primary">CSE &isin; [CSE, ECE] [OK]</span>
                     </div>
                     <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
                       <span className="text-muted-foreground">Criterion: Offer Upgrade Tier</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">₹24L &gt; 2.0x ₹8L [OK]</span>
+                      <span className="font-semibold text-primary">₹24L &gt; 2.0x ₹8L [OK]</span>
                     </div>
                   </div>
 
@@ -491,7 +491,7 @@ export default function Home() {
               &copy; {new Date().getFullYear()} PlaceFlow Inc. All university data strictly isolated.
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-primary inline-block" />
               <span>Production Systems Operational</span>
             </div>
           </div>

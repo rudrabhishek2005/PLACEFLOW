@@ -132,23 +132,23 @@ Verified by PlaceFlow Campus Portal.`;
 
       {/* Selected / Placed Celebratory Hero Banner */}
       {selectedApp && (
-        <Card className="border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-background to-emerald-500/10 shadow-lg animate-in zoom-in-95">
+        <Card className="border-primary/40 bg-card rounded-2xl shadow-xs animate-in zoom-in-95">
           <CardContent className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-600 flex items-center justify-center font-bold text-2xl shrink-0 shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-xs border border-primary/20">
                 🏆
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-primary">
                     Official Selection Announcement
                   </span>
                 </div>
                 <h2 className="text-xl font-extrabold text-foreground">
                   Congratulations! You are Placed at {drives.find((d) => d.id === selectedApp.driveId)?.companyName || "Partner Recruiter"}!
                 </h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Package: <strong className="text-foreground">₹{drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa ? `${drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa} LPA` : "Standard CTC"}</strong> • Role: {drives.find((d) => d.id === selectedApp.driveId)?.roleTitle || "Graduate Trainee"}
+                <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+                  Package: <strong className="text-primary font-bold">₹{drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa ? `${drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa} LPA` : "Standard CTC"}</strong> • Role: {drives.find((d) => d.id === selectedApp.driveId)?.roleTitle || "Graduate Trainee"}
                 </p>
               </div>
             </div>
@@ -158,7 +158,7 @@ Verified by PlaceFlow Campus Portal.`;
                 href={selectedApp.offerLetterUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm text-xs transition-colors"
+                className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-4 py-2.5 rounded-xl shadow-xs text-xs transition-colors"
               >
                 <Download className="w-4 h-4" /> Download Official Offer Letter
               </a>
@@ -227,15 +227,15 @@ Verified by PlaceFlow Campus Portal.`;
 
                     <div>
                       {app.status === "SELECTED" ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Selected / Placed
                         </span>
                       ) : app.status === "SHORTLISTED" ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
-                          <Sparkles className="w-3.5 h-3.5" /> Shortlisted for Round {app.currentRound}
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-primary/15 text-primary border border-primary/30">
+                          <Sparkles className="w-3.5 h-3.5 text-primary" /> Shortlisted for Round {app.currentRound}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">
                           <Clock className="w-3.5 h-3.5" /> Under Review (Round {app.currentRound})
                         </span>
                       )}
@@ -244,7 +244,7 @@ Verified by PlaceFlow Campus Portal.`;
 
                   {/* Stage-by-Stage Stepper */}
                   <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">
                       Interview & Hiring Pipeline Progress
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
@@ -257,15 +257,15 @@ Verified by PlaceFlow Campus Portal.`;
                             key={round.roundNumber}
                             className={`p-3 rounded-xl border text-xs space-y-1 transition-all ${
                               isPast
-                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-medium"
+                                ? "bg-primary/10 border-primary/30 text-primary font-medium"
                                 : isCurrent
                                 ? "bg-primary/10 border-primary text-primary font-bold shadow-2xs"
                                 : "bg-muted/30 border-border text-muted-foreground opacity-60"
                             }`}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] uppercase font-bold">Round {round.roundNumber}</span>
-                              {isPast && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                              <span className="text-[10px] uppercase font-bold font-mono">Round {round.roundNumber}</span>
+                              {isPast && <CheckCircle2 className="w-3.5 h-3.5 text-primary" />}
                               {isCurrent && <Clock className="w-3.5 h-3.5 text-primary animate-spin" />}
                             </div>
                             <div className="font-semibold text-foreground truncate">{round.name}</div>
@@ -279,9 +279,9 @@ Verified by PlaceFlow Campus Portal.`;
                   {/* Feature 8: Offer Letter Upload Section for Placed Candidates */}
                   {app.status === "SELECTED" && (
                     <div className="pt-3 border-t border-border space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
                         <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5 border border-primary/25">
                             <FileText className="w-5 h-5" />
                           </div>
                           <div className="space-y-0.5">
@@ -290,11 +290,11 @@ Verified by PlaceFlow Campus Portal.`;
                                 Official Company Offer Letter
                               </h4>
                               {app.offerLetterUrl ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                                  <Check className="w-3 h-3" /> Uploaded &amp; Verified
+                                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-primary bg-primary/15 px-2 py-0.5 rounded-full border border-primary/30">
+                                  <Check className="w-3 h-3 text-primary" /> Uploaded &amp; Verified
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-500 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
                                   Action Required: Upload Letter
                                 </span>
                               )}
@@ -337,7 +337,7 @@ Verified by PlaceFlow Campus Portal.`;
                               disabled={uploadingAppId === app.id}
                               className={`text-xs gap-1.5 pointer-events-none ${
                                 !app.offerLetterUrl
-                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  ? "bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                                   : ""
                               }`}
                             >
@@ -364,7 +364,7 @@ Verified by PlaceFlow Campus Portal.`;
                         <div
                           className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
                             uploadFeedback.success
-                              ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30"
+                              ? "bg-primary/10 text-primary border border-primary/30"
                               : "bg-red-500/10 text-red-600 border border-red-500/30"
                           }`}
                         >

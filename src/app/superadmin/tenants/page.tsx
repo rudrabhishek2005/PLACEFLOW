@@ -253,12 +253,12 @@ export default function SuperAdminTenantsPage() {
           <Button
             variant="outline"
             onClick={() => setIsBulkModalOpen(true)}
-            className="gap-2 shadow-xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+            className="gap-2 shadow-xs border-primary/40 text-foreground hover:bg-primary/10"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Bulk Upload Colleges (.xlsx)
+            <FileSpreadsheet className="w-4 h-4 text-primary" /> Bulk Upload Colleges (.xlsx)
           </Button>
 
-          <Button onClick={() => setIsModalOpen(true)} className="gap-2 shadow-xs">
+          <Button onClick={() => setIsModalOpen(true)} className="gap-2 shadow-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
             <PlusCircle className="w-4 h-4" /> Onboard College
           </Button>
         </div>
@@ -269,13 +269,13 @@ export default function SuperAdminTenantsPage() {
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
             feedback.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              ? "bg-primary/10 border-primary/30 text-primary"
               : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
             ) : (
               <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
             )}
@@ -289,11 +289,11 @@ export default function SuperAdminTenantsPage() {
 
       {/* BULK UPLOAD EXCEL MODAL */}
       {isBulkModalOpen && (
-        <Card className="border-emerald-500/40 shadow-xl animate-in fade-in slide-in-from-top-4">
-          <CardHeader className="bg-emerald-500/5 border-b border-border">
+        <Card className="border-primary/40 shadow-xl animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-primary/5 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                <FileSpreadsheet className="w-5 h-5 text-primary" />
                 <CardTitle className="text-lg">Bulk Upload Colleges via Excel (.xlsx, .csv)</CardTitle>
               </div>
               <Button
@@ -339,7 +339,7 @@ export default function SuperAdminTenantsPage() {
             </div>
 
             {/* Dropzone */}
-            <div className="relative border-2 border-dashed border-border hover:border-emerald-500/50 rounded-xl p-6 text-center transition-all bg-muted/20">
+            <div className="relative border-2 border-dashed border-border hover:border-primary/50 rounded-xl p-6 text-center transition-all bg-muted/20">
               <input
                 type="file"
                 accept=".xlsx, .xls, .csv"
@@ -348,7 +348,7 @@ export default function SuperAdminTenantsPage() {
                 disabled={isParsingExcel || isSubmittingBulk}
               />
               <div className="flex flex-col items-center justify-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
                   {isParsingExcel ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
@@ -371,7 +371,7 @@ export default function SuperAdminTenantsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                       {parsedColleges.length} College(s) Found Ready for Import
                     </span>
                   </div>
@@ -444,7 +444,7 @@ export default function SuperAdminTenantsPage() {
               <Button
                 onClick={handleBulkUploadSubmit}
                 disabled={parsedColleges.length === 0 || isSubmittingBulk}
-                className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
               >
                 {isSubmittingBulk ? (
                   <>
@@ -626,11 +626,11 @@ export default function SuperAdminTenantsPage() {
 
       {/* EDIT COLLEGE MODAL */}
       {editingTenant && (
-        <Card className="border-indigo-500/40 shadow-xl animate-in fade-in slide-in-from-top-4">
-          <CardHeader className="bg-indigo-500/5 border-b border-border">
+        <Card className="border-border shadow-xl animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-muted/30 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-indigo-600" />
+                <Edit3 className="w-5 h-5 text-primary" />
                 <CardTitle className="text-lg">Edit College Settings & Logo ({editingTenant.name})</CardTitle>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setEditingTenant(null)}>
@@ -679,13 +679,13 @@ export default function SuperAdminTenantsPage() {
                 {/* Edit Logo Section */}
                 <div className="space-y-2 sm:col-span-2 p-4 rounded-xl bg-muted/30 border border-border">
                   <Label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <ImageIcon className="w-4 h-4 text-indigo-600" />
+                    <ImageIcon className="w-4 h-4 text-primary" />
                     University Official Logo Image
                   </Label>
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <div
                       className="w-16 h-16 rounded-2xl border-2 border-border/80 flex items-center justify-center overflow-hidden bg-background shrink-0 shadow-xs relative group"
-                      style={{ borderColor: editingTenant.primaryColor || "#4f46e5" }}
+                      style={{ borderColor: editingTenant.primaryColor || "#A3E635" }}
                     >
                       {editingTenant.logoUrl ? (
                         <img
@@ -698,8 +698,7 @@ export default function SuperAdminTenantsPage() {
                         />
                       ) : (
                         <div
-                          className="w-full h-full flex items-center justify-center font-bold text-lg text-white"
-                          style={{ backgroundColor: editingTenant.primaryColor || "#4f46e5" }}
+                          className="w-full h-full flex items-center justify-center font-bold text-lg text-primary-foreground bg-primary"
                         >
                           {editingTenant.name ? editingTenant.name.charAt(0).toUpperCase() : "U"}
                         </div>
@@ -708,7 +707,7 @@ export default function SuperAdminTenantsPage() {
 
                     <div className="flex-1 w-full space-y-2">
                       <div className="flex items-center gap-2">
-                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-all">
+                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-2xs transition-all">
                           {isUploadingLogo ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading Logo...
@@ -793,7 +792,7 @@ export default function SuperAdminTenantsPage() {
                 <Button type="button" variant="outline" onClick={() => setEditingTenant(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSavingEdit || isUploadingLogo} className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white">
+                <Button type="submit" disabled={isSavingEdit || isUploadingLogo} className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
                   {isSavingEdit && <Loader2 className="w-4 h-4 animate-spin" />}
                   Save Changes
                 </Button>
@@ -871,7 +870,7 @@ export default function SuperAdminTenantsPage() {
                       </div>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 shrink-0">
                     <CheckCircle2 className="w-3 h-3" /> Active
                   </span>
                 </div>
@@ -916,9 +915,9 @@ export default function SuperAdminTenantsPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs gap-1.5 font-semibold border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                      className="w-full text-xs gap-1.5 font-semibold border-primary/30 text-primary hover:bg-primary/10"
                     >
-                      <GraduationCap className="w-3.5 h-3.5 text-emerald-500" /> Student View
+                      <GraduationCap className="w-3.5 h-3.5 text-primary" /> Student View
                     </Button>
                   </Link>
 
@@ -938,7 +937,7 @@ export default function SuperAdminTenantsPage() {
                       })
                     }
                     title={`Edit ${tenant.name}`}
-                    className="px-2.5 text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 hover:border-indigo-300 transition-colors"
+                    className="px-2.5 text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-colors"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </Button>

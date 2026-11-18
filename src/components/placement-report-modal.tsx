@@ -404,7 +404,7 @@ export function PlacementReportModal({
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 {viewMode === "PDF_PREVIEW" ? (
-                  <PieChartIcon className="w-5 h-5 text-indigo-500" />
+                  <PieChartIcon className="w-5 h-5 text-primary" />
                 ) : (
                   <FileSpreadsheet className="w-5 h-5 text-primary" />
                 )}
@@ -414,7 +414,7 @@ export function PlacementReportModal({
                   <span>
                     {viewMode === "PDF_PREVIEW" ? "Visual Placement Report & Analytics" : "Download Placement Report"}
                   </span>
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                     Official NAAC / NIRF
                   </span>
                 </CardTitle>
@@ -480,18 +480,18 @@ export function PlacementReportModal({
                   onClick={() => setFormat("pdf")}
                   className={`p-3.5 rounded-2xl border flex flex-col gap-1.5 cursor-pointer transition-all ${
                     format === "pdf"
-                      ? "bg-indigo-500/10 border-indigo-500 shadow-md ring-1 ring-indigo-500/30"
+                      ? "bg-primary/10 border-primary shadow-md ring-1 ring-primary/30"
                       : "bg-card border-border hover:bg-muted/40"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <PieChartIcon
-                        className={`w-4 h-4 ${format === "pdf" ? "text-indigo-600 dark:text-indigo-400" : "text-muted-foreground"}`}
+                        className={`w-4 h-4 ${format === "pdf" ? "text-primary" : "text-muted-foreground"}`}
                       />
                       <span className="font-black text-foreground">PDF Report</span>
                     </div>
-                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">
+                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-primary/20 text-primary">
                       Visual &amp; Charts
                     </span>
                   </div>
@@ -505,18 +505,18 @@ export function PlacementReportModal({
                   onClick={() => setFormat("xlsx")}
                   className={`p-3.5 rounded-2xl border flex flex-col gap-1.5 cursor-pointer transition-all ${
                     format === "xlsx"
-                      ? "bg-emerald-500/10 border-emerald-500 shadow-md ring-1 ring-emerald-500/30"
+                      ? "bg-primary/10 border-primary shadow-md ring-1 ring-primary/30"
                       : "bg-card border-border hover:bg-muted/40"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileSpreadsheet
-                        className={`w-4 h-4 ${format === "xlsx" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}
+                        className={`w-4 h-4 ${format === "xlsx" ? "text-primary" : "text-muted-foreground"}`}
                       />
                       <span className="font-black text-foreground">Excel (.xlsx)</span>
                     </div>
-                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-primary/20 text-primary">
                       Multi-Column
                     </span>
                   </div>
@@ -633,19 +633,19 @@ export function PlacementReportModal({
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Placement %</div>
                 <div className="text-lg font-black text-primary">{stats.placementRate}%</div>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+              <div className="p-3 rounded-xl bg-card border border-border">
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Placed</div>
-                <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                <div className="text-lg font-black text-primary">
                   {stats.placedCount} / {stats.total}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-indigo-500/5 border border-indigo-500/20">
+              <div className="p-3 rounded-xl bg-card border border-border">
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Mean CTC</div>
-                <div className="text-lg font-black text-indigo-600 dark:text-indigo-400">₹{stats.meanCtc} LPA</div>
+                <div className="text-lg font-black text-foreground">₹{stats.meanCtc} LPA</div>
               </div>
-              <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
+              <div className="p-3 rounded-xl bg-card border border-border">
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Highest Offer</div>
-                <div className="text-lg font-black text-amber-600 dark:text-amber-400">₹{stats.highestCtc} LPA</div>
+                <div className="text-lg font-black text-primary">₹{stats.highestCtc} LPA</div>
               </div>
             </div>
 
@@ -658,7 +658,7 @@ export function PlacementReportModal({
                 <Button
                   size="sm"
                   onClick={() => setViewMode("PDF_PREVIEW")}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2 shadow-md"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 shadow-md"
                 >
                   <Eye className="w-4 h-4" />
                   <span>Preview &amp; Download Visual PDF Report</span>
@@ -668,7 +668,7 @@ export function PlacementReportModal({
                   size="sm"
                   onClick={handleDownloadFile}
                   disabled={isDownloading}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 shadow-md"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 shadow-md"
                 >
                   <Download className="w-4 h-4" />
                   <span>{isDownloading ? "Generating..." : `Download ${format.toUpperCase()}`}</span>
@@ -701,12 +701,12 @@ export function PlacementReportModal({
                   }}
                   className="h-8 text-xs font-semibold gap-1.5"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Export Excel (.xlsx)
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-primary" /> Export Excel (.xlsx)
                 </Button>
                 <Button
                   size="sm"
                   onClick={handlePrintPdf}
-                  className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 shadow-md"
+                  className="h-8 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-md"
                 >
                   <Printer className="w-3.5 h-3.5" /> Save / Print as PDF
                 </Button>

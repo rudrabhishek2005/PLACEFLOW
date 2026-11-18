@@ -173,8 +173,8 @@ export function LiveNotificationToaster() {
           toast.title?.toLowerCase().includes("job");
 
         // Styling based on category
-        let badgeColor = "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20";
-        let cardBorder = "border-indigo-500/30 shadow-indigo-500/10";
+        let badgeColor = "bg-primary/10 text-primary border-primary/20";
+        let cardBorder = "border-border shadow-primary/5";
         let IconComponent = Bell;
         let categoryLabel = "Notification";
         let ctaText = "View Details";
@@ -192,14 +192,14 @@ export function LiveNotificationToaster() {
           categoryLabel = "Campus Enquiry";
           ctaText = toast.link?.includes("admin") ? "Answer Enquiry" : "View Placement Answer";
         } else if (isDrive) {
-          badgeColor = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
-          cardBorder = "border-emerald-500/40 shadow-emerald-500/15";
+          badgeColor = "bg-primary/15 text-primary border-primary/30";
+          cardBorder = "border-primary/40 shadow-primary/15";
           IconComponent = Briefcase;
           categoryLabel = "Placement Drive";
           ctaText = "View Drive";
         } else if (toast.type === "SUCCESS") {
-          badgeColor = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
-          cardBorder = "border-emerald-500/40 shadow-emerald-500/15";
+          badgeColor = "bg-primary/15 text-primary border-primary/30";
+          cardBorder = "border-primary/40 shadow-primary/15";
           IconComponent = CheckCircle2;
           categoryLabel = "Update";
         } else if (toast.type === "WARNING") {
@@ -231,7 +231,7 @@ export function LiveNotificationToaster() {
                     : isEnquiry
                     ? "bg-sky-500"
                     : isDrive
-                    ? "bg-emerald-500"
+                    ? "bg-primary"
                     : "bg-primary"
                 }`}
                 style={{ width: `${progressPercent}%` }}
@@ -278,14 +278,14 @@ export function LiveNotificationToaster() {
                 {toast.link ? (
                   <button
                     onClick={() => handleAction(toast)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] ${
                       isCgpa
-                        ? "bg-amber-600 hover:bg-amber-700 shadow-amber-500/25"
+                        ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-500/25"
                         : isEnquiry
-                        ? "bg-sky-600 hover:bg-sky-700 shadow-sky-500/25"
+                        ? "bg-sky-600 hover:bg-sky-700 text-white shadow-sky-500/25"
                         : isDrive
-                        ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25"
-                        : "bg-primary hover:bg-primary/90 shadow-primary/25"
+                        ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/25"
+                        : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/25"
                     }`}
                   >
                     <span>{ctaText}</span>

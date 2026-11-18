@@ -119,11 +119,11 @@ export default function StudentCompaniesPage() {
   const getTierBadge = (tier: string) => {
     switch (tier) {
       case "TIER_1_SUPER_DREAM":
-        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
+        return "bg-amber-500/15 text-amber-500 border-amber-500/30 font-mono";
       case "TIER_2_DREAM":
-        return "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       default:
-        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
+        return "bg-muted text-muted-foreground border-border font-mono";
     }
   };
 
@@ -141,13 +141,12 @@ export default function StudentCompaniesPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Visual Hero Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900/40 via-purple-900/20 to-card border border-indigo-500/20 p-6 sm:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-12 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
               <Compass className="w-3.5 h-3.5" />
               <span>Campus Recruiter Directory</span>
             </div>
@@ -166,7 +165,7 @@ export default function StudentCompaniesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search companies, sector, city..."
-              className="pl-10 h-10 text-xs rounded-xl bg-background/80 border-border/80 focus-visible:ring-indigo-500 backdrop-blur-md shadow-xs"
+              className="pl-10 h-10 text-xs rounded-xl bg-background border-border focus-visible:ring-primary shadow-xs"
             />
           </div>
         </div>
@@ -303,10 +302,10 @@ export default function StudentCompaniesPage() {
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block font-mono">
                     Campus Hires
                   </span>
-                  <span className="font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">
+                  <span className="font-extrabold text-primary font-mono text-sm">
                     {comp.lastYearHires > 0 ? `${comp.lastYearHires} Offers` : "Visiting"}
                   </span>
                 </div>
@@ -377,13 +376,13 @@ export default function StudentCompaniesPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-card border border-indigo-500/20 flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-muted/40 border border-border flex items-center justify-between">
                 <div>
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400 block text-sm">Active Campus Drives</span>
+                  <span className="font-bold text-primary block text-sm">Active Campus Drives</span>
                   <span className="text-muted-foreground text-[11px]">Check eligibility and submit 1-click application</span>
                 </div>
                 <Link href="/student/drives">
-                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold gap-1.5 shadow-md rounded-xl">
+                  <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 shadow-xs rounded-xl">
                     View Drives <ArrowRight className="w-3.5 h-3.5" />
                   </Button>
                 </Link>

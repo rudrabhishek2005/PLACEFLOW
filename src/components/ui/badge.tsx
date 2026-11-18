@@ -8,17 +8,17 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-border bg-secondary text-foreground",
+          "border-primary/30 bg-primary/10 text-primary font-semibold",
         secondary:
-          "border-border/60 bg-muted text-muted-foreground",
+          "border-border bg-muted text-muted-foreground",
         success:
-          "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold",
+          "border-primary/40 bg-primary/15 text-primary font-semibold",
         warning:
-          "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold",
+          "border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold",
         destructive:
-          "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400 font-semibold",
+          "border-rose-500/30 bg-rose-500/10 text-rose-400 font-semibold",
         outline:
-          "border-border text-foreground bg-card",
+          "border-border text-foreground bg-card/60",
       },
       size: {
         default: "text-[11px] px-2 py-0.5",

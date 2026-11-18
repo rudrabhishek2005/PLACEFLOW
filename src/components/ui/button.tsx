@@ -6,17 +6,17 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs",
-        outline:
-          "border-border bg-card hover:bg-muted hover:text-foreground text-foreground shadow-2xs",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border/60",
+          "bg-secondary text-foreground border border-primary/40 hover:border-primary hover:bg-secondary/80",
+        outline:
+          "border-border bg-card hover:bg-muted hover:border-primary/50 hover:text-primary text-foreground shadow-2xs",
         ghost:
-          "hover:bg-muted hover:text-foreground",
+          "hover:bg-muted hover:text-primary",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 shadow-2xs",
         link: "text-primary underline-offset-4 hover:underline",

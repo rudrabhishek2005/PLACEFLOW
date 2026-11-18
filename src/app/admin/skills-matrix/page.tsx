@@ -219,7 +219,7 @@ export default function SkillsMatrixPage() {
               onClick={() => handleExportMatches(students, "institutional_skills_data")}
               className="text-xs rounded-xl border-border hover:bg-muted"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> Export Skills Index
+              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-primary" /> Export Skills Index
             </Button>
           </div>
         </div>
@@ -349,13 +349,13 @@ export default function SkillsMatrixPage() {
                   step="0.5"
                   value={minProfileScore}
                   onChange={(e) => setMinProfileScore(Number(e.target.value))}
-                  className="w-full accent-emerald-600 cursor-pointer"
+                  className="w-full accent-primary cursor-pointer"
                 />
               </div>
 
               <Button
                 onClick={() => setHasSearchedMatrix(true)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs px-6"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-xs px-6"
               >
                 <Search className="w-3.5 h-3.5 mr-1.5" /> Search skills
               </Button>
@@ -366,7 +366,7 @@ export default function SkillsMatrixPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Showing {filteredSkills.length} Institutional Skills with Score &ge; {minProfileScore}</span>
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="font-semibold text-primary">
                 Sorted by Student Frequency & Verification
               </span>
             </div>
@@ -388,14 +388,14 @@ export default function SkillsMatrixPage() {
                       setSingleSkillQuery(sk.name);
                       setActiveTab("SINGLE");
                     }}
-                    className="group p-4 rounded-2xl bg-card border border-border/80 hover:border-emerald-500/50 hover:shadow-md transition-all cursor-pointer space-y-2.5 relative overflow-hidden"
+                    className="group p-4 rounded-2xl bg-card border border-border/80 hover:border-primary/50 hover:shadow-md transition-all cursor-pointer space-y-2.5 relative overflow-hidden"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                           {sk.category}
                         </span>
-                        <h3 className="font-extrabold text-sm text-foreground group-hover:text-emerald-600 transition-colors">
+                        <h3 className="font-extrabold text-sm text-foreground group-hover:text-primary transition-colors">
                           {sk.name}
                         </h3>
                       </div>
@@ -414,7 +414,7 @@ export default function SkillsMatrixPage() {
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
                         <div
-                          className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                          className="h-full bg-primary rounded-full transition-all duration-500"
                           style={{ width: `${(sk.avgScore / 10) * 100}%` }}
                         />
                       </div>
@@ -425,7 +425,7 @@ export default function SkillsMatrixPage() {
                         <Users className="w-3.5 h-3.5 text-primary" />
                         <span>{sk.studentCount.toLocaleString()} Verified Students</span>
                       </div>
-                      <span className="text-emerald-600 dark:text-emerald-400 group-hover:translate-x-1 transition-transform flex items-center font-semibold">
+                      <span className="text-primary group-hover:translate-x-1 transition-transform flex items-center font-semibold">
                         Inspect &rarr;
                       </span>
                     </div>
@@ -549,7 +549,7 @@ export default function SkillsMatrixPage() {
                                 key={idx}
                                 className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                   singleSkillQuery && sk.toLowerCase().includes(singleSkillQuery.toLowerCase())
-                                    ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold"
+                                    ? "bg-primary/20 text-primary font-bold font-mono"
                                     : "bg-muted text-muted-foreground"
                                 }`}
                               >
@@ -560,11 +560,11 @@ export default function SkillsMatrixPage() {
                         </td>
                         <td className="py-3 px-4">
                           {s.isPlaced ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 font-mono">
                               Placed
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground border border-border">
                               Available
                             </span>
                           )}
@@ -633,7 +633,7 @@ export default function SkillsMatrixPage() {
               {multiSkillsList.map((sk) => (
                 <span
                   key={sk}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-bold flex items-center gap-1.5 font-mono"
                 >
                   <Code2 className="w-3.5 h-3.5" />
                   {sk}
@@ -704,7 +704,7 @@ export default function SkillsMatrixPage() {
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                               matchPct >= 80
-                                ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                ? "bg-primary/10 text-primary border border-primary/20 font-mono"
                                 : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
                             }`}
                           >
@@ -724,7 +724,7 @@ export default function SkillsMatrixPage() {
                           setShortlistStudent(s);
                           setShortlistSuccess(false);
                         }}
-                        className="text-xs h-7 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                        className="text-xs h-7 px-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
                       >
                         Fast Track to Drive
                       </Button>
@@ -751,14 +751,14 @@ export default function SkillsMatrixPage() {
 
           {shortlistSuccess ? (
             <div className="py-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-600 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-primary/20 text-primary flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h4 className="font-bold text-sm text-foreground">Candidate Shortlisted!</h4>
               <p className="text-xs text-muted-foreground">
                 Notification dispatched to {shortlistStudent?.name} with round guidelines.
               </p>
-              <Button size="sm" onClick={() => setShortlistStudent(null)} className="mt-2 text-xs rounded-xl">
+              <Button size="sm" onClick={() => setShortlistStudent(null)} className="mt-2 text-xs rounded-xl bg-primary text-primary-foreground font-bold">
                 Done
               </Button>
             </div>
@@ -790,7 +790,7 @@ export default function SkillsMatrixPage() {
                 <Button
                   size="sm"
                   onClick={() => setShortlistSuccess(true)}
-                  className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  className="rounded-xl text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                 >
                   Confirm Shortlist
                 </Button>

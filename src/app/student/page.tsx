@@ -149,7 +149,7 @@ export default function StudentDashboardPage() {
             </Link>
             <Link href="/student/tracker">
               <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium gap-1.5 shadow-2xs">
-                <FileCheck className="w-3.5 h-3.5 text-emerald-600" /> Track Stages
+                <FileCheck className="w-3.5 h-3.5 text-primary" /> Track Stages
               </Button>
             </Link>
             <Button
@@ -204,20 +204,20 @@ export default function StudentDashboardPage() {
       {/* 4 Key Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: CGPA */}
-        <Card className="border border-border/80 shadow-xs bg-card rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider">
               Academic CGPA
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Award className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center font-bold">
+              <Award className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-foreground">{activeStudent.cgpa.toFixed(2)}</div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground">{activeStudent.cgpa.toFixed(2)}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1.5">
               <span>Backlogs:</span>
-              <strong className={`font-mono font-bold ${activeStudent.activeBacklogs === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"}`}>
+              <strong className={`font-mono font-bold ${activeStudent.activeBacklogs === 0 ? "text-primary" : "text-rose-500"}`}>
                 {activeStudent.activeBacklogs}
               </strong>
               {activeStudent.activeBacklogs === 0 && (
@@ -228,20 +228,20 @@ export default function StudentDashboardPage() {
         </Card>
 
         {/* Metric 2: Applications */}
-        <Card className="border border-border/80 shadow-xs bg-card rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider">
               Applications
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <FileCheck className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center">
+              <FileCheck className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-foreground">{studentApps.length}</div>
-            <p className="text-xs text-muted-foreground mt-2">
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground">{studentApps.length}</div>
+            <p className="text-xs text-muted-foreground mt-1.5">
               <span>Active in pipeline: </span>
-              <strong className="text-foreground font-mono">
+              <strong className="text-primary font-mono">
                 {studentApps.filter((a) => a.status === "IN_PROGRESS" || a.status === "SHORTLISTED" || a.status === "APPLIED").length}
               </strong>
             </p>
@@ -249,30 +249,41 @@ export default function StudentDashboardPage() {
         </Card>
 
         {/* Metric 3: Eligible Drives */}
-        <Card className="border border-border/80 shadow-xs bg-card rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider">
               Eligible Drives
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <Briefcase className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <Briefcase className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">{eligibleDrives.length}</div>
-            <p className="text-xs text-muted-foreground mt-2">
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-primary">{eligibleDrives.length}</div>
+            <p className="text-xs text-muted-foreground mt-1.5">
               Matched with {activeStudent.branch} criteria
             </p>
           </CardContent>
         </Card>
 
         {/* Metric 4: Dream Offers */}
-        <Card className="border border-border/80 shadow-xs bg-card rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider">
               Dream Tier Openings
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center">
+              <Flame className="w-4 h-4 text-primary" />
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground">{dreamDrivesCount}</div>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              High-value placement tracks
+            </p>
+          </CardContent>
+        </Card>
+      </div>
               <Sparkles className="w-4.5 h-4.5" />
             </div>
           </CardHeader>

@@ -76,7 +76,7 @@ export default function AdminPoliciesPage() {
     stipendMin: "₹25,000 / month",
     maxOffers: "1",
     upgradeRule: "",
-    color: "border-indigo-500/30 bg-indigo-500/5 text-indigo-600",
+    color: "border-primary/30 bg-primary/5 text-primary",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -110,7 +110,7 @@ export default function AdminPoliciesPage() {
       stipendMin: "₹35,000 / month",
       maxOffers: "1",
       upgradeRule: "Can apply with at least 50% enhancement over existing offer.",
-      color: "border-purple-500/30 bg-purple-500/5 text-purple-600",
+      color: "border-primary/30 bg-primary/5 text-primary",
     });
     setIsModalOpen(true);
   };
@@ -272,10 +272,10 @@ export default function AdminPoliciesPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-amber-600/10 via-indigo-600/5 to-background border border-amber-500/20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-amber-600 text-white shadow-md">
+            <span className="p-2 rounded-xl bg-primary text-primary-foreground shadow-md">
               <ShieldCheck className="w-5 h-5" />
             </span>
             <h1 className="text-2xl font-black tracking-tight">Placement Policy & Rules Desk</h1>
@@ -288,7 +288,7 @@ export default function AdminPoliciesPage() {
         <div className="flex items-center gap-3">
           <Button
             onClick={openCreateModal}
-            className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shadow-sm"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 shadow-sm"
           >
             <PlusCircle className="w-4 h-4" /> Add Placement Tier
           </Button>
@@ -296,7 +296,7 @@ export default function AdminPoliciesPage() {
       </div>
 
       {feedbackMsg && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-semibold flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" /> {feedbackMsg}
           </span>
@@ -392,7 +392,7 @@ export default function AdminPoliciesPage() {
       <Card className="rounded-2xl border-border shadow-xs">
         <CardHeader>
           <CardTitle className="text-base font-bold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-600" /> Global Placement Regulations & Multipliers
+            <Sparkles className="w-4 h-4 text-primary" /> Global Placement Regulations & Multipliers
           </CardTitle>
           <CardDescription className="text-xs">
             These parameters govern the automated eligibility engine and student portal rules.
@@ -481,7 +481,7 @@ export default function AdminPoliciesPage() {
             <Button
               onClick={handleSaveRules}
               disabled={isSubmitting}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5"
             >
               <Save className="w-3.5 h-3.5" /> Save Institutional Regulations
             </Button>

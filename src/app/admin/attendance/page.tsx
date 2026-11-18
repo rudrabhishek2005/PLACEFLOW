@@ -177,10 +177,10 @@ export default function AdminAttendanceDeskPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-emerald-600/10 via-indigo-600/5 to-background border border-emerald-500/20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-600 text-white shadow-md">
+            <span className="p-2 rounded-xl bg-primary text-primary-foreground shadow-md">
               <QrCode className="w-5 h-5" />
             </span>
             <h1 className="text-2xl font-black tracking-tight">
@@ -193,17 +193,17 @@ export default function AdminAttendanceDeskPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center gap-1.5">
+          <span className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5 font-mono">
             <UserCheck className="w-4 h-4" /> Live Verification Terminal
           </span>
         </div>
       </div>
 
       {/* QR Scanner / Check-in Terminal Card */}
-      <Card className="rounded-2xl border-emerald-500/30 bg-emerald-500/5 shadow-xs">
+      <Card className="rounded-2xl border-border bg-card shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold flex items-center gap-2 text-foreground">
-            <QrCode className="w-5 h-5 text-emerald-600" /> Digital Hall Pass / QR Scanner Check-in
+            <QrCode className="w-5 h-5 text-primary" /> Digital Hall Pass / QR Scanner Check-in
           </CardTitle>
           <CardDescription className="text-xs">
             Scan student&apos;s digital QR pass token or enter their Roll Number to verify and mark attendance.
@@ -217,7 +217,7 @@ export default function AdminAttendanceDeskPage() {
               placeholder="Paste QR pass token or enter Roll Number..."
               className="text-xs bg-background"
             />
-            <Button type="submit" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shrink-0">
+            <Button type="submit" size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 shrink-0">
               <ShieldCheck className="w-4 h-4" /> Check-in & Verify
             </Button>
           </form>
@@ -226,13 +226,13 @@ export default function AdminAttendanceDeskPage() {
             <div
               className={`p-3.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
                 qrScanResult.success
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
+                  ? "bg-primary/10 border-primary/30 text-primary"
                   : "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400"
               }`}
             >
               <div className="flex items-center gap-2">
                 {qrScanResult.success ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                 ) : (
                   <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 )}
@@ -305,7 +305,7 @@ export default function AdminAttendanceDeskPage() {
                     Branch: {c.branch} · CGPA: {c.cgpa}
                   </span>
                   {c.status === "SELECTED" && (
-                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center gap-1 font-mono">
                       <Award className="w-3 h-3" /> Offer Selected
                     </span>
                   )}
@@ -331,10 +331,10 @@ export default function AdminAttendanceDeskPage() {
                     <div
                       className={`h-full transition-all ${
                         c.status === "SELECTED"
-                          ? "bg-emerald-500"
+                          ? "bg-primary"
                           : c.status === "REJECTED"
                           ? "bg-rose-500"
-                          : "bg-indigo-600"
+                          : "bg-primary/70"
                       }`}
                       style={{ width: `${(c.currentRound / 5) * 100}%` }}
                     />
@@ -345,7 +345,7 @@ export default function AdminAttendanceDeskPage() {
                 <div className="flex items-center gap-2 pt-1 text-xs">
                   <span className="font-semibold text-muted-foreground">Gate Attendance:</span>
                   {c.attendanceVerified ? (
-                    <span className="inline-flex items-center gap-1 font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20 text-[11px]">
+                    <span className="inline-flex items-center gap-1 font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 text-[11px] font-mono">
                       <CheckCircle2 className="w-3 h-3" /> Verified / Present
                     </span>
                   ) : (
@@ -371,7 +371,7 @@ export default function AdminAttendanceDeskPage() {
                   <Button
                     size="sm"
                     onClick={() => handleAdvanceStage(c.id)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1"
                   >
                     Advance to Round {c.currentRound + 1} <ArrowRight className="w-3.5 h-3.5" />
                   </Button>

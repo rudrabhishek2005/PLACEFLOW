@@ -198,7 +198,7 @@ export function AtsScoreModal({
               <div>
                 <CardTitle className="text-base font-bold flex items-center gap-2">
                   AI ATS Resume &amp; JD Matcher
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                     Live Analyzer
                   </span>
                 </CardTitle>
@@ -277,7 +277,7 @@ export function AtsScoreModal({
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                               result.score >= 80
-                                ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                ? "bg-primary/10 text-primary border border-primary/20"
                                 : result.score >= 60
                                 ? "bg-amber-500/10 text-amber-600 border border-amber-500/20"
                                 : "bg-red-500/10 text-red-600 border border-red-500/20"
@@ -305,7 +305,7 @@ export function AtsScoreModal({
                   {/* Scanned Uploaded Resume Status Banner */}
                   <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                         <FileText className="w-4 h-4" />
                       </div>
                       <div>
@@ -365,13 +365,13 @@ export function AtsScoreModal({
                       <div className="p-3.5 rounded-xl bg-card border border-border shadow-2xs space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold flex items-center gap-1.5">
-                            <Layers className="w-3.5 h-3.5 text-indigo-500" /> Frameworks &amp; Tools
+                            <Layers className="w-3.5 h-3.5 text-primary" /> Frameworks &amp; Tools
                           </span>
                           <span className="font-mono font-bold">{result.categoryScores.frameworksAndTools}%</span>
                         </div>
                         <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                            className="h-full bg-primary rounded-full transition-all duration-500"
                             style={{ width: `${result.categoryScores.frameworksAndTools}%` }}
                           />
                         </div>
@@ -380,13 +380,13 @@ export function AtsScoreModal({
                       <div className="p-3.5 rounded-xl bg-card border border-border shadow-2xs space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold flex items-center gap-1.5">
-                            <Brain className="w-3.5 h-3.5 text-emerald-500" /> CS Foundations &amp; Architecture
+                            <Brain className="w-3.5 h-3.5 text-primary" /> CS Foundations &amp; Architecture
                           </span>
                           <span className="font-mono font-bold">{result.categoryScores.coreFoundations}%</span>
                         </div>
                         <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                            className="h-full bg-primary rounded-full transition-all duration-500"
                             style={{ width: `${result.categoryScores.coreFoundations}%` }}
                           />
                         </div>
@@ -423,7 +423,7 @@ export function AtsScoreModal({
                     </div>
 
                     {result.missingKeywords.length === 0 ? (
-                      <p className="text-xs text-emerald-600 font-semibold p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                      <p className="text-xs text-primary font-semibold p-3 rounded-lg bg-primary/10 border border-primary/20">
                         🎉 Outstanding! You have covered all high-priority keywords extracted from this Job Description.
                       </p>
                     ) : (
@@ -446,7 +446,7 @@ export function AtsScoreModal({
                   {/* Matched Keywords */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
+                      <h4 className="text-xs font-bold text-primary flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" /> Matched In Your Profile ({result.matchedKeywords.length})
                       </h4>
                       <span className="text-[11px] text-muted-foreground">Found in verified skills or resume</span>
@@ -461,9 +461,9 @@ export function AtsScoreModal({
                         {result.matchedKeywords.map((kw) => (
                           <span
                             key={kw}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shadow-2xs uppercase"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-primary/10 text-primary border border-primary/20 shadow-2xs uppercase"
                           >
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            <CheckCircle2 className="w-3 h-3 text-primary" />
                             {kw}
                           </span>
                         ))}
@@ -476,7 +476,7 @@ export function AtsScoreModal({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-foreground">Current Active Skills ({activeSkillsList.length})</span>
                       {saveSuccess ? (
-                        <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                        <span className="text-[11px] font-bold text-primary flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" /> Saved to Profile!
                         </span>
                       ) : (

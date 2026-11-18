@@ -109,7 +109,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
   const getIcon = () => {
     switch (item.type) {
       case "success":
-        return <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />;
+        return <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />;
       case "error":
         return <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />;
       default:
@@ -134,7 +134,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
               item.action?.onClick();
               onDismiss();
             }}
-            className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline px-2 py-1 rounded-lg bg-emerald-500/10 cursor-pointer transition-colors"
+            className="flex items-center gap-1 text-xs font-bold text-primary hover:underline px-2 py-1 rounded-lg bg-primary/10 border border-primary/20 cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
             {item.action.label}

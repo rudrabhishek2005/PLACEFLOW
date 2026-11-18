@@ -371,7 +371,7 @@ export default function StudentDrivesPage() {
 
         <div className="flex items-center gap-2">
           <Link href="/student/salary-calculator">
-            <Button variant="outline" size="sm" className="text-xs font-bold gap-1.5 rounded-xl border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 shadow-xs">
+            <Button variant="outline" size="sm" className="text-xs font-bold gap-1.5 rounded-xl border-primary/40 text-primary hover:bg-primary/10 shadow-xs">
               <Calculator className="w-3.5 h-3.5" />
               <span>CTC &amp; In-Hand Calculator</span>
             </Button>
@@ -415,8 +415,8 @@ export default function StudentDrivesPage() {
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
                 filterEligibility === "ELIGIBLE"
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20"
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" /> ✓ Eligible ({eligibleDrivesCount})
@@ -443,8 +443,8 @@ export default function StudentDrivesPage() {
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
                 selectedAppStatus === "APPLIED"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20"
+                  ? "bg-secondary text-primary border border-primary shadow-sm"
+                  : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
             >
               <CheckSquare className="w-3.5 h-3.5" /> Applied ({appliedDrivesCount})
@@ -588,7 +588,7 @@ export default function StudentDrivesPage() {
               onClick={() => setApplyingDrive(drive)}
               className={`glow-card border-border/80 hover:border-primary/60 shadow-xs hover:shadow-lg flex flex-col justify-between rounded-3xl bg-card cursor-pointer transition-all duration-300 hover:-translate-y-1 overflow-hidden relative ${
                 drive.isDreamOffer ? "border-t-4 border-t-amber-500" : "border-t-4 border-t-primary"
-              } ${hasApplied ? "ring-2 ring-emerald-500/30" : ""}`}
+              } ${hasApplied ? "ring-2 ring-primary/40" : ""}`}
             >
               <CardHeader className="p-5 pb-2">
                 <div className="flex items-start justify-between gap-3">
@@ -620,7 +620,7 @@ export default function StudentDrivesPage() {
                     </div>
                   </div>
 
-                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full shrink-0 shadow-2xs">
+                  <span className="text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-3 py-1 rounded-full shrink-0 shadow-2xs">
                     ₹{drive.ctcRange || (drive.ctcLpa ? `${drive.ctcLpa} LPA` : "Competitive")}
                   </span>
                 </div>
@@ -680,8 +680,8 @@ export default function StudentDrivesPage() {
                       <span>Applications closed on {formattedDeadline}.</span>
                     </div>
                   ) : isEligible ? (
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20 shadow-2xs">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 p-2.5 rounded-xl border border-primary/20 shadow-2xs">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-primary" />
                       <span>✓ Fully Eligible • CGPA ≥ {drive.minCgpa}, Backlogs ≤ {drive.maxBacklogs}</span>
                     </div>
                   ) : (
@@ -836,8 +836,8 @@ export default function StudentDrivesPage() {
                         </span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
-                          <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                          CTC: <strong className="text-emerald-600 font-bold">₹{applyingDrive.ctcRange || (applyingDrive.ctcLpa ? `${applyingDrive.ctcLpa} LPA` : "Competitive")}</strong>
+                          <DollarSign className="w-3.5 h-3.5 text-primary" />
+                          CTC: <strong className="text-primary font-mono font-bold">₹{applyingDrive.ctcRange || (applyingDrive.ctcLpa ? `${applyingDrive.ctcLpa} LPA` : "Competitive")}</strong>
                         </span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
@@ -869,7 +869,7 @@ export default function StudentDrivesPage() {
                   <div
                     className={`p-4 rounded-2xl font-bold flex items-center gap-3 animate-in fade-in-50 ${
                       applyFeedback.success
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-sm"
+                        ? "bg-primary/10 text-primary border border-primary/20 shadow-sm"
                         : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 shadow-sm"
                     }`}
                   >
@@ -940,7 +940,7 @@ export default function StudentDrivesPage() {
                     <span
                       className={`px-3 py-1 rounded-full text-[11px] font-extrabold border shadow-2xs flex items-center gap-1.5 ${
                         isEligible
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                          ? "bg-primary/10 text-primary border-primary/30"
                           : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30"
                       }`}
                     >
@@ -977,8 +977,8 @@ export default function StudentDrivesPage() {
                           <td className="p-3 font-mono font-bold text-foreground">{activeStudent.cgpa}</td>
                           <td className="p-3 text-right">
                             {activeStudent.cgpa >= applyingDrive.minCgpa ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md text-[11px]">
-                                <CheckCircle2 className="w-3 h-3" /> Met
+                              <span className="inline-flex items-center gap-1 text-primary font-bold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md text-[11px]">
+                                <CheckCircle2 className="w-3 h-3 text-primary" /> Met
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md text-[11px]">
@@ -1001,8 +1001,8 @@ export default function StudentDrivesPage() {
                           <td className="p-3 font-bold text-foreground">{activeStudent.branch}</td>
                           <td className="p-3 text-right">
                             {!applyingDrive.eligibleBranches?.length || applyingDrive.eligibleBranches.includes(activeStudent.branch) ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md text-[11px]">
-                                <CheckCircle2 className="w-3 h-3" /> Met
+                              <span className="inline-flex items-center gap-1 text-primary font-bold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md text-[11px]">
+                                <CheckCircle2 className="w-3 h-3 text-primary" /> Met
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md text-[11px]">
@@ -1025,8 +1025,8 @@ export default function StudentDrivesPage() {
                           <td className="p-3 font-mono font-bold text-foreground">Class of {activeStudent.batch}</td>
                           <td className="p-3 text-right">
                             {!applyingDrive.eligibleBatches?.length || applyingDrive.eligibleBatches.includes(activeStudent.batch) ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md text-[11px]">
-                                <CheckCircle2 className="w-3 h-3" /> Met
+                              <span className="inline-flex items-center gap-1 text-primary font-bold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md text-[11px]">
+                                <CheckCircle2 className="w-3 h-3 text-primary" /> Met
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md text-[11px]">
@@ -1045,8 +1045,8 @@ export default function StudentDrivesPage() {
                           <td className="p-3 font-mono font-bold text-foreground">{activeStudent.activeBacklogs} backlog(s)</td>
                           <td className="p-3 text-right">
                             {activeStudent.activeBacklogs <= applyingDrive.maxBacklogs ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md text-[11px]">
-                                <CheckCircle2 className="w-3 h-3" /> Met
+                              <span className="inline-flex items-center gap-1 text-primary font-bold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md text-[11px]">
+                                <CheckCircle2 className="w-3 h-3 text-primary" /> Met
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md text-[11px]">
@@ -1066,8 +1066,8 @@ export default function StudentDrivesPage() {
                             <td className="p-3 font-mono font-bold text-foreground">{activeStudent.historyOfBacklogs || 0}</td>
                             <td className="p-3 text-right">
                               {applyingDrive.allowHistoryOfBacklogs || (activeStudent.historyOfBacklogs || 0) === 0 ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md text-[11px]">
-                                  <CheckCircle2 className="w-3 h-3" /> Met
+                                <span className="inline-flex items-center gap-1 text-primary font-bold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md text-[11px]">
+                                  <CheckCircle2 className="w-3 h-3 text-primary" /> Met
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md text-[11px]">
@@ -1138,7 +1138,7 @@ export default function StudentDrivesPage() {
                 <div className="space-y-3 pt-2 border-t border-border">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <h4 className="font-extrabold text-xs uppercase tracking-wider text-foreground flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-emerald-600" /> Attached Student Resume &amp; AI Analysis
+                      <FileText className="w-4 h-4 text-primary" /> Attached Student Resume &amp; AI Analysis
                     </h4>
                     <Button
                       size="sm"
@@ -1203,13 +1203,13 @@ export default function StudentDrivesPage() {
                     /* Case B: Resume Already Linked */
                     <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div>
                           <div className="font-bold text-foreground text-xs flex items-center gap-2">
                             <span>{activeStudent.resumeName || "Student_Resume.pdf"}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] border border-emerald-500/20">
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] border border-primary/20">
                               ✓ Attached
                             </span>
                           </div>
@@ -1292,7 +1292,7 @@ export default function StudentDrivesPage() {
                   </Button>
 
                   {hasApplied ? (
-                    <Button disabled variant="outline" size="sm" className="text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 rounded-xl">
+                    <Button disabled variant="outline" size="sm" className="text-xs font-bold bg-primary/10 text-primary border border-primary/30 rounded-xl">
                       <CheckCircle2 className="w-4 h-4 mr-1.5" /> Already Applied (Under Review)
                     </Button>
                   ) : isDeadlinePassed ? (
@@ -1335,7 +1335,7 @@ export default function StudentDrivesPage() {
           <Card className="w-full max-w-3xl border-border shadow-2xl animate-in zoom-in-95 h-[85vh] flex flex-col overflow-hidden bg-card">
             <CardHeader className="p-4 bg-muted/40 border-b border-border flex flex-row items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-emerald-600" />
+                <FileText className="w-4 h-4 text-primary" />
                 <CardTitle className="text-sm font-bold">
                   {activeStudent.resumeName || "Attached Student Resume"}
                 </CardTitle>

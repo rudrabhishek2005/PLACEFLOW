@@ -447,21 +447,21 @@ export default function SuperAdminUsersPage() {
             variant="outline"
             size="sm"
             onClick={handleExportUsersToExcel}
-            className="text-xs gap-1.5 shadow-2xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+            className="text-xs gap-1.5 shadow-2xs border-primary/40 text-foreground hover:bg-primary/10"
           >
-            <Download className="w-4 h-4 text-emerald-600" /> Export Excel
+            <Download className="w-4 h-4 text-primary" /> Export Excel
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsBulkModalOpen(true)}
-            className="text-xs gap-1.5 shadow-2xs border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+            className="text-xs gap-1.5 shadow-2xs border-primary/40 text-foreground hover:bg-primary/10"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Bulk Upload Users (.xlsx)
+            <FileSpreadsheet className="w-4 h-4 text-primary" /> Bulk Upload Users (.xlsx)
           </Button>
 
-          <Button size="sm" onClick={() => setIsModalOpen(true)} className="text-xs gap-1.5 shadow-xs">
+          <Button size="sm" onClick={() => setIsModalOpen(true)} className="text-xs gap-1.5 shadow-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
             <UserPlus className="w-4 h-4" /> Add User Account
           </Button>
         </div>
@@ -471,13 +471,13 @@ export default function SuperAdminUsersPage() {
       {feedback && (
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${feedback.success
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              ? "bg-primary/10 border-primary/30 text-primary"
               : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
             }`}
         >
           <div className="flex items-center gap-2">
             {feedback.success ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
             ) : (
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
             )}
@@ -491,11 +491,11 @@ export default function SuperAdminUsersPage() {
 
       {/* BULK EXCEL UPLOAD MODAL */}
       {isBulkModalOpen && (
-        <Card className="border-emerald-500/40 shadow-xl animate-in fade-in slide-in-from-top-4">
-          <CardHeader className="bg-emerald-500/5 border-b border-border">
+        <Card className="border-primary/40 shadow-xl animate-in fade-in slide-in-from-top-4">
+          <CardHeader className="bg-primary/5 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                <FileSpreadsheet className="w-5 h-5 text-primary" />
                 <CardTitle className="text-lg">Bulk Upload Users via Excel (.xlsx, .csv)</CardTitle>
               </div>
               <Button
@@ -561,7 +561,7 @@ export default function SuperAdminUsersPage() {
             </div>
 
             {/* Dropzone */}
-            <div className="relative border-2 border-dashed border-border hover:border-emerald-500/50 rounded-xl p-6 text-center transition-all bg-muted/20">
+            <div className="relative border-2 border-dashed border-border hover:border-primary/50 rounded-xl p-6 text-center transition-all bg-muted/20">
               <input
                 type="file"
                 accept=".xlsx, .xls, .csv"
@@ -570,7 +570,7 @@ export default function SuperAdminUsersPage() {
                 disabled={isParsingExcel || isSubmittingBulk}
               />
               <div className="flex flex-col items-center justify-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
                   {isParsingExcel ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
@@ -592,7 +592,7 @@ export default function SuperAdminUsersPage() {
             {parsedBulkUsers.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                     {parsedBulkUsers.length} Account(s) Ready to Onboard
                   </span>
                   <Button
@@ -627,10 +627,10 @@ export default function SuperAdminUsersPage() {
                           <td className="p-2.5">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === "SUPER_ADMIN"
-                                  ? "bg-purple-500/10 text-purple-600"
+                                  ? "bg-primary/15 text-primary border border-primary/25"
                                   : u.role === "COLLEGE_ADMIN"
-                                    ? "bg-indigo-500/10 text-indigo-600"
-                                    : "bg-emerald-500/10 text-emerald-600"
+                                    ? "bg-muted text-foreground border border-border"
+                                    : "bg-card text-muted-foreground border border-border"
                                 }`}
                             >
                               {u.role}
@@ -671,7 +671,7 @@ export default function SuperAdminUsersPage() {
               <Button
                 onClick={handleBulkUsersSubmit}
                 disabled={parsedBulkUsers.length === 0 || isSubmittingBulk}
-                className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
               >
                 {isSubmittingBulk ? (
                   <>
@@ -741,10 +741,10 @@ export default function SuperAdminUsersPage() {
               </div>
 
               {role === "COLLEGE_ADMIN" && (
-                <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs flex items-start gap-2.5">
-                  <Mail className="w-4 h-4 shrink-0 mt-0.5 text-indigo-600" />
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs flex items-start gap-2.5">
+                  <Mail className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
                   <div className="leading-relaxed">
-                    <strong>Campus Placement Officer Welcome Dispatch:</strong> This account will be created with <code className="font-bold bg-indigo-500/20 px-1 py-0.5 rounded-sm">ACTIVE</code> status. An automated official email containing login credentials (email &amp; secure temporary password) and portal sign-in instructions will be sent directly to their email address.
+                    <strong>Campus Placement Officer Welcome Dispatch:</strong> This account will be created with <code className="font-bold bg-primary/20 text-primary px-1 py-0.5 rounded-sm">ACTIVE</code> status. An automated official email containing login credentials (email &amp; secure temporary password) and portal sign-in instructions will be sent directly to their email address.
                   </div>
                 </div>
               )}
@@ -1053,15 +1053,15 @@ export default function SuperAdminUsersPage() {
 
                       <td className="p-3.5">
                         {u.role === "SUPER_ADMIN" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary border border-primary/25">
                             <Shield className="w-3 h-3" /> Super Admin
                           </span>
                         ) : u.role === "COLLEGE_ADMIN" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted text-foreground border border-border">
                             <School className="w-3 h-3" /> Placement Officer
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-card text-muted-foreground border border-border">
                             <GraduationCap className="w-3 h-3" /> Student
                           </span>
                         )}
@@ -1073,7 +1073,7 @@ export default function SuperAdminUsersPage() {
                             <Clock className="w-3 h-3" /> Pending Gmail
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
                             <CheckCircle2 className="w-3 h-3" /> Active
                           </span>
                         )}

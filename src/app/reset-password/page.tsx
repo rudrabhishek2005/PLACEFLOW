@@ -149,7 +149,7 @@ function ResetPasswordForm() {
 
         {success ? (
           <div className="space-y-4 py-3 text-center animate-in fade-in">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-full bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <div className="space-y-1">
@@ -229,7 +229,7 @@ function ResetPasswordForm() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <div className="flex items-center gap-2">
                   {hasMinLength ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                   ) : (
                     <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
@@ -239,7 +239,7 @@ function ResetPasswordForm() {
                 </div>
                 <div className="flex items-center gap-2">
                   {hasUppercase ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                   ) : (
                     <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
@@ -249,7 +249,7 @@ function ResetPasswordForm() {
                 </div>
                 <div className="flex items-center gap-2">
                   {hasLowercase ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                   ) : (
                     <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
@@ -259,7 +259,7 @@ function ResetPasswordForm() {
                 </div>
                 <div className="flex items-center gap-2">
                   {hasNumber ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                   ) : (
                     <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
@@ -269,7 +269,7 @@ function ResetPasswordForm() {
                 </div>
                 <div className="flex items-center gap-2">
                   {hasSpecial ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                   ) : (
                     <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
@@ -279,7 +279,7 @@ function ResetPasswordForm() {
                 </div>
                 <div className="flex items-center gap-2">
                   {passwordsMatch ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                   ) : (
                     <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}

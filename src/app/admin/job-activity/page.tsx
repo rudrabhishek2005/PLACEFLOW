@@ -169,13 +169,13 @@ export default function JobActivityPage() {
             onClick={handleExportExcel}
             className="text-xs font-semibold rounded-xl border-border hover:bg-muted"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Excel
+            <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-primary" /> Excel
           </Button>
 
           <Button
             size="sm"
             onClick={handleExportPdf}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl"
           >
             <FileText className="w-3.5 h-3.5 mr-1" /> PDF
           </Button>
@@ -273,9 +273,9 @@ export default function JobActivityPage() {
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border ${
                       act.actionType === "OFFER_RELEASED"
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                        ? "bg-primary/10 text-primary border-primary/20 font-mono"
                         : act.actionType === "SHORTLIST_ANNOUNCED"
-                        ? "bg-purple-500/10 text-purple-600 border-purple-500/20"
+                        ? "bg-primary/10 text-primary border-primary/20 font-mono"
                         : act.actionType === "INTERVIEW_SCHEDULED"
                         ? "bg-blue-500/10 text-blue-600 border-blue-500/20"
                         : "bg-muted text-muted-foreground border-border"

@@ -332,35 +332,35 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <footer className="text-xs text-muted-foreground flex items-center justify-between pt-6 border-t border-border/40">
+        <footer className="text-xs text-muted-foreground flex items-center justify-between pt-6 border-t border-border">
           <span>© 2026 PlaceFlow Inc.</span>
-          <span className="flex items-center gap-1 text-[11px]">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+          <span className="flex items-center gap-1 text-[11px] font-mono">
+            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
             256-bit TLS Encrypted
           </span>
         </footer>
       </div>
 
       {/* Right Column: Branded Visual Showcase (Desktop Only) */}
-      <div className="hidden lg:flex flex-1 flex-col justify-between p-12 lg:p-16 bg-muted/30 border-l border-border/60 relative overflow-hidden">
-        {/* Ambient Gradient Highlights */}
-        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-1/4 right-1/4 w-[350px] h-[350px] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="hidden lg:flex flex-1 flex-col justify-between p-12 lg:p-16 bg-muted/20 border-l border-border relative overflow-hidden">
+        {/* Subtle Brand Ambient Glow */}
+        <div className="absolute top-1/4 left-1/4 w-[360px] h-[360px] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-1/4 right-1/4 w-[320px] h-[320px] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground relative z-10">
-          <span className="px-3 py-1 rounded-full bg-card border border-border/80 shadow-2xs">
+          <span className="px-3 py-1 rounded-full bg-card border border-border shadow-2xs font-mono text-[11px] text-primary">
             University Placement Platform
           </span>
-          <span>Version 2.0 Production</span>
+          <span className="font-mono text-[11px]">Version 2.0 Production</span>
         </div>
 
         {/* Feature Highlights Card */}
         <div className="relative z-10 max-w-md mx-auto space-y-6 my-auto">
           <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-card border border-border text-primary flex items-center justify-center shadow-xs">
               <GraduationCap className="w-6 h-6" />
             </div>
-            <h2 className="text-2xl font-black tracking-tight text-foreground">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground font-heading">
               Everything you need to secure your next career step.
             </h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -369,39 +369,39 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <div className="p-4 rounded-xl bg-card border border-border shadow-xs flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-muted border border-border text-primary flex items-center justify-center shrink-0">
                 <Target className="w-5 h-5" />
               </div>
               <div>
-                <div className="font-bold text-xs text-foreground">Instant Eligibility Check</div>
+                <div className="font-semibold text-xs text-foreground">Instant Eligibility Check</div>
                 <div className="text-[11px] text-muted-foreground">Automated checks on CGPA, department, and active backlog rules.</div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="p-4 rounded-xl bg-card border border-border shadow-xs flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-muted border border-border text-primary flex items-center justify-center shrink-0">
                 <Zap className="w-5 h-5" />
               </div>
               <div>
-                <div className="font-bold text-xs text-foreground">Real-Time Shortlist Alerts</div>
+                <div className="font-semibold text-xs text-foreground">Real-Time Shortlist Alerts</div>
                 <div className="text-[11px] text-muted-foreground">Direct notices for assessments, interview slots, and selections.</div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <div className="p-4 rounded-xl bg-card border border-border shadow-xs flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-muted border border-border text-primary flex items-center justify-center shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
-                <div className="font-bold text-xs text-foreground">Isolated Campus Security</div>
+                <div className="font-semibold text-xs text-foreground">Isolated Campus Security</div>
                 <div className="text-[11px] text-muted-foreground">Each college operates in its own verified, secure academic workspace.</div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="text-[11px] text-muted-foreground relative z-10 text-center">
+        <div className="text-[11px] font-mono text-muted-foreground relative z-10 text-center">
           ISO/IEC 27001 standard data isolation • Multi-tenant university cloud
         </div>
       </div>
@@ -533,7 +533,7 @@ export default function LoginPage() {
                   <div
                     className={`p-3.5 rounded-2xl text-xs font-medium flex items-start gap-2.5 ${
                       forgotFeedback.success
-                        ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                        ? "bg-primary/10 border border-primary/20 text-primary"
                         : "bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400"
                     }`}
                   >

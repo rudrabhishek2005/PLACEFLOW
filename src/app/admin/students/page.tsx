@@ -396,8 +396,8 @@ function StudentsDirectoryContent() {
       {/* Haveloc Style Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Students</h1>
-          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-heading">Students</h1>
+          <p className="text-sm font-semibold text-primary font-mono mt-1">
             {totalStudentsCount} Students Listed across cohorts
           </p>
         </div>
@@ -421,7 +421,7 @@ function StudentsDirectoryContent() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="px-3 py-2 text-xs bg-transparent outline-hidden w-36 sm:w-52"
             />
-            <button className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 transition-colors">
+            <button className="bg-primary hover:bg-primary/90 text-primary-foreground p-2.5 transition-colors">
               <Search className="w-4 h-4" />
             </button>
           </div>
@@ -462,7 +462,7 @@ function StudentsDirectoryContent() {
         <select
           value={sortOption}
           onChange={(e) => setSortOption(e.target.value)}
-          className="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold outline-hidden shrink-0 cursor-pointer"
+          className="px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-mono font-bold outline-hidden shrink-0 cursor-pointer"
         >
           <option value="rollNo_asc">Roll Number (Asc)</option>
           <option value="rollNo_desc">Roll Number (Desc)</option>
@@ -571,15 +571,15 @@ function StudentsDirectoryContent() {
 
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono">
               Placed Students
             </CardTitle>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
-              <CheckCircle2 className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
+              <CheckCircle2 className="w-4 h-4 text-primary" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black text-emerald-600">{placedStudentsCount}</div>
+            <div className="text-2xl font-black text-primary font-mono">{placedStudentsCount}</div>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               {totalStudentsCount > 0 ? Math.round((placedStudentsCount / totalStudentsCount) * 100) : 0}% placement rate
             </p>
@@ -623,14 +623,14 @@ function StudentsDirectoryContent() {
           <CardHeader className="bg-primary/5 border-b border-border">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                <FileSpreadsheet className="w-5 h-5 text-primary" />
                 <CardTitle className="text-lg">Bulk Student Onboarding (Excel / CSV Engine)</CardTitle>
               </div>
               <div className="flex items-center gap-2">
                 <a
                   href="/api/templates/download?type=students&format=xlsx"
                   download="PlaceFlow_Student_Upload_Template.xlsx"
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> Download Template (.xlsx)
                 </a>
@@ -649,7 +649,7 @@ function StudentsDirectoryContent() {
           </CardHeader>
           <CardContent className="p-6 space-y-4">
             {importSuccessMessage ? (
-              <div className="p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 font-bold text-center flex items-center justify-center gap-2">
+              <div className="p-6 rounded-2xl bg-primary/10 border border-primary/30 text-primary font-bold text-center flex items-center justify-center gap-2">
                 <CheckCircle2 className="w-5 h-5" /> {importSuccessMessage}
               </div>
             ) : (
@@ -672,7 +672,7 @@ function StudentsDirectoryContent() {
                     className="hidden"
                     onChange={handleFileUpload}
                   />
-                  <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
                     <FileUp className="w-5 h-5" />
                   </div>
                   <div className="text-xs font-semibold">
@@ -704,7 +704,7 @@ function StudentsDirectoryContent() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold text-muted-foreground uppercase tracking-wider">
                       <span>Preview: {parsedPreview.length} Students Ready to Onboard</span>
-                      <span className="text-emerald-600 font-semibold normal-case">✓ Columns Verified</span>
+                      <span className="text-primary font-semibold normal-case">✓ Columns Verified</span>
                     </div>
                     <div className="max-h-52 overflow-y-auto rounded-lg border border-border">
                       <table className="w-full text-xs text-left">
@@ -729,7 +729,7 @@ function StudentsDirectoryContent() {
                               <td className="p-2 font-bold text-foreground">{row.cgpa}</td>
                               <td className="p-2">
                                 {row.activeBacklogs === 0 ? (
-                                  <span className="text-emerald-600">0</span>
+                                  <span className="text-primary font-bold">0</span>
                                 ) : (
                                   <span className="text-red-500 font-bold">{row.activeBacklogs}</span>
                                 )}
@@ -761,7 +761,7 @@ function StudentsDirectoryContent() {
                   <Button
                     onClick={handleBulkImportSubmit}
                     disabled={parsedPreview.length === 0 || isSubmitting || isProcessingFile}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                   >
                     {isSubmitting
                       ? "Onboarding..."
@@ -786,7 +786,7 @@ function StudentsDirectoryContent() {
               size="sm"
               onClick={handleBulkResendCredentials}
               disabled={isBulkSendingCredentials}
-              className="text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs"
+              className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-xs"
             >
               {isBulkSendingCredentials ? (
                 <>
@@ -816,7 +816,7 @@ function StudentsDirectoryContent() {
                 setBulkFreezeAction("UNFREEZE");
                 setIsBulkFreezeDialogOpen(true);
               }}
-              className="text-xs gap-1.5 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 font-semibold"
+              className="text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10 font-semibold"
             >
               <Unlock className="w-3.5 h-3.5" /> Unfreeze Selected
             </Button>
@@ -837,7 +837,7 @@ function StudentsDirectoryContent() {
         <div
           className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 animate-in fade-in ${
             emailFeedback.success
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
+              ? "bg-primary/10 border-primary/30 text-primary"
               : "bg-red-500/10 border-red-500/30 text-red-600"
           }`}
         >
@@ -991,7 +991,7 @@ function StudentsDirectoryContent() {
                       {visibleCols.placementStatus && (
                         <td className="p-3.5">
                           {student.isPlaced ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 font-mono">
                               <CheckCircle2 className="w-3 h-3" /> Placed ({student.placedPackageLpa || 8} LPA)
                             </span>
                           ) : student.isFrozen ? (
@@ -1012,7 +1012,7 @@ function StudentsDirectoryContent() {
                             variant="outline"
                             onClick={() => setInfoModalStudent(student)}
                             title="View student personal info, academic scores & resume"
-                            className="h-7 text-[11px] px-2.5 gap-1 border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 font-bold"
+                            className="h-7 text-[11px] px-2.5 gap-1 border-border text-foreground hover:border-primary hover:text-primary font-bold"
                           >
                             <Eye className="w-3 h-3" /> View Info
                           </Button>
@@ -1024,7 +1024,7 @@ function StudentsDirectoryContent() {
                               window.location.href = "/student";
                             }}
                             title={`Open student portal view as ${student.name}`}
-                            className="h-7 text-[11px] px-2.5 gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold"
+                            className="h-7 text-[11px] px-2.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold"
                           >
                             <GraduationCap className="w-3 h-3" /> Portal
                           </Button>
@@ -1048,7 +1048,7 @@ function StudentsDirectoryContent() {
                               size="sm"
                               variant="outline"
                               onClick={() => handleUnfreezeStudent(student)}
-                              className="h-7 text-[11px] px-2.5 gap-1 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 font-bold"
+                              className="h-7 text-[11px] px-2.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold"
                             >
                               <Unlock className="w-3 h-3" /> Unfreeze
                             </Button>
@@ -1059,7 +1059,7 @@ function StudentsDirectoryContent() {
                               onClick={() => setFreezeTargetStudent(student)}
                               className="h-7 text-[11px] px-2.5 gap-1 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 font-semibold"
                             >
-                              <Snowflake className="w-3 h-3" /> Freeze Drives
+                              <Snowflake className="w-3.5 h-3.5" /> Freeze Drives
                             </Button>
                           )}
                         </div>
@@ -1160,7 +1160,7 @@ function StudentsDirectoryContent() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                    {bulkFreezeAction === "FREEZE" ? <Snowflake className="w-5 h-5 text-cyan-600" /> : <Unlock className="w-5 h-5 text-emerald-600" />}
+                    {bulkFreezeAction === "FREEZE" ? <Snowflake className="w-5 h-5 text-cyan-600" /> : <Unlock className="w-5 h-5 text-primary" />}
                   </div>
                   <div>
                     <CardTitle className="text-base font-bold text-foreground">
@@ -1210,7 +1210,7 @@ function StudentsDirectoryContent() {
                   )}
                 </>
               ) : (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary leading-relaxed">
                   This will unfreeze the accounts of all <strong>{selectedStudentIds.length}</strong> selected students and immediately restore their placement drive visibility.
                 </div>
               )}
@@ -1231,7 +1231,7 @@ function StudentsDirectoryContent() {
                   className={`text-xs font-bold gap-1.5 shadow-sm ${
                     bulkFreezeAction === "FREEZE"
                       ? "bg-cyan-600 hover:bg-cyan-700 text-white"
-                      : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      : "bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                   }`}
                 >
                   {isSubmittingFreeze
@@ -1267,7 +1267,7 @@ function StudentsDirectoryContent() {
                         {infoModalStudent.name}
                       </CardTitle>
                       {infoModalStudent.isPlaced ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1 font-mono">
                           <CheckCircle2 className="w-3 h-3" /> Placed: {infoModalStudent.placedCompany}
                         </span>
                       ) : (
@@ -1316,7 +1316,7 @@ function StudentsDirectoryContent() {
                   </div>
                   <div className="p-3 rounded-xl bg-muted/40 border border-border">
                     <span className="text-[10px] text-muted-foreground block font-medium">Active Backlogs</span>
-                    <span className={`text-base font-black ${infoModalStudent.activeBacklogs === 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                    <span className={`text-base font-black ${infoModalStudent.activeBacklogs === 0 ? "text-primary" : "text-rose-600"}`}>
                       {infoModalStudent.activeBacklogs || 0}
                     </span>
                   </div>
@@ -1338,7 +1338,7 @@ function StudentsDirectoryContent() {
               {/* Personal & Contact Details */}
               <div className="space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-indigo-500" /> Contact &amp; Personal Info
+                  <Users className="w-3.5 h-3.5 text-primary" /> Contact &amp; Personal Info
                 </div>
                 <div className="p-3.5 rounded-xl bg-card border border-border grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -1374,7 +1374,7 @@ function StudentsDirectoryContent() {
                 {/* Skills */}
                 <div className="space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-emerald-500" /> Verified Skills ({infoModalStudent.skills?.length || 0})
+                    <Cpu className="w-3.5 h-3.5 text-primary" /> Verified Skills ({infoModalStudent.skills?.length || 0})
                   </div>
                   <div className="p-3.5 rounded-xl bg-card border border-border min-h-[90px] flex flex-wrap gap-1.5 items-start">
                     {infoModalStudent.skills && infoModalStudent.skills.length > 0 ? (
@@ -1399,7 +1399,7 @@ function StudentsDirectoryContent() {
                   </div>
                   <div className="p-3.5 rounded-xl bg-card border border-border min-h-[90px] flex flex-col justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <FileText className="w-4 h-4" />
                       </div>
                       <div className="truncate">
@@ -1414,7 +1414,7 @@ function StudentsDirectoryContent() {
                         href={infoModalStudent.resumeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-primary hover:underline bg-primary/10 h-7 px-3 rounded-lg border border-primary/20 transition-colors mt-2"
+                        className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-primary hover:underline bg-primary/10 h-7 px-3 rounded-lg border border-primary/20 transition-colors mt-2 font-mono"
                       >
                         <Download className="w-3 h-3" /> View / Download Resume
                       </a>
@@ -1463,7 +1463,7 @@ function StudentsDirectoryContent() {
                               <td className="p-2.5">
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   app.status === "SELECTED"
-                                    ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                                    ? "bg-primary/10 text-primary border border-primary/20 font-mono"
                                     : app.status === "REJECTED"
                                     ? "bg-rose-500/15 text-rose-600 border border-rose-500/30"
                                     : app.status === "IN_PROGRESS" || app.status === "SHORTLISTED"
@@ -1479,7 +1479,7 @@ function StudentsDirectoryContent() {
                                     href={app.offerLetterUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 hover:underline bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:underline bg-primary/10 px-2 py-0.5 rounded border border-primary/20 font-mono"
                                   >
                                     <Download className="w-2.5 h-2.5" /> Offer Letter
                                   </a>
@@ -1506,7 +1506,7 @@ function StudentsDirectoryContent() {
                     setSelectedStudentId(infoModalStudent.id);
                     window.location.href = "/student";
                   }}
-                  className="h-8 text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                  className="h-8 text-xs font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
                 >
                   <GraduationCap className="w-3.5 h-3.5" /> Open Student Portal View
                 </Button>
@@ -1548,7 +1548,7 @@ function StudentsDirectoryContent() {
         <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Columns className="w-4 h-4 text-emerald-600" /> Customize Columns
+              <Columns className="w-4 h-4 text-primary" /> Customize Columns
             </DialogTitle>
             <DialogDescription className="text-xs">
               Toggle which fields to display in the student table.
@@ -1581,7 +1581,7 @@ function StudentsDirectoryContent() {
                       [col.key]: e.target.checked,
                     })
                   }
-                  className="rounded border-border accent-emerald-600 cursor-pointer w-4 h-4"
+                  className="rounded border-border accent-primary cursor-pointer w-4 h-4"
                 />
               </label>
             ))}
@@ -1611,7 +1611,7 @@ function StudentsDirectoryContent() {
             <Button
               size="sm"
               onClick={() => setIsColumnsModalOpen(false)}
-              className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              className="rounded-xl text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
             >
               Done
             </Button>

@@ -484,13 +484,13 @@ export default function StudentProfilePage() {
                   className="bg-muted font-extrabold text-foreground cursor-not-allowed"
                 />
                 {pendingRequest ? (
-                  <div className="text-[11px] text-amber-600 font-medium flex items-center gap-1 animate-pulse">
+                  <div className="text-[11px] text-amber-500 font-medium flex items-center gap-1 animate-pulse">
                     <Clock className="w-3 h-3 shrink-0" />
                     Requested update to {pendingRequest.requestedCgpa.toFixed(2)} is pending review
                   </div>
                 ) : lastRequest && lastRequest.status === "APPROVED" ? (
-                  <div className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                  <div className="text-[11px] text-primary font-medium flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3 shrink-0 text-primary" />
                     Last update to {lastRequest.requestedCgpa.toFixed(2)} approved
                   </div>
                 ) : lastRequest && lastRequest.status === "REJECTED" ? (
@@ -539,7 +539,7 @@ export default function StudentProfilePage() {
         <Card className="shadow-xs">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-indigo-600" />
+              <GraduationCap className="w-5 h-5 text-primary" />
               <CardTitle className="text-base">Technical Skills & Expertise</CardTitle>
             </div>
             <CardDescription className="text-xs">
@@ -584,7 +584,7 @@ export default function StudentProfilePage() {
           <CardHeader>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-emerald-600" />
+                <FileText className="w-5 h-5 text-primary" />
                 <CardTitle className="text-base">Placement Resumes Library</CardTitle>
               </div>
               <label className="cursor-pointer">
@@ -617,7 +617,7 @@ export default function StudentProfilePage() {
                 <div
                   key={res.id}
                   className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${res.isDefault
-                    ? "bg-emerald-500/5 border-emerald-500/30"
+                    ? "bg-primary/5 border-primary/30"
                     : "bg-muted/30 border-border"
                     }`}
                 >
@@ -629,7 +629,7 @@ export default function StudentProfilePage() {
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm text-foreground">{res.name}</span>
                         {res.isDefault && (
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30">
                             Default
                           </span>
                         )}
@@ -653,7 +653,7 @@ export default function StudentProfilePage() {
                       size="sm"
                       variant="outline"
                       onClick={() => downloadFile(res.url || activeStudent.resumeUrl, res.name || `${activeStudent.name}_Resume.pdf`)}
-                      className="text-xs h-8 gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+                      className="text-xs h-8 gap-1.5 font-semibold text-primary border-primary/30 hover:bg-primary/10"
                     >
                       <Download className="w-3.5 h-3.5" /> Download
                     </Button>
@@ -714,11 +714,11 @@ export default function StudentProfilePage() {
         {/* Save Button */}
         <div className="flex items-center justify-end gap-3 pt-2">
           {isSaved && (
-            <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4" /> Profile Updated!
+            <span className="flex items-center gap-1 text-xs font-bold text-primary animate-in fade-in">
+              <CheckCircle2 className="w-4 h-4 text-primary" /> Profile Updated!
             </span>
           )}
-          <Button type="submit" className="gap-1.5 shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button type="submit" className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
             <Save className="w-4 h-4" /> Save Profile Changes
           </Button>
         </div>
@@ -738,8 +738,8 @@ export default function StudentProfilePage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                <ShieldCheck className="w-3.5 h-3.5" /> Token Rotation Active
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
+                <ShieldCheck className="w-3.5 h-3.5 text-primary" /> Token Rotation Active
               </span>
             </div>
           </div>
@@ -749,7 +749,7 @@ export default function StudentProfilePage() {
           {passwordFeedback && (
             <div
               className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 animate-in fade-in ${passwordFeedback.type === "success"
-                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                ? "bg-primary/10 border-primary/20 text-primary font-semibold"
                 : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
                 }`}
             >
@@ -861,7 +861,7 @@ export default function StudentProfilePage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
                 <div className="flex items-center gap-1.5">
                   {hasMinLength ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                   )}
@@ -871,7 +871,7 @@ export default function StudentProfilePage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {hasUppercase ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                   )}
@@ -881,7 +881,7 @@ export default function StudentProfilePage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {hasLowercase ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                   )}
@@ -891,7 +891,7 @@ export default function StudentProfilePage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {hasNumber ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                   )}
@@ -901,7 +901,7 @@ export default function StudentProfilePage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {hasSpecial ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                   )}
@@ -911,7 +911,7 @@ export default function StudentProfilePage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {passwordsMatch ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                   )}
@@ -990,7 +990,7 @@ export default function StudentProfilePage() {
             {resetEmailFeedback && (
               <div
                 className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${resetEmailFeedback.type === "success"
-                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                  ? "bg-primary/10 border-primary/20 text-primary font-semibold"
                   : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
                   }`}
               >
@@ -1074,7 +1074,7 @@ export default function StudentProfilePage() {
             {cgpaMessage && (
               <div
                 className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${cgpaMessage.type === "success"
-                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                  ? "bg-primary/10 border-primary/20 text-primary font-semibold"
                   : "bg-destructive/10 border-destructive/20 text-destructive"
                   }`}
               >
@@ -1154,7 +1154,7 @@ export default function StudentProfilePage() {
                       </div>
                       {proofFile ? (
                         <div className="text-xs font-semibold text-primary flex items-center justify-center gap-1">
-                          <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
+                          <FileCheck className="w-3.5 h-3.5 text-primary" />
                           {proofFile.name} ({(proofFile.size / 1024).toFixed(0)} KB)
                         </div>
                       ) : (

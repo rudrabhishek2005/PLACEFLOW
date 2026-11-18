@@ -157,7 +157,7 @@ export default function AnalyticsReportsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">
+            <div className="text-2xl font-bold text-primary font-mono">
               {highestPackage ? `₹${highestPackage} LPA` : "—"}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -236,7 +236,7 @@ export default function AnalyticsReportsPage() {
                     <tr key={row.branch} className="hover:bg-muted/30">
                       <td className="p-3 font-bold">{row.branch}</td>
                       <td className="p-3 text-muted-foreground">{row.total}</td>
-                      <td className="p-3 font-medium text-emerald-600">{row.placed}</td>
+                      <td className="p-3 font-medium text-primary font-mono">{row.placed}</td>
                       <td className="p-3 font-bold">{row.rate}</td>
                       <td className="p-3 text-right font-mono font-medium">{row.avgCtc}</td>
                     </tr>

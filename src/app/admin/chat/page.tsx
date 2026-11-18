@@ -145,7 +145,7 @@ export default function AdminChatPage() {
           </span>
         </div>
         <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           <span>TPO Direct Line Active</span>
         </div>
       </div>
@@ -294,7 +294,7 @@ export default function AdminChatPage() {
                     </div>
 
                     {c.unreadCount > 0 && (
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0 self-center">
+                      <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground font-bold text-[10px] flex items-center justify-center shrink-0 self-center font-mono">
                         {c.unreadCount}
                       </span>
                     )}
@@ -418,7 +418,7 @@ export default function AdminChatPage() {
 
                 <Button
                   onClick={() => handleSendMessage()}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 px-4 font-semibold text-xs shadow-xs"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl h-9 px-4 text-xs shadow-xs"
                 >
                   <Send className="w-3.5 h-3.5 mr-1" /> Send
                 </Button>

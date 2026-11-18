@@ -286,10 +286,10 @@ export default function AdminCompaniesPage() {
               <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
                 Drives Synchronized
               </div>
-              <div className="text-2xl font-bold mt-1 text-emerald-600">{totalDrives}</div>
+              <div className="text-2xl font-bold mt-1 text-primary">{totalDrives}</div>
               <div className="text-[11px] text-muted-foreground mt-0.5">Zero manual duplication</div>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
               <TrendingUp className="w-5 h-5" />
             </div>
           </CardContent>
@@ -503,7 +503,7 @@ export default function AdminCompaniesPage() {
                   <div
                     className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
                       feedback.success
-                        ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30"
+                        ? "bg-primary/10 text-primary border border-primary/20 font-mono"
                         : "bg-red-500/10 text-red-600 border border-red-500/30"
                     }`}
                   >
@@ -655,7 +655,7 @@ export default function AdminCompaniesPage() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border-primary/20 rounded-2xl">
             {/* Header Banner */}
-            <div className="relative bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-border p-6 flex items-start justify-between">
+            <div className="relative bg-card border-b border-border p-6 flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-card border border-border shadow-xs flex items-center justify-center font-bold text-2xl text-primary shrink-0 overflow-hidden">
                   {selectedCompanyView.logoUrl ? (
@@ -722,7 +722,7 @@ export default function AdminCompaniesPage() {
                 </div>
                 <div className="p-3 bg-muted/40 border border-border rounded-xl">
                   <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Past Hires</div>
-                  <div className="text-xl font-bold text-emerald-600 mt-1">
+                  <div className="text-xl font-bold text-primary mt-1 font-mono">
                     {selectedCompanyView.lastYearHires || 12}
                   </div>
                   <div className="text-[10px] text-muted-foreground mt-0.5">Students selected</div>
@@ -736,7 +736,7 @@ export default function AdminCompaniesPage() {
                 </div>
                 <div className="p-3 bg-muted/40 border border-border rounded-xl">
                   <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Hiring Status</div>
-                  <div className="text-sm font-bold text-emerald-600 mt-1 flex items-center gap-1">
+                  <div className="text-sm font-bold text-primary mt-1 flex items-center gap-1">
                     <CheckCircle2 className="w-4 h-4" /> Active Partner
                   </div>
                   <div className="text-[10px] text-muted-foreground mt-0.5">Accredited recruiter</div>
@@ -788,7 +788,7 @@ export default function AdminCompaniesPage() {
                               <span>Branches: {drive.eligibleBranches.join(", ")}</span>
                             </div>
                           </div>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 font-mono">
                             Active Drive
                           </span>
                         </div>
@@ -813,7 +813,7 @@ export default function AdminCompaniesPage() {
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-muted/30 border border-border flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold text-xs shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
                       TA
                     </div>
                     <div>

@@ -136,7 +136,7 @@ export default function AdminConfigsPage() {
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Top Header matching Haveloc Screenshot */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
           Configs
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -150,11 +150,11 @@ export default function AdminConfigsPage() {
           {configCards.map((card) => {
             const Icon = card.icon;
             const content = (
-              <div className="p-6 rounded-2xl border border-border/80 bg-card hover:bg-muted/30 hover:border-emerald-500/50 hover:shadow-sm transition-all duration-200 flex flex-col items-center text-center group cursor-pointer h-full">
-                <div className="w-12 h-12 rounded-2xl bg-muted/70 group-hover:bg-emerald-500/10 flex items-center justify-center mb-3 text-muted-foreground group-hover:text-emerald-600 transition-colors">
+              <div className="p-6 rounded-2xl border border-border/80 bg-card hover:bg-muted/30 hover:border-primary/50 hover:shadow-sm transition-all duration-200 flex flex-col items-center text-center group cursor-pointer h-full">
+                <div className="w-12 h-12 rounded-2xl bg-muted/70 group-hover:bg-primary/10 flex items-center justify-center mb-3 text-muted-foreground group-hover:text-primary transition-colors">
                   <Icon className="w-6 h-6" />
                 </div>
-                <h3 className="font-bold text-sm text-foreground group-hover:text-emerald-600 transition-colors">
+                <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">
                   {card.title}
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
@@ -190,12 +190,12 @@ export default function AdminConfigsPage() {
               <div
                 key={card.id}
                 onClick={card.action}
-                className="p-6 rounded-2xl border border-border/80 bg-card hover:bg-muted/30 hover:border-emerald-500/50 hover:shadow-sm transition-all duration-200 flex flex-col items-center text-center group cursor-pointer"
+                className="p-6 rounded-2xl border border-border/80 bg-card hover:bg-muted/30 hover:border-primary/50 hover:shadow-sm transition-all duration-200 flex flex-col items-center text-center group cursor-pointer"
               >
-                <div className="w-12 h-12 rounded-2xl bg-muted/70 group-hover:bg-emerald-500/10 flex items-center justify-center mb-3 text-muted-foreground group-hover:text-emerald-600 transition-colors">
+                <div className="w-12 h-12 rounded-2xl bg-muted/70 group-hover:bg-primary/10 flex items-center justify-center mb-3 text-muted-foreground group-hover:text-primary transition-colors">
                   <Icon className="w-6 h-6" />
                 </div>
-                <h3 className="font-bold text-sm text-foreground group-hover:text-emerald-600 transition-colors">
+                <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">
                   {card.title}
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
@@ -212,7 +212,7 @@ export default function AdminConfigsPage() {
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Automated Eligibility Rules Engine
+              <CheckCircle2 className="w-4 h-4 text-primary" /> Automated Eligibility Rules Engine
             </DialogTitle>
             <DialogDescription className="text-xs">
               System-wide default filters enforced during job applications and shortlisting.
@@ -279,7 +279,7 @@ export default function AdminConfigsPage() {
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-            <Button size="sm" onClick={() => setActiveConfigModal(null)} className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+            <Button size="sm" onClick={() => setActiveConfigModal(null)} className="rounded-xl text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
               Save Rules
             </Button>
           </div>
@@ -291,7 +291,7 @@ export default function AdminConfigsPage() {
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Repeat className="w-4 h-4 text-emerald-600" /> Placement Cycles Management
+              <Repeat className="w-4 h-4 text-primary" /> Placement Cycles Management
             </DialogTitle>
             <DialogDescription className="text-xs">
               Academic placement seasons and graduation cohorts.
@@ -308,7 +308,7 @@ export default function AdminConfigsPage() {
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                     c.status.includes("Active")
-                      ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                      ? "bg-primary/10 text-primary border border-primary/20 font-mono"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
@@ -334,7 +334,7 @@ export default function AdminConfigsPage() {
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Shield className="w-4 h-4 text-emerald-600" /> Roles & Access Control
+              <Shield className="w-4 h-4 text-primary" /> Roles & Access Control
             </DialogTitle>
             <DialogDescription className="text-xs">
               Configured roles and capability permissions for {activeTenant.name}.

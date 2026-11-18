@@ -269,7 +269,7 @@ export default function JobInfJnfPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">INF & JNF</h1>
-          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+          <p className="text-sm font-semibold text-primary mt-1">
             {counts.awaiting} Requests Awaiting Approval &bull; {counts.all} Total Intake Submissions
           </p>
         </div>
@@ -293,14 +293,14 @@ export default function JobInfJnfPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="px-3 py-2 text-xs bg-transparent outline-hidden w-44 sm:w-60"
             />
-            <button className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 transition-colors">
+            <button className="bg-primary hover:bg-primary/90 text-primary-foreground p-2.5 transition-colors">
               <Search className="w-4 h-4" />
             </button>
           </div>
 
           <Button
             onClick={() => setIsNewJnfOpen(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-xs"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-xs"
           >
             <Plus className="w-4 h-4 mr-1.5" /> Submit Intake Form
           </Button>
@@ -336,7 +336,7 @@ export default function JobInfJnfPage() {
           onClick={() => setActiveTab("APPROVED")}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
             activeTab === "APPROVED"
-              ? "bg-emerald-600 text-white shadow-xs"
+              ? "bg-primary text-primary-foreground shadow-xs"
               : "border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
           }`}
         >
@@ -401,8 +401,8 @@ export default function JobInfJnfPage() {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border ${
                           f.formType === "JNF"
-                            ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
-                            : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                            ? "bg-primary/10 text-primary border-primary/20"
+                            : "bg-muted text-foreground border-border"
                         }`}
                       >
                         {f.formType}
@@ -422,7 +422,7 @@ export default function JobInfJnfPage() {
                     <td className="py-3.5 px-4 font-medium">
                       <div className="font-bold text-foreground text-sm">{f.ctcLpa} LPA</div>
                       {f.stipendPerMonth && f.stipendPerMonth > 0 ? (
-                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                        <div className="text-[11px] text-primary">
                           ₹{f.stipendPerMonth.toLocaleString()} / mo stipend
                         </div>
                       ) : (
@@ -457,8 +457,8 @@ export default function JobInfJnfPage() {
                         </span>
                       )}
                       {f.status === "APPROVED" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                           Approved
                         </span>
                       )}
@@ -489,7 +489,7 @@ export default function JobInfJnfPage() {
                             <Button
                               size="sm"
                               onClick={() => handleApprove(f)}
-                              className="text-xs h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                              className="text-xs h-7 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                             >
                               <Check className="w-3.5 h-3.5 mr-1" /> Approve
                             </Button>
@@ -570,8 +570,8 @@ export default function JobInfJnfPage() {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${
                       selectedForm.formType === "JNF"
-                        ? "bg-purple-500/10 text-purple-600 border-purple-500/20"
-                        : "bg-blue-500/10 text-blue-600 border-blue-500/20"
+                        ? "bg-primary/10 text-primary border-primary/20"
+                        : "bg-muted text-foreground border-border"
                     }`}
                   >
                     {selectedForm.formType} &bull; Intake Review
@@ -595,8 +595,8 @@ export default function JobInfJnfPage() {
                   </div>
                 )}
                 {selectedForm.status === "APPROVED" && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+                  <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-primary" />
                     <span>Approved & active campus placement drive created in Placeflow.</span>
                   </div>
                 )}
@@ -724,7 +724,7 @@ export default function JobInfJnfPage() {
                       onClick={() => {
                         handleApprove(selectedForm);
                       }}
-                      className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                      className="rounded-xl text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                     >
                       <Check className="w-3.5 h-3.5 mr-1.5" /> Approve & Launch Drive
                     </Button>
@@ -918,7 +918,7 @@ export default function JobInfJnfPage() {
             <Button
               size="sm"
               onClick={handleCreateJnf}
-              className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              className="rounded-xl text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
             >
               Submit Intake Form
             </Button>

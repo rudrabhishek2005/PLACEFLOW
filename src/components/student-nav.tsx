@@ -155,11 +155,11 @@ export function StudentNav({ children }: StudentNavProps) {
                   <span className="font-extrabold text-sm leading-tight tracking-tight text-foreground truncate block">
                     PlaceFlow
                   </span>
-                  <span className="text-[9px] uppercase font-bold px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="text-[9px] uppercase font-mono font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                     Student
                   </span>
                 </div>
-                <span className="text-[10px] text-muted-foreground truncate block">
+                <span className="text-[10px] text-muted-foreground truncate block font-mono">
                   {activeTenant.name}
                 </span>
               </div>
@@ -213,7 +213,7 @@ export function StudentNav({ children }: StudentNavProps) {
                     } ${isCollapsed ? "justify-center px-0 py-3" : ""}`}
                   >
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-white rounded-r-full shadow-xs" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-primary-foreground rounded-r-full shadow-xs" />
                     )}
                     <Icon className={`shrink-0 transition-transform group-hover:scale-110 ${isCollapsed ? "w-5 h-5" : "w-4 h-4"} ${isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary"}`} />
                     {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -230,7 +230,7 @@ export function StudentNav({ children }: StudentNavProps) {
           {(currentUser?.role === "COLLEGE_ADMIN" || currentUser?.role === "SUPER_ADMIN") && (
             <Link
               href="/admin"
-              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/15 transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 transition-colors ${
                 isCollapsed ? "justify-center px-0" : ""
               }`}
               title="Return to TPO Console"
@@ -247,7 +247,7 @@ export function StudentNav({ children }: StudentNavProps) {
             }`}
             title="My Profile"
           >
-            <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+            <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-[10px] shrink-0">
               {activeStudent?.name?.charAt(0) || "S"}
             </div>
             {!isCollapsed && (
@@ -431,7 +431,7 @@ export function StudentNav({ children }: StudentNavProps) {
                   <span className="font-extrabold text-xs sm:text-sm leading-tight tracking-tight text-foreground truncate max-w-[140px] sm:max-w-[240px]">
                     {activeTenant.name}
                   </span>
-                  <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                  <span className="text-[9px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">
                     Student Desk
                   </span>
                 </div>
@@ -445,7 +445,7 @@ export function StudentNav({ children }: StudentNavProps) {
           {/* Right: Placed Badge, Notifications, User Avatar & Sign Out */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {activeStudent?.isPlaced && (
-              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 border border-amber-500/30 animate-pulse shrink-0">
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse shrink-0">
                 <Sparkles className="w-3.5 h-3.5" />
                 Placed @ {activeStudent.placedCompany}
               </div>
@@ -461,21 +461,21 @@ export function StudentNav({ children }: StudentNavProps) {
                 >
                   <Bell className="w-4 h-4" />
                   {unreadNotifs.length > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-emerald-500 text-white font-bold text-[9px] shadow-sm animate-pulse">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-[9px] shadow-sm animate-pulse">
                       {unreadNotifs.length > 9 ? "9+" : unreadNotifs.length}
                     </span>
                   )}
                 </button>
 
                 {showNotifications && (
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-card border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
                     <div className="flex items-center justify-between pb-3 border-b border-border">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                        <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
                           Placement Alerts
                         </span>
                         {unreadNotifs.length > 0 && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                             {unreadNotifs.length} new
                           </span>
                         )}
@@ -510,20 +510,20 @@ export function StudentNav({ children }: StudentNavProps) {
                             className={`pt-2.5 pb-2 px-2 rounded-xl text-xs space-y-1 transition-all cursor-pointer ${
                               n.isRead
                                 ? "opacity-75 hover:opacity-100 hover:bg-muted/40"
-                                : "bg-emerald-500/5 border border-emerald-500/20 hover:bg-emerald-500/10"
+                                : "bg-primary/5 border border-primary/20 hover:bg-primary/10"
                             }`}
                           >
                             <div className="flex items-start justify-between gap-1">
                               <span className="font-bold text-foreground leading-snug">{n.title}</span>
                               {!n.isRead && (
-                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1" />
+                                <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1" />
                               )}
                             </div>
                             <div className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">
                               {n.message}
                             </div>
                             {n.link && (
-                              <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 pt-0.5">
+                              <div className="text-[10px] text-primary font-semibold flex items-center gap-1 pt-0.5">
                                 <span>View update →</span>
                               </div>
                             )}
@@ -539,7 +539,7 @@ export function StudentNav({ children }: StudentNavProps) {
             {/* Student Avatar & Sign Out */}
             <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-border">
               <Link href="/student/profile" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shadow-xs">
                   {activeStudent?.name?.charAt(0) || "S"}
                 </div>
               </Link>
@@ -579,7 +579,7 @@ export function StudentNav({ children }: StudentNavProps) {
               {/* Header inside drawer */}
               <div className="flex items-center justify-between pb-3 border-b border-border">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+                  <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-extrabold text-sm shadow-sm">
                     {activeStudent?.name?.charAt(0) || "S"}
                   </div>
                   <div>

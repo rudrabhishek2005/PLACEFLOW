@@ -121,8 +121,8 @@ export default function ResetPasswordPage() {
 
         {/* Success message */}
         {success && (
-          <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-primary" />
             <span>Password successfully changed! Redirecting to student dashboard...</span>
           </div>
         )}
@@ -219,7 +219,7 @@ export default function ResetPasswordPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
               <div className="flex items-center gap-1.5">
                 {hasMinLength ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}
@@ -229,7 +229,7 @@ export default function ResetPasswordPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 {hasUppercase ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}
@@ -239,7 +239,7 @@ export default function ResetPasswordPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 {hasLowercase ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}
@@ -249,7 +249,7 @@ export default function ResetPasswordPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 {hasNumber ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}
@@ -259,7 +259,7 @@ export default function ResetPasswordPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 {hasSpecial ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}
@@ -269,7 +269,7 @@ export default function ResetPasswordPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 {passwordsMatch ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
                 )}

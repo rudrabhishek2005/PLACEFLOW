@@ -110,18 +110,18 @@ export function AdminNav({ children }: AdminNavProps) {
 
   // App Launcher Grid Modules
   const appLauncherModules = [
-    { href: "/admin/drives", label: "Jobs", desc: "Live Campus Drives", icon: Briefcase, color: "text-blue-500 bg-blue-500/10" },
-    { href: "/admin/companies", label: "Companies", desc: "Recruiter Directory", icon: Building2, color: "text-indigo-500 bg-indigo-500/10" },
-    { href: "/admin/students", label: "Students", desc: "Talent Roster", icon: Users, color: "text-emerald-500 bg-emerald-500/10" },
-    { href: "/admin/chat", label: "Chat", desc: "Direct Messaging", icon: MessageSquare, color: "text-rose-500 bg-rose-500/10" },
-    { href: "/admin/skills-matrix", label: "Skills Matrix", desc: "Institutional Rankings", icon: Sparkles, color: "text-amber-500 bg-amber-500/10" },
-    { href: "/admin/job-inf-jnf", label: "INF & JNF", desc: "Recruiter Intake", icon: FileCheck, color: "text-purple-500 bg-purple-500/10" },
-    { href: "/admin/job-stats", label: "Job Stats", desc: "Cohort Distributions", icon: TrendingUp, color: "text-sky-500 bg-sky-500/10" },
-    { href: "/admin/job-activity", label: "Job Activity", desc: "Hiring Audit Trail", icon: History, color: "text-teal-500 bg-teal-500/10" },
-    { href: "/admin/jobs-haveloc", label: "Partner Network", desc: "Consortium Drives", icon: Globe, color: "text-cyan-500 bg-cyan-500/10" },
-    { href: "/admin/calendar", label: "Calendar", desc: "Tests & Interviews", icon: Calendar, color: "text-violet-500 bg-violet-500/10" },
-    { href: "/admin/notices", label: "Notice", desc: "Announcements & Circulars", icon: Bell, color: "text-orange-500 bg-orange-500/10" },
-    { href: "/admin/configs", label: "Configs", desc: "Eligibility & Cycles", icon: Settings, color: "text-gray-500 bg-gray-500/10" },
+    { href: "/admin/drives", label: "Jobs", desc: "Live Campus Drives", icon: Briefcase, color: "text-primary bg-primary/10" },
+    { href: "/admin/companies", label: "Companies", desc: "Recruiter Directory", icon: Building2, color: "text-primary bg-primary/10" },
+    { href: "/admin/students", label: "Students", desc: "Talent Roster", icon: Users, color: "text-primary bg-primary/10" },
+    { href: "/admin/chat", label: "Chat", desc: "Direct Messaging", icon: MessageSquare, color: "text-primary bg-primary/10" },
+    { href: "/admin/skills-matrix", label: "Skills Matrix", desc: "Institutional Rankings", icon: Sparkles, color: "text-primary bg-primary/10" },
+    { href: "/admin/job-inf-jnf", label: "INF & JNF", desc: "Recruiter Intake", icon: FileCheck, color: "text-primary bg-primary/10" },
+    { href: "/admin/job-stats", label: "Job Stats", desc: "Cohort Distributions", icon: TrendingUp, color: "text-primary bg-primary/10" },
+    { href: "/admin/job-activity", label: "Job Activity", desc: "Hiring Audit Trail", icon: History, color: "text-primary bg-primary/10" },
+    { href: "/admin/jobs-haveloc", label: "Partner Network", desc: "Consortium Drives", icon: Globe, color: "text-primary bg-primary/10" },
+    { href: "/admin/calendar", label: "Calendar", desc: "Tests & Interviews", icon: Calendar, color: "text-primary bg-primary/10" },
+    { href: "/admin/notices", label: "Notice", desc: "Announcements & Circulars", icon: Bell, color: "text-primary bg-primary/10" },
+    { href: "/admin/configs", label: "Configs", desc: "Eligibility & Cycles", icon: Settings, color: "text-primary bg-primary/10" },
   ];
 
   const navCategories = [
@@ -278,7 +278,7 @@ export function AdminNav({ children }: AdminNavProps) {
                     } ${isCollapsed ? "justify-center px-0 py-3" : ""}`}
                   >
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-white rounded-r-full shadow-xs" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-primary-foreground rounded-r-full shadow-xs" />
                     )}
                     <Icon className={`shrink-0 transition-transform group-hover:scale-110 ${isCollapsed ? "w-5 h-5" : "w-4 h-4"} ${isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary"}`} />
                     {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -293,12 +293,12 @@ export function AdminNav({ children }: AdminNavProps) {
         <div className="p-2.5 border-t border-border/70 space-y-1 bg-card/40">
           <Link
             href="/student"
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors ${
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-primary hover:bg-primary/10 border border-primary/20 transition-colors ${
               isCollapsed ? "justify-center px-0" : ""
             }`}
             title="Preview Student Portal"
           >
-            <GraduationCap className="w-4 h-4 shrink-0" />
+            <GraduationCap className="w-4 h-4 shrink-0 text-primary" />
             {!isCollapsed && <span className="truncate">Student Portal</span>}
           </Link>
 
@@ -332,19 +332,19 @@ export function AdminNav({ children }: AdminNavProps) {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Super Admin Campus Switcher Top Banner */}
         {currentUser?.role === "SUPER_ADMIN" && (
-          <div className="bg-purple-950/90 text-purple-200 border-b border-purple-800/60 px-3 sm:px-6 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-md shadow-xs z-20 shrink-0">
+          <div className="bg-card/95 text-foreground border-b border-primary/20 px-3 sm:px-6 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-md shadow-xs z-20 shrink-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-extrabold uppercase tracking-wider text-[10px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-md shadow-xs">
+              <span className="font-extrabold uppercase tracking-wider text-[10px] bg-primary/15 text-primary border border-primary/30 px-2 py-0.5 rounded-md shadow-xs">
                 👑 Super Admin Mode
               </span>
-              <span className="text-purple-300 font-medium">Campus:</span>
+              <span className="text-muted-foreground font-medium">Campus:</span>
               <select
                 value={activeTenant.id}
                 onChange={(e) => setCurrentTenantId(e.target.value)}
-                className="bg-purple-900/95 text-white font-bold border border-purple-600 rounded-lg px-2.5 py-0.5 text-xs shadow-inner cursor-pointer"
+                className="bg-muted text-foreground font-bold border border-border rounded-lg px-2.5 py-0.5 text-xs shadow-inner cursor-pointer"
               >
                 {tenants.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-purple-950 text-white">
+                  <option key={t.id} value={t.id} className="bg-card text-foreground">
                     {t.name} ({t.subdomain}.placeflow.in)
                   </option>
                 ))}
@@ -353,13 +353,13 @@ export function AdminNav({ children }: AdminNavProps) {
             <div className="flex items-center gap-3">
               <Link
                 href="/student"
-                className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition-colors"
+                className="text-primary hover:underline font-semibold flex items-center gap-1 transition-colors"
               >
                 <GraduationCap className="w-3.5 h-3.5" /> Preview Student View →
               </Link>
               <Link
                 href="/superadmin/tenants"
-                className="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-0.5 rounded-lg shadow-xs transition-all text-xs"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-3 py-0.5 rounded-lg shadow-xs transition-all text-xs"
               >
                 Console
               </Link>
@@ -431,7 +431,7 @@ export function AdminNav({ children }: AdminNavProps) {
                   href={tab.href}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ${
                     isActive
-                      ? "bg-foreground text-background font-bold shadow-xs"
+                      ? "bg-primary text-primary-foreground font-bold shadow-xs"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                   }`}
                 >
@@ -459,12 +459,12 @@ export function AdminNav({ children }: AdminNavProps) {
               </button>
 
               {showAppLauncher && (
-                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95">
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-card border border-border shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95">
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-border px-1">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">
                       PlaceFlow / Haveloc Modules
                     </span>
-                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
                       12 Modules
                     </span>
                   </div>
@@ -512,7 +512,7 @@ export function AdminNav({ children }: AdminNavProps) {
               className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               title="Preview as Student"
             >
-              <GraduationCap className="w-3.5 h-3.5 text-emerald-500" />
+              <GraduationCap className="w-3.5 h-3.5 text-primary" />
               <span>Student View</span>
             </Link>
 
@@ -525,7 +525,7 @@ export function AdminNav({ children }: AdminNavProps) {
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifs.length > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-500 text-white font-bold text-[9px] shadow-sm animate-pulse">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-[9px] shadow-sm animate-pulse">
                     {unreadNotifs.length > 9 ? "9+" : unreadNotifs.length}
                   </span>
                 )}
@@ -601,7 +601,7 @@ export function AdminNav({ children }: AdminNavProps) {
 
             {/* Admin Avatar & Sign Out */}
             <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-border">
-              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shadow-xs font-mono">
                 PO
               </div>
               <button
@@ -708,7 +708,7 @@ export function AdminNav({ children }: AdminNavProps) {
               <Link
                 href="/student"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 text-xs font-semibold"
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-primary/30 text-primary bg-primary/5 text-xs font-semibold"
               >
                 <GraduationCap className="w-4 h-4" /> Switch to Student Portal
               </Link>

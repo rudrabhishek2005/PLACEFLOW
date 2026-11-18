@@ -142,7 +142,7 @@ export default function CollegeAdminDashboard() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-wider text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 Placement Officer Desk
               </span>
             </div>
@@ -187,7 +187,7 @@ export default function CollegeAdminDashboard() {
             <div className="text-2xl sm:text-3xl font-bold tracking-tight font-mono text-foreground">{totalStudents}</div>
             <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
               {placedStudents > 0 ? (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary border border-primary/20">
                   {placedStudents} placed
                 </span>
               ) : (

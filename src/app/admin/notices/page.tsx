@@ -260,11 +260,11 @@ export default function AdminNoticesPage() {
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case "JOB":
-        return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       case "REMINDER":
         return "bg-rose-500/10 text-rose-600 border-rose-500/20";
       case "EVENT":
-        return "bg-indigo-500/10 text-indigo-600 border-indigo-500/20";
+        return "bg-primary/10 text-primary border-primary/20 font-mono";
       case "ANNOUNCEMENT":
         return "bg-amber-500/10 text-amber-600 border-amber-500/20";
       default:
@@ -275,10 +275,10 @@ export default function AdminNoticesPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-600/5 to-background border border-blue-500/20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-blue-600 text-white shadow-md">
+            <span className="p-2 rounded-xl bg-primary text-primary-foreground shadow-md">
               <Bell className="w-5 h-5" />
             </span>
             <h1 className="text-2xl font-black tracking-tight">Notice Board & Broadcast Desk</h1>
@@ -291,7 +291,7 @@ export default function AdminNoticesPage() {
         <div className="flex items-center gap-3">
           <Button
             onClick={openCreateModal}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5 shadow-sm"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 shadow-sm"
           >
             <PlusCircle className="w-4 h-4" /> Post New Announcement
           </Button>
@@ -299,7 +299,7 @@ export default function AdminNoticesPage() {
       </div>
 
       {feedbackMsg && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-semibold flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" /> {feedbackMsg}
           </span>
@@ -320,7 +320,7 @@ export default function AdminNoticesPage() {
         <Card className="rounded-xl border-border shadow-xs">
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Pinned Bulletins</span>
-            <div className="text-2xl font-black text-blue-600">
+            <div className="text-2xl font-black text-primary font-mono">
               {notices.filter((n) => n.isPinned).length}
             </div>
           </CardContent>
@@ -328,7 +328,7 @@ export default function AdminNoticesPage() {
         <Card className="rounded-xl border-border shadow-xs">
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Job & Drive Alerts</span>
-            <div className="text-2xl font-black text-emerald-600">
+            <div className="text-2xl font-black text-primary font-mono">
               {notices.filter((n) => n.category === "JOB").length}
             </div>
           </CardContent>
@@ -412,7 +412,7 @@ export default function AdminNoticesPage() {
                   )}
 
                   {notice.isPinned && (
-                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 border border-blue-500/30 flex items-center gap-1">
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30 flex items-center gap-1 font-mono">
                       <Pin className="w-3 h-3" /> Pinned
                     </span>
                   )}
@@ -596,7 +596,7 @@ export default function AdminNoticesPage() {
                 type="submit"
                 disabled={isSubmitting}
                 size="sm"
-                className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
                 {editingNotice ? "Save Changes" : "Broadcast Announcement"}

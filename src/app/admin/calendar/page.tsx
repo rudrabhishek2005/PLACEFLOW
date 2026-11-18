@@ -196,11 +196,11 @@ export default function AdminCalendarPage() {
   const getEventBadge = (type: string) => {
     switch (type) {
       case "INTERVIEW":
-        return "bg-indigo-500/10 text-indigo-600 border-indigo-500/20";
+        return "bg-primary/10 text-primary border-primary/20";
       case "TEST":
         return "bg-amber-500/10 text-amber-600 border-amber-500/20";
       case "PPT":
-        return "bg-purple-500/10 text-purple-600 border-purple-500/20";
+        return "bg-primary/10 text-primary border-primary/20";
       case "DEADLINE":
         return "bg-rose-500/10 text-rose-600 border-rose-500/20";
       default:
@@ -211,10 +211,10 @@ export default function AdminCalendarPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-purple-600/10 via-indigo-600/5 to-background border border-purple-500/20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-purple-600 text-white shadow-md">
+            <span className="p-2 rounded-xl bg-primary text-primary-foreground shadow-md">
               <CalendarIcon className="w-5 h-5" />
             </span>
             <h1 className="text-2xl font-black tracking-tight">Placement Schedule Manager</h1>
@@ -227,7 +227,7 @@ export default function AdminCalendarPage() {
         <div className="flex items-center gap-3">
           <Button
             onClick={openCreateModal}
-            className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 shadow-sm"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 shadow-sm"
           >
             <PlusCircle className="w-4 h-4" /> Schedule New Event
           </Button>
@@ -235,7 +235,7 @@ export default function AdminCalendarPage() {
       </div>
 
       {feedbackMsg && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-semibold flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" /> {feedbackMsg}
           </span>
@@ -256,7 +256,7 @@ export default function AdminCalendarPage() {
         <Card className="rounded-xl border-border shadow-xs">
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Interviews</span>
-            <div className="text-2xl font-black text-indigo-600">
+            <div className="text-2xl font-black text-primary">
               {events.filter((e) => e.type === "INTERVIEW").length}
             </div>
           </CardContent>
@@ -272,7 +272,7 @@ export default function AdminCalendarPage() {
         <Card className="rounded-xl border-border shadow-xs">
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Pre-Placement Talks</span>
-            <div className="text-2xl font-black text-purple-600">
+            <div className="text-2xl font-black text-primary">
               {events.filter((e) => e.type === "PPT").length}
             </div>
           </CardContent>
@@ -336,7 +336,7 @@ export default function AdminCalendarPage() {
             >
               <div className="flex items-start gap-4">
                 {/* Date Box */}
-                <div className="w-16 h-16 rounded-xl bg-purple-500/10 border border-purple-500/20 flex flex-col items-center justify-center text-purple-600 shrink-0">
+                <div className="w-16 h-16 rounded-xl bg-primary/10 border border-primary/20 flex flex-col items-center justify-center text-primary shrink-0 font-mono">
                   <span className="text-[10px] font-bold uppercase">
                     {new Date(ev.date).toLocaleDateString("en-IN", { month: "short" })}
                   </span>
@@ -367,7 +367,7 @@ export default function AdminCalendarPage() {
                     </span>
                     <span className="flex items-center gap-1">
                       {ev.mode === "VIDEO_CALL" ? (
-                        <Video className="w-3.5 h-3.5 text-indigo-500" />
+                        <Video className="w-3.5 h-3.5 text-primary" />
                       ) : (
                         <MapPin className="w-3.5 h-3.5 text-amber-500" />
                       )}
@@ -526,7 +526,7 @@ export default function AdminCalendarPage() {
                 type="submit"
                 disabled={isSubmitting}
                 size="sm"
-                className="bg-purple-600 hover:bg-purple-700 text-white gap-1.5"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5"
               >
                 {editingEvent ? "Save Changes" : "Publish Event"}
               </Button>

@@ -783,7 +783,7 @@ function DrivesContent() {
     return (
       <div className="space-y-6 max-w-7xl w-full mx-auto pb-28 animate-in fade-in-50 duration-200">
         {/* Top Header & Breadcrumb */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-primary/15 via-indigo-500/10 to-card border border-primary/25 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-xl">
           <div className="space-y-2">
             <button
               type="button"
@@ -808,7 +808,7 @@ function DrivesContent() {
                   </h1>
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider ${
                     editStatus === "PUBLISHED"
-                      ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                      ? "bg-primary/10 text-primary border border-primary/20 font-mono"
                       : editStatus === "ONGOING"
                       ? "bg-sky-500/15 text-sky-600 border border-sky-500/30"
                       : "bg-muted text-muted-foreground border border-border"
@@ -862,7 +862,7 @@ function DrivesContent() {
           <div
             className={`p-4 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 animate-in fade-in ${
               editFeedback.type === "success"
-                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                ? "bg-primary/10 border-primary/30 text-primary"
                 : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
             }`}
           >
@@ -919,7 +919,7 @@ function DrivesContent() {
                       className={
                         editCompanyName.trim()
                           ? isEditCompanyRegistered
-                            ? "border-emerald-500/50 pr-8 bg-emerald-500/[0.02]"
+                            ? "border-primary/50 pr-8 bg-primary/[0.02]"
                             : "border-amber-500/50 pr-8 bg-amber-500/[0.02]"
                           : ""
                       }
@@ -934,7 +934,7 @@ function DrivesContent() {
                     {editCompanyName.trim() && (
                       <div className="absolute right-2.5 top-2.5 pointer-events-none">
                         {isEditCompanyRegistered ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
                         ) : (
                           <AlertCircle className="w-4 h-4 text-amber-500" />
                         )}
@@ -1260,7 +1260,7 @@ function DrivesContent() {
           <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
             <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
               <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-indigo-500" />
+                <Users className="w-5 h-5 text-primary" />
                 <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                   4. Candidate Eligibility Criteria
                 </CardTitle>
@@ -1372,7 +1372,7 @@ function DrivesContent() {
           <Card className="border-border/80 shadow-xs rounded-2xl bg-card">
             <CardHeader className="bg-muted/20 border-b border-border/80 p-5">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-emerald-500" />
+                <FileText className="w-5 h-5 text-primary" />
                 <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                   5. Job Description &amp; Attachments
                 </CardTitle>
@@ -1396,7 +1396,7 @@ function DrivesContent() {
 
               <div className="p-4 rounded-2xl bg-muted/30 border border-border flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                     <Paperclip className="w-4 h-4" />
                   </div>
                   <div>
@@ -1680,7 +1680,7 @@ function DrivesContent() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Jobs</h1>
-          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+          <p className="text-sm font-semibold text-primary mt-1">
             {campusDrives.length} Jobs Listed
           </p>
         </div>
@@ -1697,14 +1697,14 @@ function DrivesContent() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="px-3 py-2 text-xs bg-transparent outline-hidden w-36 sm:w-56"
             />
-            <button className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 transition-colors">
+            <button className="bg-primary hover:bg-primary/90 text-primary-foreground p-2.5 transition-colors">
               <Search className="w-4 h-4" />
             </button>
           </div>
 
           <Button
             onClick={() => setIsCreatingDrive(!isCreatingDrive)}
-            className="gap-1.5 shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"
+            className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl"
           >
             <PlusCircle className="w-4 h-4" />
             {isCreatingDrive ? "View Drives List" : "+ Create"}
@@ -1714,7 +1714,7 @@ function DrivesContent() {
 
       {/* Haveloc Filter Chips Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-        <div className="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1 shrink-0">
+        <div className="px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-bold flex items-center gap-1 shrink-0 font-mono">
           <span>Apply By (Desc)</span>
         </div>
 
@@ -1783,7 +1783,7 @@ function DrivesContent() {
               <div
                 className={`mb-6 p-4 rounded-xl border text-xs font-semibold flex items-center gap-2 animate-in fade-in ${
                   driveFeedback.type === "success"
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-primary/10 border-primary/30 text-primary"
                     : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
                 }`}
               >
@@ -1827,7 +1827,7 @@ function DrivesContent() {
                       className={
                         companyName.trim()
                           ? isCompanyRegistered
-                            ? "border-emerald-500/50 pr-8 bg-emerald-500/[0.02]"
+                            ? "border-primary/50 pr-8 bg-primary/[0.02]"
                             : "border-amber-500/50 pr-8 bg-amber-500/[0.02]"
                           : ""
                       }
@@ -1842,7 +1842,7 @@ function DrivesContent() {
                     {companyName.trim() && (
                       <div className="absolute right-2.5 top-2.5 pointer-events-none">
                         {isCompanyRegistered ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
                         ) : (
                           <AlertCircle className="w-4 h-4 text-amber-500" />
                         )}
@@ -1853,7 +1853,7 @@ function DrivesContent() {
                   {/* Registered Company Status Badge or Warning */}
                   {companyName.trim() ? (
                     isCompanyRegistered ? (
-                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                      <p className="text-[11px] text-primary font-medium flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Registered company verified in directory
                       </p>
                     ) : (
@@ -2272,7 +2272,7 @@ function DrivesContent() {
                       </Button>
                     </label>
                     {attachmentUrl && (
-                      <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                      <span className="text-xs text-primary font-semibold flex items-center gap-1 font-mono">
                         <CheckCircle2 className="w-4 h-4" /> {attachmentName || "Attached"}
                       </span>
                     )}
@@ -2516,17 +2516,17 @@ function DrivesContent() {
                     variant="outline"
                     size="sm"
                     onClick={() => setBroadcastModalDrive(selectedDrive)}
-                    className="gap-1.5 text-xs shadow-xs text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 font-semibold"
+                    className="gap-1.5 text-xs shadow-xs text-primary border-primary/40 hover:bg-primary/10 font-semibold"
                   >
-                    <Radio className="w-3.5 h-3.5 text-emerald-600" /> Broadcast Alert
+                    <Radio className="w-3.5 h-3.5 text-primary" /> Broadcast Alert
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={exportApplicantsCsv}
-                    className="gap-1.5 text-xs shadow-xs"
+                    className="gap-1.5 text-xs shadow-xs text-foreground border-border hover:border-primary hover:text-primary font-semibold"
                   >
-                    <Download className="w-3.5 h-3.5 text-emerald-600" /> Export CSV
+                    <Download className="w-3.5 h-3.5 text-primary" /> Export CSV
                   </Button>
                   <Button
                     variant="outline"
@@ -2550,10 +2550,10 @@ function DrivesContent() {
                     <div className="text-[10px] text-muted-foreground">Satisfy all criteria</div>
                   </div>
                   <div className="text-center border-x border-border/60">
-                    <div className="text-[10px] uppercase font-bold text-emerald-600 tracking-wider">
+                    <div className="text-[10px] uppercase font-bold text-primary tracking-wider">
                       Total Applied
                     </div>
-                    <div className="text-lg font-extrabold text-emerald-600">{totalApplied}</div>
+                    <div className="text-lg font-extrabold text-primary">{totalApplied}</div>
                     <div className="text-[10px] text-muted-foreground">In active pipeline</div>
                   </div>
                   <div className="text-center">
@@ -2581,7 +2581,7 @@ function DrivesContent() {
                           return "Expired / Closed";
                         })()}
                       </span>
-                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                      <span className="text-[11px] font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20 font-mono">
                         ₹{selectedDrive.ctcRange || (selectedDrive.ctcLpa ? `${selectedDrive.ctcLpa} LPA` : "Competitive")}
                       </span>
                       <span className="text-[11px] text-muted-foreground flex items-center gap-1">
@@ -2601,7 +2601,7 @@ function DrivesContent() {
                         href={selectedDrive.attachmentUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 font-bold text-[11px] hover:bg-emerald-500/20 transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-bold text-[11px] hover:bg-primary/20 transition-colors font-mono"
                       >
                         <Download className="w-3 h-3" />
                         <span>JD: {selectedDrive.attachmentName || "View Document"}</span>
@@ -2678,7 +2678,7 @@ function DrivesContent() {
 
                 {/* Reminder Feedback Banner */}
                 {reminderMessage && (
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold animate-in fade-in">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-semibold animate-in fade-in">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>{reminderMessage}</span>
@@ -2792,7 +2792,7 @@ function DrivesContent() {
                                   <span>•</span>
                                   <span>Backlogs: <strong>{student.activeBacklogs}</strong></span>
                                   <span>•</span>
-                                  <span className="text-indigo-600 font-medium">Current: Round {app.currentRound}</span>
+                                  <span className="text-primary font-mono font-medium">Current: Round {app.currentRound}</span>
                                 </div>
                               </div>
                             </div>
@@ -2819,7 +2819,7 @@ function DrivesContent() {
                                     variant="default"
                                     size="sm"
                                     onClick={() => updateApplicationStatus(app.id, "SELECTED")}
-                                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                    className="h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Select (Place)
                                   </Button>
@@ -2834,7 +2834,7 @@ function DrivesContent() {
                                 </>
                               ) : app.status === "SELECTED" ? (
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                                  <span className="flex items-center gap-1 text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20 font-mono">
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Selected / Placed
                                   </span>
                                   {app.offerLetterUrl ? (
@@ -2842,9 +2842,9 @@ function DrivesContent() {
                                       href={app.offerLetterUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1 rounded-md border border-emerald-500/30 transition-colors shadow-2xs"
+                                      className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-md border border-primary/20 transition-colors shadow-2xs font-mono"
                                     >
-                                      <Download className="w-3.5 h-3.5 text-emerald-600" />
+                                      <Download className="w-3.5 h-3.5 text-primary" />
                                       <span>Offer Letter</span>
                                     </a>
                                   ) : (
@@ -2871,7 +2871,7 @@ function DrivesContent() {
                   <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
                     {eligibleNotApplied.length === 0 ? (
                       <div className="text-center py-12 text-muted-foreground text-sm space-y-2">
-                        <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                        <CheckCircle2 className="w-8 h-8 text-primary mx-auto" />
                         <div className="font-semibold text-foreground">100% Application Conversion!</div>
                         <p className="text-xs">All {totalEligible} eligible students have applied to this placement drive.</p>
                       </div>
@@ -2901,7 +2901,7 @@ function DrivesContent() {
                                   <span className="text-[10px] px-1.5 py-0.2 rounded font-bold bg-secondary text-secondary-foreground">
                                     {student.branch}
                                   </span>
-                                  <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                                  <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-primary/10 text-primary border border-primary/20 font-mono">
                                     Eligible
                                   </span>
                                 </div>

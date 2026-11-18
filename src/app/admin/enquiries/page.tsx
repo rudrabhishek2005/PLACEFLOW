@@ -198,13 +198,13 @@ export default function AdminEnquiriesPage() {
   const getCategoryColor = (cat: string) => {
     switch (cat) {
       case "ELIGIBILITY":
-        return "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20";
+        return "bg-primary/10 text-primary border-primary/20";
       case "SCHEDULE":
-        return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20";
+        return "bg-primary/10 text-primary border-primary/20";
       case "POLICY":
         return "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20";
       case "RESUME":
-        return "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20";
+        return "bg-primary/10 text-primary border-primary/20";
       case "TECHNICAL":
         return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20";
       default:
@@ -215,7 +215,7 @@ export default function AdminEnquiriesPage() {
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-300">
       {/* Dynamic Header */}
-      <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-primary/15 via-card to-indigo-500/10 border border-primary/25 shadow-xl backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7 bg-card border border-border shadow-xl">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-primary/15 text-primary border border-primary/25 shadow-xs">
@@ -244,7 +244,7 @@ export default function AdminEnquiriesPage() {
       {bannerMessage && (
         <div
           className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs ${bannerMessage.type === "success"
-            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+            ? "bg-primary/10 text-primary border border-primary/20"
             : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20"
             }`}
         >
@@ -277,12 +277,12 @@ export default function AdminEnquiriesPage() {
             <CardTitle className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
               Answered / Resolved
             </CardTitle>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-0">
-            <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{resolvedCount}</div>
+            <div className="text-3xl font-black text-primary">{resolvedCount}</div>
             <p className="text-xs text-muted-foreground mt-1">Successfully resolved</p>
           </CardContent>
         </Card>
@@ -307,12 +307,12 @@ export default function AdminEnquiriesPage() {
             <CardTitle className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
               Published FAQs
             </CardTitle>
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
               <BookOpen className="w-4 h-4" />
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-0">
-            <div className="text-3xl font-black text-indigo-600 dark:text-indigo-400">{faqCount}</div>
+            <div className="text-3xl font-black text-foreground">{faqCount}</div>
             <p className="text-xs text-muted-foreground mt-1">Campus knowledgebase</p>
           </CardContent>
         </Card>
@@ -424,7 +424,7 @@ export default function AdminEnquiriesPage() {
                       </span>
 
                       {isResolved ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-primary/10 text-primary border border-primary/20 font-mono">
                           <CheckCircle2 className="w-3 h-3" /> Answered
                         </span>
                       ) : (
@@ -434,7 +434,7 @@ export default function AdminEnquiriesPage() {
                       )}
 
                       {item.isPublic && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 border border-indigo-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 font-mono">
                           <Globe className="w-3 h-3" /> FAQ
                         </span>
                       )}
@@ -463,10 +463,10 @@ export default function AdminEnquiriesPage() {
 
                   {/* Official Answer if Resolved */}
                   {isResolved && item.answer && (
-                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1.5">
+                    <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                          <BadgeCheck className="w-4 h-4 text-emerald-600" />
+                        <span className="font-extrabold text-primary flex items-center gap-1.5">
+                          <BadgeCheck className="w-4 h-4 text-primary" />
                           <span>Official Response by {item.answeredBy || "Campus Placement Officer"}</span>
                         </span>
                         {item.answeredAt && (
@@ -524,7 +524,7 @@ export default function AdminEnquiriesPage() {
         <Dialog open={Boolean(replyingItem)} onOpenChange={() => setReplyingItem(null)}>
           <DialogContent className="sm:max-w-xl p-0 overflow-hidden rounded-3xl border-border/80">
             <form onSubmit={handleSendReply}>
-              <DialogHeader className="p-5 sm:p-6 bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border-b border-border">
+              <DialogHeader className="p-5 sm:p-6 bg-card border-b border-border">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-primary/20 text-primary flex items-center justify-center font-bold">
                     <Send className="w-5 h-5" />
@@ -589,8 +589,8 @@ export default function AdminEnquiriesPage() {
                   />
                 </div>
 
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-                  <Mail className="w-4 h-4 shrink-0 text-emerald-600" />
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-[11px] text-primary flex items-center gap-2">
+                  <Mail className="w-4 h-4 shrink-0 text-primary" />
                   <span>
                     Submitting this response immediately dispatches an email notification to <strong>{replyingItem.student.email}</strong>.
                   </span>

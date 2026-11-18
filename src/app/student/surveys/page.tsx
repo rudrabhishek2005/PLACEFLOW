@@ -122,14 +122,13 @@ export default function StudentSurveysPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Top Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-900/40 via-indigo-900/20 to-card border border-teal-500/20 p-6 sm:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 -mb-12 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 text-xs font-bold shadow-2xs">
-              <ClipboardCheck className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+              <ClipboardCheck className="w-3.5 h-3.5 text-primary" />
               <span>Feedback &amp; Quality Audits</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -217,14 +216,14 @@ export default function StudentSurveysPage() {
 
                 <div className="shrink-0 flex items-center gap-3">
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold shadow-2xs">
-                      <CheckCircle2 className="w-4 h-4" /> Completed
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+                      <CheckCircle2 className="w-4 h-4 text-primary" /> Completed
                     </span>
                   ) : (
                     <Button
                       size="sm"
                       onClick={() => setActiveSurvey(survey)}
-                      className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold gap-1.5 rounded-xl shadow-md"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 rounded-xl shadow-xs"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" /> Start Survey
                     </Button>

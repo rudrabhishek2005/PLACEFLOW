@@ -247,10 +247,10 @@ export default function AdminSurveysPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-teal-600/10 via-indigo-600/5 to-background border border-teal-500/20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-teal-600 text-white shadow-md">
+            <span className="p-2 rounded-xl bg-primary text-primary-foreground shadow-md">
               <ClipboardCheck className="w-5 h-5" />
             </span>
             <h1 className="text-2xl font-black tracking-tight">Surveys &amp; Candidate Feedback Desk</h1>
@@ -263,7 +263,7 @@ export default function AdminSurveysPage() {
         <div className="flex items-center gap-3">
           <Button
             onClick={() => setIsCreateOpen(true)}
-            className="bg-teal-600 hover:bg-teal-700 text-white text-xs gap-1.5 shadow-sm"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 shadow-sm"
           >
             <PlusCircle className="w-4 h-4" /> Create New Survey
           </Button>
@@ -271,7 +271,7 @@ export default function AdminSurveysPage() {
       </div>
 
       {feedbackMsg && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-semibold flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" /> {feedbackMsg}
           </span>
@@ -286,7 +286,7 @@ export default function AdminSurveysPage() {
         <Card className="rounded-xl border-border shadow-xs">
           <CardContent className="p-4 space-y-1">
             <span className="text-[10px] uppercase font-bold text-muted-foreground">Active Surveys</span>
-            <div className="text-2xl font-black text-teal-600">
+            <div className="text-2xl font-black text-primary">
               {surveys.filter((s) => s.status === "ACTIVE").length}
             </div>
           </CardContent>
@@ -382,7 +382,7 @@ export default function AdminSurveysPage() {
                   <span
                     className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${survey.category === "MANDATORY"
                         ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
-                        : "bg-teal-500/10 text-teal-600 border-teal-500/20"
+                        : "bg-primary/10 text-primary border-primary/20 font-mono"
                       }`}
                   >
                     {survey.category}
@@ -390,7 +390,7 @@ export default function AdminSurveysPage() {
 
                   <span
                     className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${survey.status === "ACTIVE"
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                        ? "bg-primary/10 text-primary border-primary/20 font-mono"
                         : "bg-slate-500/10 text-slate-600 border-slate-500/20"
                       }`}
                   >
@@ -435,7 +435,7 @@ export default function AdminSurveysPage() {
                   className="text-xs gap-1.5"
                   title="View Candidate Feedback & Responses"
                 >
-                  <Eye className="w-3.5 h-3.5 text-teal-600" />
+                  <Eye className="w-3.5 h-3.5 text-primary" />
                   <span>Responses ({survey.responses?.length || 0})</span>
                 </Button>
 
@@ -474,7 +474,7 @@ export default function AdminSurveysPage() {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-teal-500/10 text-teal-600 border border-teal-500/20">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 font-mono">
                   {selectedSurveyForResponses.category}
                 </span>
                 <span className="text-xs font-bold text-amber-500 flex items-center gap-1">
@@ -624,7 +624,7 @@ export default function AdminSurveysPage() {
                 type="submit"
                 disabled={isSubmitting}
                 size="sm"
-                className="bg-teal-600 hover:bg-teal-700 text-white gap-1.5"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5"
               >
                 Publish Survey
               </Button>
