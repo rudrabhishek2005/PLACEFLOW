@@ -111,7 +111,7 @@ export function AdminNav({ children }: AdminNavProps) {
   // App Launcher Grid Modules
   const appLauncherModules = [
     { href: "/admin/drives", label: "Jobs", desc: "Live Campus Drives", icon: Briefcase, color: "text-blue-500 bg-blue-500/10" },
-    { href: "/admin/companies", label: "Companies", desc: "1,563 Directory", icon: Building2, color: "text-indigo-500 bg-indigo-500/10" },
+    { href: "/admin/companies", label: "Companies", desc: "Recruiter Directory", icon: Building2, color: "text-indigo-500 bg-indigo-500/10" },
     { href: "/admin/students", label: "Students", desc: "Talent Roster", icon: Users, color: "text-emerald-500 bg-emerald-500/10" },
     { href: "/admin/chat", label: "Chat", desc: "Direct Messaging", icon: MessageSquare, color: "text-rose-500 bg-rose-500/10" },
     { href: "/admin/skills-matrix", label: "Skills Matrix", desc: "Institutional Rankings", icon: Sparkles, color: "text-amber-500 bg-amber-500/10" },

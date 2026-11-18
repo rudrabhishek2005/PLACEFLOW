@@ -31,7 +31,7 @@ export default function CollegeSettingsPage() {
   const [name, setName] = useState(activeTenant.name);
   const [logoUrl, setLogoUrl] = useState(activeTenant.logoUrl || "");
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
-  const [primaryColor, setPrimaryColor] = useState(activeTenant.primaryColor || "#dc2626");
+  const [primaryColor, setPrimaryColor] = useState(activeTenant.primaryColor || "#4f46e5");
   const [maxOffersAllowed, setMaxOffersAllowed] = useState(activeTenant.maxOffersAllowed.toString());
   const [domains, setDomains] = useState<string[]>(activeTenant.allowedDomains || []);
   const [newDomain, setNewDomain] = useState("");

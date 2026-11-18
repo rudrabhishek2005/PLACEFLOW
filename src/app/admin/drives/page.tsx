@@ -52,6 +52,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface RegisteredCompany {
   id: string;
@@ -2394,7 +2395,19 @@ function DrivesContent() {
           </div>
 
           <div className="space-y-2.5">
-            {campusDrives.map((drive) => {
+            {campusDrives.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="No placement drives found"
+                description="There are currently no active placement drives matching your filters. Create your first drive to start receiving applications."
+                action={
+                  <Button onClick={() => setIsCreatingDrive(true)} size="sm">
+                    + Create New Drive
+                  </Button>
+                }
+              />
+            ) : (
+              campusDrives.map((drive) => {
               const isSelected = selectedDrive?.id === drive.id;
               const appCount = applications.filter((a) => a.driveId === drive.id).length;
 
@@ -2469,7 +2482,7 @@ function DrivesContent() {
                   </div>
                 </div>
               );
-            })}
+            }))}
           </div>
         </div>
 
@@ -2918,8 +2931,12 @@ function DrivesContent() {
               </CardContent>
             </Card>
           ) : (
-            <div className="p-8 text-center text-muted-foreground border rounded-xl">
-              Select a drive to manage its candidate pipeline.
+            <div className="border border-border/80 rounded-2xl bg-card p-6">
+              <EmptyState
+                icon={Users}
+                title="Select a placement drive"
+                description="Choose an active drive from the left directory to inspect candidate applications, track rounds, and advance students through the pipeline."
+              />
             </div>
           )}
         </div>
