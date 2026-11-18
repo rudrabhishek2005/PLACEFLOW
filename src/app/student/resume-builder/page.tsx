@@ -59,85 +59,30 @@ export default function ResumeBuilderPage() {
   // Resume State
   const studentAny = activeStudent as any;
   const [personalInfo, setPersonalInfo] = useState({
-    name: activeStudent?.name || "Rudra Abhishek",
-    email: activeStudent?.email || "rudra@placeflow.in",
-    phone: studentAny?.phone || "+91 98765 43210",
-    rollNo: activeStudent?.rollNo || "CB.EN.U4CSE21001",
-    branch: activeStudent?.branch || "Computer Science and Engineering",
-    college: activeTenant?.name || "Amrita Vishwa Vidyapeetham",
-    cgpa: activeStudent?.cgpa || 8.85,
-    tenthPercent: activeStudent?.tenthPercentage || 94.0,
-    twelfthPercent: activeStudent?.twelfthPercentage || 92.5,
-    linkedIn: activeStudent?.linkedInUrl || "https://linkedin.com/in/rudra",
-    github: activeStudent?.githubUrl || "https://github.com/rudra",
-    portfolio: studentAny?.portfolioUrl || "https://rudra.dev",
+    name: activeStudent?.name || "",
+    email: activeStudent?.email || "",
+    phone: studentAny?.phone || "",
+    rollNo: activeStudent?.rollNo || "",
+    branch: activeStudent?.branch || "",
+    college: activeTenant?.name || "",
+    cgpa: activeStudent?.cgpa || 0,
+    tenthPercent: activeStudent?.tenthPercentage || 0,
+    twelfthPercent: activeStudent?.twelfthPercentage || 0,
+    linkedIn: activeStudent?.linkedInUrl || "",
+    github: activeStudent?.githubUrl || "",
+    portfolio: studentAny?.portfolioUrl || "",
   });
 
   const [skills, setSkills] = useState<string[]>(
     activeStudent?.skills && activeStudent.skills.length > 0
       ? activeStudent.skills
-      : [
-          "TypeScript",
-          "React",
-          "Next.js",
-          "Node.js",
-          "Python",
-          "PostgreSQL",
-          "Docker",
-          "AWS",
-          "Data Structures & Algorithms",
-          "System Design",
-          "Git",
-          "REST APIs",
-        ]
+      : []
   );
   const [newSkillInput, setNewSkillInput] = useState("");
 
-  const [experiences, setExperiences] = useState<ExperienceItem[]>([
-    {
-      id: "exp-1",
-      role: "Software Engineering Intern",
-      company: "CloudScale Systems",
-      location: "Bangalore (Hybrid)",
-      duration: "May 2024 – July 2024",
-      bullets: [
-        "Architected distributed microservices handling 100k+ daily API requests with sub-50ms latency using TypeScript and Redis.",
-        "Engineered automated CI/CD pipeline using GitHub Actions and Docker, accelerating release cycle by 35%.",
-        "Collaborated with senior engineers to optimize PostgreSQL database queries, reducing resource consumption by 22%.",
-      ],
-    },
-  ]);
-
-  const [projects, setProjects] = useState<ProjectItem[]>([
-    {
-      id: "proj-1",
-      title: "PlaceFlow – Campus Placement SaaS Platform",
-      techStack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Tailwind CSS"],
-      liveUrl: "https://placeflow.in",
-      githubUrl: "https://github.com/rudrabhishek2005/PLACEFLOW",
-      bullets: [
-        "Engineered high-performance multi-tenant placement management system serving 10,000+ university candidates.",
-        "Implemented real-time AI ATS resume matching algorithms with automatic keyword parsing and grade computation.",
-        "Built automated SMTP notification pooling and iCalendar ICS synchronization for campus hiring schedules.",
-      ],
-    },
-    {
-      id: "proj-2",
-      title: "Distributed Task Queue & Scheduler",
-      techStack: ["Golang", "Redis", "Docker", "gRPC"],
-      githubUrl: "https://github.com/rudra/task-queue",
-      bullets: [
-        "Constructed fault-tolerant distributed job worker queue processing 5,000 tasks/second with retry backoff.",
-        "Designed persistent message broker with at-least-once delivery guarantees and zero data loss.",
-      ],
-    },
-  ]);
-
-  const [achievements, setAchievements] = useState<string[]>([
-    "Ranked in Global Top 2% in LeetCode Weekly Contests (Knight Rating: 1950+).",
-    "Finalist at Smart India Hackathon (SIH 2024) among 50,000+ participating teams.",
-    "AWS Certified Solutions Architect – Associate (SAA-C03).",
-  ]);
+  const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [achievements, setAchievements] = useState<string[]>([]);
   const [newAchievementInput, setNewAchievementInput] = useState("");
 
   // Editor Tabs State
@@ -220,6 +165,32 @@ export default function ResumeBuilderPage() {
     if (!newAchievementInput.trim()) return;
     setAchievements((prev) => [...prev, newAchievementInput.trim()]);
     setNewAchievementInput("");
+  };
+
+  const handleAddExperience = () => {
+    setExperiences((prev) => [
+      ...prev,
+      {
+        id: `exp-${Date.now()}`,
+        role: "",
+        company: "",
+        location: "",
+        duration: "",
+        bullets: [""],
+      },
+    ]);
+  };
+
+  const handleAddProject = () => {
+    setProjects((prev) => [
+      ...prev,
+      {
+        id: `proj-${Date.now()}`,
+        title: "",
+        techStack: [],
+        bullets: [""],
+      },
+    ]);
   };
 
   const handleSaveToProfile = async () => {
@@ -619,59 +590,87 @@ export default function ResumeBuilderPage() {
           {/* TAB 4: EXPERIENCE */}
           {activeTab === "EXP" && (
             <Card className="rounded-2xl shadow-xs">
-              <CardHeader className="p-4 pb-2">
+              <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
                 <CardTitle className="text-sm font-extrabold">Internship &amp; Work Experience</CardTitle>
+                <Button
+                  size="sm"
+                  onClick={handleAddExperience}
+                  className="h-7 text-xs font-bold gap-1 rounded-lg"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Experience
+                </Button>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                {experiences.map((exp, expIdx) => (
-                  <div key={exp.id} className="p-3 rounded-xl bg-muted/30 border border-border/80 space-y-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        placeholder="Role Title"
-                        value={exp.role}
-                        onChange={(e) => {
-                          const updated = [...experiences];
-                          updated[expIdx].role = e.target.value;
-                          setExperiences(updated);
-                        }}
-                        className="h-8 text-xs rounded-lg"
-                      />
-                      <Input
-                        placeholder="Company Name"
-                        value={exp.company}
-                        onChange={(e) => {
-                          const updated = [...experiences];
-                          updated[expIdx].company = e.target.value;
-                          setExperiences(updated);
-                        }}
-                        className="h-8 text-xs rounded-lg"
-                      />
-                    </div>
-                    <Input
-                      placeholder="Duration (e.g. May 2024 – July 2024)"
-                      value={exp.duration}
-                      onChange={(e) => {
-                        const updated = [...experiences];
-                        updated[expIdx].duration = e.target.value;
-                        setExperiences(updated);
-                      }}
-                      className="h-8 text-xs rounded-lg"
-                    />
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold text-muted-foreground">Bullet Points (1 per line):</div>
-                      <Textarea
-                        rows={3}
-                        value={exp.bullets.join("\n")}
-                        onChange={(e) => {
-                          const updated = [...experiences];
-                          updated[expIdx].bullets = e.target.value.split("\n").filter((b) => b.trim() !== "");
-                          setExperiences(updated);
-                        }}
-                        className="text-xs rounded-lg resize-none"
-                      />
-                    </div>
+                {experiences.length === 0 ? (
+                  <div className="p-6 text-center rounded-xl border border-dashed border-border bg-muted/20 space-y-2">
+                    <Briefcase className="w-6 h-6 mx-auto text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">
+                      No experience listed yet. Click "+ Add Experience" to include your internships or roles.
+                    </p>
                   </div>
-                ))}
+                ) : (
+                  experiences.map((exp, expIdx) => (
+                    <div key={exp.id} className="p-3.5 rounded-xl bg-muted/30 border border-border/80 space-y-2.5 relative">
+                      <div className="flex items-center justify-between pb-1">
+                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                          Role #{expIdx + 1}
+                        </span>
+                        <button
+                          onClick={() => setExperiences((prev) => prev.filter((_, i) => i !== expIdx))}
+                          className="text-muted-foreground hover:text-rose-500 p-1"
+                          title="Remove experience"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          placeholder="Role Title"
+                          value={exp.role}
+                          onChange={(e) => {
+                            const updated = [...experiences];
+                            updated[expIdx].role = e.target.value;
+                            setExperiences(updated);
+                          }}
+                          className="h-8 text-xs rounded-lg"
+                        />
+                        <Input
+                          placeholder="Company Name"
+                          value={exp.company}
+                          onChange={(e) => {
+                            const updated = [...experiences];
+                            updated[expIdx].company = e.target.value;
+                            setExperiences(updated);
+                          }}
+                          className="h-8 text-xs rounded-lg"
+                        />
+                      </div>
+                      <Input
+                        placeholder="Duration (e.g. May 2024 – July 2024)"
+                        value={exp.duration}
+                        onChange={(e) => {
+                          const updated = [...experiences];
+                          updated[expIdx].duration = e.target.value;
+                          setExperiences(updated);
+                        }}
+                        className="h-8 text-xs rounded-lg"
+                      />
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold text-muted-foreground">Bullet Points (1 per line):</div>
+                        <Textarea
+                          rows={3}
+                          value={exp.bullets.join("\n")}
+                          onChange={(e) => {
+                            const updated = [...experiences];
+                            updated[expIdx].bullets = e.target.value.split("\n").filter((b) => b.trim() !== "");
+                            setExperiences(updated);
+                          }}
+                          className="text-xs rounded-lg resize-none"
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
           )}
@@ -679,47 +678,75 @@ export default function ResumeBuilderPage() {
           {/* TAB 5: PROJECTS */}
           {activeTab === "PROJ" && (
             <Card className="rounded-2xl shadow-xs">
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm font-extrabold">Projects</CardTitle>
+              <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
+                <CardTitle className="text-sm font-extrabold">Technical Projects</CardTitle>
+                <Button
+                  size="sm"
+                  onClick={handleAddProject}
+                  className="h-7 text-xs font-bold gap-1 rounded-lg"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Project
+                </Button>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                {projects.map((proj, pIdx) => (
-                  <div key={proj.id} className="p-3 rounded-xl bg-muted/30 border border-border/80 space-y-2.5">
-                    <Input
-                      placeholder="Project Title"
-                      value={proj.title}
-                      onChange={(e) => {
-                        const updated = [...projects];
-                        updated[pIdx].title = e.target.value;
-                        setProjects(updated);
-                      }}
-                      className="h-8 text-xs rounded-lg"
-                    />
-                    <Input
-                      placeholder="Tech Stack (comma separated)"
-                      value={proj.techStack.join(", ")}
-                      onChange={(e) => {
-                        const updated = [...projects];
-                        updated[pIdx].techStack = e.target.value.split(",").map((s) => s.trim());
-                        setProjects(updated);
-                      }}
-                      className="h-8 text-xs rounded-lg"
-                    />
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold text-muted-foreground">Bullet Points (1 per line):</div>
-                      <Textarea
-                        rows={3}
-                        value={proj.bullets.join("\n")}
+                {projects.length === 0 ? (
+                  <div className="p-6 text-center rounded-xl border border-dashed border-border bg-muted/20 space-y-2">
+                    <Code className="w-6 h-6 mx-auto text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">
+                      No projects added yet. Click "+ Add Project" to highlight your work.
+                    </p>
+                  </div>
+                ) : (
+                  projects.map((proj, pIdx) => (
+                    <div key={proj.id} className="p-3.5 rounded-xl bg-muted/30 border border-border/80 space-y-2.5 relative">
+                      <div className="flex items-center justify-between pb-1">
+                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                          Project #{pIdx + 1}
+                        </span>
+                        <button
+                          onClick={() => setProjects((prev) => prev.filter((_, i) => i !== pIdx))}
+                          className="text-muted-foreground hover:text-rose-500 p-1"
+                          title="Remove project"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <Input
+                        placeholder="Project Title"
+                        value={proj.title}
                         onChange={(e) => {
                           const updated = [...projects];
-                          updated[pIdx].bullets = e.target.value.split("\n").filter((b) => b.trim() !== "");
+                          updated[pIdx].title = e.target.value;
                           setProjects(updated);
                         }}
-                        className="text-xs rounded-lg resize-none"
+                        className="h-8 text-xs rounded-lg"
                       />
+                      <Input
+                        placeholder="Tech Stack (comma separated)"
+                        value={proj.techStack.join(", ")}
+                        onChange={(e) => {
+                          const updated = [...projects];
+                          updated[pIdx].techStack = e.target.value.split(",").map((s) => s.trim());
+                          setProjects(updated);
+                        }}
+                        className="h-8 text-xs rounded-lg"
+                      />
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold text-muted-foreground">Bullet Points (1 per line):</div>
+                        <Textarea
+                          rows={3}
+                          value={proj.bullets.join("\n")}
+                          onChange={(e) => {
+                            const updated = [...projects];
+                            updated[pIdx].bullets = e.target.value.split("\n").filter((b) => b.trim() !== "");
+                            setProjects(updated);
+                          }}
+                          className="text-xs rounded-lg resize-none"
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </CardContent>
             </Card>
           )}

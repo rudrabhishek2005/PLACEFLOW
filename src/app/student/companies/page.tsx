@@ -31,11 +31,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface CompanyProfile {
   id: string;
   name: string;
-  logoUrl?: string;
+  logoUrl?: string | null;
   website?: string;
   sector: string;
   tier: "TIER_1_SUPER_DREAM" | "TIER_2_DREAM" | "TIER_3_CORE";
@@ -64,13 +65,13 @@ export default function StudentCompaniesPage() {
             json.data.map((c: any) => ({
               id: c.id,
               name: c.name,
-              logoUrl: c.logoUrl || "/placeholder.svg",
+              logoUrl: c.logoUrl || null,
               website: c.website || "#",
               sector: c.sector || "IT_PRODUCT",
               tier: (c.tier === "TIER_1" ? "TIER_1_SUPER_DREAM" : c.tier === "TIER_2" ? "TIER_2_DREAM" : "TIER_3_CORE") as any,
               description: c.description || `${c.name} campus recruiting partner.`,
               location: c.location || "On-Campus",
-              avgCtcLpa: c.lastYearAvgCtc || 10.0,
+              avgCtcLpa: c.lastYearAvgCtc || 0,
               lastYearHires: c.lastYearHires || 0,
             }))
           );
@@ -81,13 +82,13 @@ export default function StudentCompaniesPage() {
             return {
               id: `comp_drive_${idx}`,
               name: drive.companyName,
-              logoUrl: drive.companyLogo || "/placeholder.svg",
+              logoUrl: drive.companyLogo || null,
               website: drive.companyWebsite || "#",
               sector: drive.sector || "IT_PRODUCT",
               tier: ((drive.ctcLpa || 0) >= 15 ? "TIER_1_SUPER_DREAM" : (drive.ctcLpa || 0) >= 8 ? "TIER_2_DREAM" : "TIER_3_CORE") as any,
               description: drive.jobDescription ? drive.jobDescription.slice(0, 160) + "..." : `${drive.companyName} visiting recruiter.`,
-              location: drive.location || "Campus",
-              avgCtcLpa: drive.ctcLpa || 10.0,
+              location: drive.location || "On-Campus",
+              avgCtcLpa: drive.ctcLpa || 0,
               lastYearHires: 0,
             };
           });
@@ -222,16 +223,26 @@ export default function StudentCompaniesPage() {
 
       {/* Companies Grid */}
       {filteredCompanies.length === 0 ? (
-        <div className="p-16 text-center rounded-3xl border border-dashed border-border bg-card/40 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-            <Building2 className="w-6 h-6 opacity-60" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-bold text-foreground">No recruiting companies found</p>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              Companies visiting your campus will appear here automatically as drives and recruiter profiles are published.
-            </p>
-          </div>
+        <div className="py-12">
+          <EmptyState
+            icon={Building2}
+            title="No Recruiting Companies Found"
+            description="No recruiters match your search or tier filter. Registered campus recruiting partners will appear here automatically."
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedSector("ALL");
+                  setSelectedTier("ALL");
+                }}
+                className="rounded-xl text-xs gap-1.5"
+              >
+                Reset Company Filters
+              </Button>
+            }
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -243,15 +254,20 @@ export default function StudentCompaniesPage() {
             >
               <div className="space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="w-13 h-13 rounded-2xl bg-white dark:bg-card border border-border p-2.5 flex items-center justify-center shrink-0 shadow-xs">
-                    <img
-                      src={comp.logoUrl}
-                      alt={comp.name}
-                      className="w-full h-full object-contain"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/file.svg";
-                      }}
-                    />
+                  <div className="w-13 h-13 rounded-2xl bg-card border border-border p-2.5 flex items-center justify-center shrink-0 shadow-xs">
+                    {comp.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={comp.logoUrl}
+                        alt={comp.name}
+                        className="w-full h-full object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <Building2 className="w-6 h-6 text-primary" />
+                    )}
                   </div>
 
                   <span
@@ -306,12 +322,17 @@ export default function StudentCompaniesPage() {
           <DialogContent className="max-w-lg rounded-3xl p-6 sm:p-7">
             <DialogHeader>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-white dark:bg-card border border-border p-3 flex items-center justify-center shrink-0 shadow-md">
-                  <img
-                    src={selectedCompany.logoUrl}
-                    alt={selectedCompany.name}
-                    className="w-full h-full object-contain"
-                  />
+                <div className="w-16 h-16 rounded-2xl bg-card border border-border p-3 flex items-center justify-center shrink-0 shadow-md">
+                  {selectedCompany.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selectedCompany.logoUrl}
+                      alt={selectedCompany.name}
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <Building2 className="w-8 h-8 text-primary" />
+                  )}
                 </div>
                 <div>
                   <DialogTitle className="text-xl font-black text-foreground">{selectedCompany.name}</DialogTitle>

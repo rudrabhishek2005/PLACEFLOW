@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function StudentPoliciesPage() {
   const { activeTenant } = useAppState();
@@ -102,16 +103,12 @@ export default function StudentPoliciesPage() {
       {activeTab === "TIERS" && (
         <div className="space-y-5">
           {tiers.length === 0 ? (
-            <div className="p-16 text-center rounded-3xl border border-dashed border-border bg-card/40 space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-                <Award className="w-6 h-6 opacity-60" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-bold text-foreground">No tier bands configured yet</p>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Official CTC salary bands and upgrade criteria will be published by the Placement Cell once active.
-                </p>
-              </div>
+            <div className="py-12">
+              <EmptyState
+                icon={Award}
+                title="No CTC Tier Bands Configured"
+                description="Official campus CTC salary tiers and dream offer eligibility criteria have not been defined for this academic year yet. Check back soon."
+              />
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

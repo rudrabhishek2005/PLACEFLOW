@@ -34,6 +34,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface Notice {
   id: string;
@@ -213,16 +214,27 @@ export default function StudentNoticesPage() {
               <p>Fetching broadcast notices...</p>
             </div>
           ) : filteredNotices.length === 0 ? (
-            <div className="p-16 text-center border rounded-3xl border-dashed bg-card/30 space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-                <Megaphone className="w-6 h-6 opacity-60" />
-              </div>
-              <div className="space-y-1">
-                <div className="font-bold text-sm text-foreground">No broadcasts in this category</div>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  There are currently no announcements matching your selected category. Check back soon for new notices.
-                </p>
-              </div>
+            <div className="py-12">
+              <EmptyState
+                icon={Megaphone}
+                title="No Broadcasts Found"
+                description="There are currently no announcements matching your selected category or filter. Check back soon for new updates."
+                action={
+                  selectedCategory !== "ALL" || searchQuery ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedCategory("ALL");
+                        setSearchQuery("");
+                      }}
+                      className="rounded-xl text-xs"
+                    >
+                      Reset Notice Filters
+                    </Button>
+                  ) : undefined
+                }
+              />
             </div>
           ) : (
             filteredNotices.map((notice) => (

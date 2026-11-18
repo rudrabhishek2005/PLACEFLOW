@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { downloadFile } from "@/lib/download";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Building2 } from "lucide-react";
 
 export default function StudentApplicationsPage() {
   const { activeStudent, drives, applications, uploadOfferLetter } = useAppState();
@@ -143,10 +145,10 @@ Verified by PlaceFlow Campus Portal.`;
                   </span>
                 </div>
                 <h2 className="text-xl font-extrabold text-foreground">
-                  Congratulations! You are Placed at {drives.find((d) => d.id === selectedApp.driveId)?.companyName}!
+                  Congratulations! You are Placed at {drives.find((d) => d.id === selectedApp.driveId)?.companyName || "Partner Recruiter"}!
                 </h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Package: <strong className="text-foreground">₹{drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa || "19.5"} LPA</strong> • Role: {drives.find((d) => d.id === selectedApp.driveId)?.roleTitle}
+                  Package: <strong className="text-foreground">₹{drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa ? `${drives.find((d) => d.id === selectedApp.driveId)?.ctcLpa} LPA` : "Standard CTC"}</strong> • Role: {drives.find((d) => d.id === selectedApp.driveId)?.roleTitle || "Graduate Trainee"}
                 </p>
               </div>
             </div>
@@ -156,7 +158,7 @@ Verified by PlaceFlow Campus Portal.`;
                 href={selectedApp.offerLetterUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-md shadow-sm text-sm transition-colors"
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm text-xs transition-colors"
               >
                 <Download className="w-4 h-4" /> Download Official Offer Letter
               </a>
@@ -165,7 +167,7 @@ Verified by PlaceFlow Campus Portal.`;
                 onClick={() =>
                   downloadOfferLetter(drives.find((d) => d.id === selectedApp.driveId)?.companyName || "Company")
                 }
-                className="bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-2 shadow-sm"
+                className="bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-2 rounded-xl text-xs shadow-sm"
               >
                 <Download className="w-4 h-4" /> Download Confirmation
               </Button>
@@ -177,36 +179,48 @@ Verified by PlaceFlow Campus Portal.`;
       {/* Applications List */}
       <div className="space-y-4">
         {studentApps.length === 0 ? (
-          <Card className="p-12 text-center text-muted-foreground">
-            <p className="text-sm">You haven&apos;t submitted applications to any drives yet.</p>
-            <Link href="/student/drives" className="mt-3 inline-block">
-              <Button size="sm">Browse Active Drives</Button>
-            </Link>
-          </Card>
+          <div className="py-12">
+            <EmptyState
+              icon={FileCheck}
+              title="No Submitted Applications"
+              description="You haven't submitted applications to any campus recruitment drives yet. Explore eligible drives and apply with one click."
+              action={
+                <Link href="/student/drives">
+                  <Button className="rounded-xl text-xs font-bold gap-1.5 shadow-md shadow-primary/25">
+                    Browse Active Drives →
+                  </Button>
+                </Link>
+              }
+            />
+          </div>
         ) : (
           studentApps.map((app) => {
             const drive = drives.find((d) => d.id === app.driveId);
             if (!drive) return null;
 
             return (
-              <Card key={app.id} className="shadow-xs hover:border-primary/40 transition-all">
+              <Card key={app.id} className="shadow-xs hover:border-primary/40 transition-all rounded-3xl">
                 <CardContent className="p-6 space-y-5">
                   {/* Top Bar */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-muted p-2 flex items-center justify-center border border-border shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={drive.companyLogo || "/placeholder.svg"} alt={drive.companyName} className="w-full h-full object-contain" />
+                      <div className="w-12 h-12 rounded-2xl bg-card border border-border p-2 flex items-center justify-center shrink-0 shadow-xs">
+                        {drive.companyLogo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={drive.companyLogo} alt={drive.companyName} className="w-full h-full object-contain" />
+                        ) : (
+                          <Building2 className="w-6 h-6 text-primary" />
+                        )}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="text-base font-bold text-foreground">{drive.companyName}</h3>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">
+                          <span className="text-xs px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground font-semibold">
                             {drive.roleTitle}
                           </span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">
-                          CTC: <strong className="text-foreground">₹{drive.ctcLpa || "12"} LPA</strong> • Applied on {new Date(app.appliedAt).toLocaleDateString()}
+                          CTC: <strong className="text-foreground">₹{drive.ctcLpa ? `${drive.ctcLpa} LPA` : "Competitive"}</strong> • Applied on {new Date(app.appliedAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
                         </div>
                       </div>
                     </div>

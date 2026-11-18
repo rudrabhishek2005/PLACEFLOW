@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface SurveyItem {
   id: string;
@@ -176,16 +177,12 @@ export default function StudentSurveysPage() {
       {/* Surveys List */}
       <div className="space-y-3.5">
         {filteredSurveys.length === 0 ? (
-          <div className="p-16 text-center rounded-3xl border border-dashed border-border bg-card/40 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-              <ClipboardCheck className="w-6 h-6 opacity-60" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-bold text-foreground">No active surveys found</p>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Evaluation forms, drive experience surveys, and institutional questionnaires will appear here once published.
-              </p>
-            </div>
+          <div className="py-12">
+            <EmptyState
+              icon={ClipboardCheck}
+              title="No Surveys Available"
+              description="There are currently no active placement surveys or feedback forms assigned to you. Surveys will appear here automatically when campus feedback periods open."
+            />
           </div>
         ) : (
           filteredSurveys.map((survey) => {

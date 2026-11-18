@@ -42,6 +42,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface Enquiry {
   id: string;
@@ -348,27 +349,25 @@ export default function StudentEnquiriesPage() {
       {/* List of Enquiries or FAQs */}
       {activeTab === "MY_QUESTIONS" ? (
         filteredEnquiries.length === 0 ? (
-          <div className="text-center py-16 px-4 border border-dashed border-border rounded-3xl bg-muted/10 space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-primary/10 text-primary mx-auto flex items-center justify-center shadow-inner">
-              <MessageSquare className="w-8 h-8 opacity-70" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="font-extrabold text-base text-foreground">No Placement Enquiries Found</h3>
-              <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                {searchQuery || statusFilter !== "ALL" || categoryFilter !== "ALL"
-                  ? "No enquiries match your current filters. Try resetting the search or status."
-                  : "You haven't posted any questions to the Placement Cell yet. Click the button above to ask your first question!"}
-              </p>
-            </div>
-            {!searchQuery && statusFilter === "ALL" && (
-              <Button
-                size="sm"
-                onClick={() => setIsAskModalOpen(true)}
-                className="gap-2 text-xs font-bold rounded-xl"
-              >
-                <Plus className="w-4 h-4" /> Ask Placement Officer
-              </Button>
-            )}
+          <div className="py-12">
+            <EmptyState
+              icon={MessageSquare}
+              title="No Placement Enquiries Found"
+              description={
+                searchQuery || statusFilter !== "ALL" || categoryFilter !== "ALL"
+                  ? "No enquiries match your current filters. Try resetting the search or category filter."
+                  : "You haven't posted any questions to the Placement Cell yet. Have doubts regarding drives, policies, or marks? Ask your TPO below."
+              }
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => setIsAskModalOpen(true)}
+                  className="gap-2 text-xs font-bold rounded-xl shadow-md"
+                >
+                  <Plus className="w-4 h-4" /> Ask Placement Officer
+                </Button>
+              }
+            />
           </div>
         ) : (
           <div className="space-y-3.5">
@@ -464,12 +463,12 @@ export default function StudentEnquiriesPage() {
       ) : (
         /* FAQs / Knowledgebase Tab */
         filteredFaqs.length === 0 ? (
-          <div className="text-center py-16 px-4 border border-dashed border-border rounded-3xl bg-muted/10 space-y-2">
-            <BookOpen className="w-10 h-10 text-muted-foreground mx-auto opacity-40" />
-            <h3 className="font-bold text-sm text-foreground">No FAQs Published Yet</h3>
-            <p className="text-xs text-muted-foreground">
-              Official answers published by the TPO will appear here for all students.
-            </p>
+          <div className="py-12">
+            <EmptyState
+              icon={BookOpen}
+              title="No FAQs Published Yet"
+              description="Official institutional Q&As published by the Placement Officer will appear here for all students to review."
+            />
           </div>
         ) : (
           <div className="space-y-3.5">

@@ -30,6 +30,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface CalendarEvent {
   id: string;
@@ -164,16 +165,12 @@ export default function StudentCalendarPage() {
       {/* Agenda Timeline List */}
       <div className="space-y-3.5">
         {filteredEvents.length === 0 ? (
-          <div className="p-16 text-center rounded-3xl border border-dashed border-border bg-card/40 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-              <CalendarIcon className="w-6 h-6 opacity-60" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-bold text-foreground">No events scheduled</p>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Upcoming tests, talks, and interview slots will appear here once published by the Placement Cell.
-              </p>
-            </div>
+          <div className="py-12">
+            <EmptyState
+              icon={CalendarIcon}
+              title="No Scheduled Recruitment Events"
+              description="No tests, talks, or interview schedules are on your calendar right now. New events will appear as companies confirm dates."
+            />
           </div>
         ) : (
           filteredEvents.map((ev) => (

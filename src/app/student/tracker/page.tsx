@@ -38,6 +38,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { downloadFile } from "@/lib/download";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface DriveRoundItem {
   number: number;
@@ -63,12 +64,12 @@ export default function StudentTrackerPage() {
     return {
       applicationId: app.id,
       driveId: app.driveId,
-      companyName: drive?.companyName || "Partner Company",
-      companyLogo: drive?.companyLogo || "/placeholder.svg",
-      roleTitle: drive?.roleTitle || "Software Engineer",
+      companyName: drive?.companyName || "Recruiting Partner",
+      companyLogo: drive?.companyLogo || null,
+      roleTitle: drive?.roleTitle || "Graduate Trainee",
       ctcLpa: drive?.ctcLpa || 0,
       stipendPerMonth: drive?.stipendPerMonth,
-      location: drive?.location || "Campus Venue",
+      location: drive?.location || "On-Campus",
       appliedAt: app.appliedAt,
       status: app.status,
       currentRoundNumber: app.currentRound || 1,
@@ -208,21 +209,19 @@ export default function StudentTrackerPage() {
 
       {/* Main Split Layout: Left Applications List + Right Round-by-Round Stepper */}
       {appliedDrives.length === 0 ? (
-        <div className="p-16 text-center border rounded-3xl border-dashed bg-card/40 space-y-4 shadow-xs">
-          <div className="w-16 h-16 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mx-auto shadow-inner">
-            <Briefcase className="w-8 h-8" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-lg font-black text-foreground">No active applications found</h2>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              You haven't submitted applications to any campus drives yet. Explore open drives to apply.
-            </p>
-          </div>
-          <Link href="/student/drives">
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-md shadow-primary/25">
-              Explore Active Drives →
-            </Button>
-          </Link>
+        <div className="py-12">
+          <EmptyState
+            icon={ListChecks}
+            title="No Applications Submitted Yet"
+            description="You haven't applied to any campus placement drives yet. Explore eligible recruitment drives and submit your application with one click."
+            action={
+              <Link href="/student/drives">
+                <Button className="rounded-xl text-xs font-bold gap-1.5 shadow-md shadow-primary/25">
+                  Explore Active Drives →
+                </Button>
+              </Link>
+            }
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -248,13 +247,17 @@ export default function StudentTrackerPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-xl bg-white border border-border p-1.5 flex items-center justify-center shrink-0 shadow-xs">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={app.companyLogo}
-                            alt={app.companyName}
-                            className="w-full h-full object-contain"
-                          />
+                        <div className="w-11 h-11 rounded-xl bg-card border border-border p-1.5 flex items-center justify-center shrink-0 shadow-xs">
+                          {app.companyLogo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={app.companyLogo}
+                              alt={app.companyName}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <Building2 className="w-5 h-5 text-primary" />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <h3 className="font-extrabold text-sm tracking-tight text-foreground truncate">{app.companyName}</h3>
@@ -293,13 +296,17 @@ export default function StudentTrackerPage() {
                 <CardHeader className="p-5 pb-4 border-b border-border/60 bg-gradient-to-r from-primary/5 via-card to-transparent">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-13 h-13 rounded-2xl bg-white border border-border p-2 flex items-center justify-center shrink-0 shadow-xs">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selectedApp.companyLogo}
-                          alt={selectedApp.companyName}
-                          className="w-full h-full object-contain"
-                        />
+                      <div className="w-13 h-13 rounded-2xl bg-card border border-border p-2 flex items-center justify-center shrink-0 shadow-xs">
+                        {selectedApp.companyLogo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={selectedApp.companyLogo}
+                            alt={selectedApp.companyName}
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <Building2 className="w-7 h-7 text-primary" />
+                        )}
                       </div>
                       <div>
                         <CardTitle className="text-lg font-black tracking-tight text-foreground">

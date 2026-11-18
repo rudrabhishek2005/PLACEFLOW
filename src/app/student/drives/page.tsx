@@ -48,6 +48,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { AtsScoreModal } from "@/components/ats-score-modal";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function StudentDrivesPage() {
   const { activeStudent, activeTenant, drives, applications, applyToDrive, updateStudentProfile, refreshData } = useAppState();
@@ -752,21 +753,32 @@ export default function StudentDrivesPage() {
 
       {/* Empty State */}
       {filteredDrives.length === 0 && (
-        <div className="text-center py-16 px-4 border border-dashed border-border rounded-2xl bg-muted/20 space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center">
-            <Search className="w-7 h-7" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-bold text-lg text-foreground">No Placement Drives Match Your Filters</h3>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              No drives match your current combination of filters. Try clearing some criteria or switching the deadline filter.
-            </p>
-          </div>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <Button size="sm" variant="outline" onClick={handleResetFilters} className="gap-1.5 text-xs">
-              <RotateCcw className="w-3.5 h-3.5" /> Reset All Filters
-            </Button>
-          </div>
+        <div className="py-12">
+          {campusDrives.length === 0 ? (
+            <EmptyState
+              icon={Briefcase}
+              title="No Placement Drives Posted Yet"
+              description="Your university placement cell has not scheduled any active recruitment drives for your branch or batch yet. Check back soon for announcements."
+              action={
+                <Link href="/student/notices">
+                  <Button size="sm" className="rounded-xl text-xs gap-1.5 shadow-sm">
+                    View Placement Notices <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={Search}
+              title="No Drives Match Your Current Filters"
+              description="No drives match your current filter criteria. Try resetting filters or switching the deadline filter to view closed drives."
+              action={
+                <Button size="sm" variant="outline" onClick={handleResetFilters} className="rounded-xl text-xs gap-1.5 shadow-xs">
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset All Filters
+                </Button>
+              }
+            />
+          )}
         </div>
       )}
 
