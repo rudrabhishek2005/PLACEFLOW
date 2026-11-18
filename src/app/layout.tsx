@@ -14,8 +14,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PlaceFlow",
-  description: "Campus Placement Management SaaS",
+  metadataBase: new URL("https://placeflow.in"),
+  title: {
+    default: "PlaceFlow - Campus Placement Management System",
+    template: "%s | PlaceFlow",
+  },
+  description: "Next-generation multi-tenant campus placement management platform for universities, colleges, students, and recruiters.",
+  keywords: ["campus placement", "placement management", "TPO software", "PlaceFlow", "university placements", "college placement portal"],
+  authors: [{ name: "PlaceFlow" }],
+  creator: "PlaceFlow",
+  publisher: "PlaceFlow",
   icons: {
     icon: [
       { url: "/logo.png?v=2", type: "image/png" },
@@ -25,7 +33,23 @@ export const metadata: Metadata = {
     shortcut: "/logo.png?v=2",
   },
   openGraph: {
+    title: "PlaceFlow - Campus Placement Management System",
+    description: "Next-generation multi-tenant campus placement management platform.",
+    url: "https://placeflow.in",
+    siteName: "PlaceFlow",
     images: ["/logo.png?v=2"],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PlaceFlow",
+    description: "Next-generation multi-tenant campus placement management platform.",
+    images: ["/logo.png?v=2"],
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 

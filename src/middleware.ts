@@ -4,10 +4,11 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Enforce HTTPS in production
+  // 1. Enforce HTTPS in production if configured and not direct IP/localhost
   const proto = request.headers.get("x-forwarded-proto");
   const host = request.headers.get("host");
-  if (process.env.NODE_ENV === "production" && proto === "http" && host && !host.includes("localhost")) {
+  const isIp = host && /^(\d{1,3}\.){3}\d{1,3}/.test(host);
+  if (process.env.NODE_ENV === "production" && process.env.ENFORCE_HTTPS === "true" && proto === "http" && host && !host.includes("localhost") && !isIp) {
     return NextResponse.redirect(`https://${host}${request.nextUrl.pathname}${request.nextUrl.search}`, 301);
   }
 
