@@ -53,6 +53,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface RegisteredCompany {
   id: string;
@@ -514,20 +516,19 @@ function DrivesContent() {
 
   const handleConfirmDeleteDrive = async () => {
     if (!driveToDelete) return;
-    try {
-      setIsDeletingDrive(true);
-      setDeleteError(null);
-      await deleteDrive(driveToDelete.id);
-      if (selectedDriveId === driveToDelete.id) {
-        const remaining = drives.filter((d) => d.id !== driveToDelete.id);
-        setSelectedDriveId(remaining[0]?.id || null);
-      }
-      setDriveToDelete(null);
-    } catch (err: any) {
-      setDeleteError(err.message || "Failed to delete placement drive.");
-    } finally {
-      setIsDeletingDrive(false);
+    const deleted = driveToDelete;
+    deleteDrive(deleted.id);
+    if (selectedDriveId === deleted.id) {
+      const remaining = drives.filter((d) => d.id !== deleted.id);
+      setSelectedDriveId(remaining[0]?.id || null);
     }
+    setDriveToDelete(null);
+    toast.action(`Drive "${deleted.companyName} (${deleted.roleTitle})" deleted.`, {
+      label: "Undo",
+      onClick: () => {
+        addDrive(deleted);
+      },
+    });
   };
 
   const handleAddCustomBatch = () => {
@@ -3094,73 +3095,16 @@ function DrivesContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Placement Drive Confirmation Modal */}
-      <Dialog open={!!driveToDelete} onOpenChange={() => setDriveToDelete(null)}>
-        {driveToDelete && (
-          <DialogContent className="max-w-md rounded-3xl p-6 sm:p-7">
-            <DialogHeader>
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mb-2">
-                <Trash2 className="w-6 h-6" />
-              </div>
-              <DialogTitle className="text-xl font-black text-foreground">
-                Delete Placement Drive?
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                This action is irreversible and will permanently delete this drive and all associated applicant records.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="py-3 space-y-3 text-xs">
-              <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-1.5">
-                <div className="font-bold text-sm text-foreground flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-primary" /> {driveToDelete.companyName}
-                </div>
-                <div className="text-muted-foreground">{driveToDelete.roleTitle} · ₹{driveToDelete.ctcLpa || "—"} LPA</div>
-                <div className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 pt-1">
-                  ⚠️ {applications.filter((a) => a.driveId === driveToDelete.id).length} student candidate application(s) will also be removed.
-                </div>
-              </div>
-
-              {deleteError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{deleteError}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isDeletingDrive}
-                onClick={() => setDriveToDelete(null)}
-                className="rounded-xl text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={isDeletingDrive}
-                onClick={handleConfirmDeleteDrive}
-                className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md gap-1.5"
-              >
-                {isDeletingDrive ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-3.5 h-3.5" /> Delete Drive Permanently
-                  </>
-                )}
-              </Button>
-            </div>
-          </DialogContent>
-        )}
-      </Dialog>
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!driveToDelete}
+        onOpenChange={(open) => !open && setDriveToDelete(null)}
+        title="Delete Placement Drive"
+        itemName={driveToDelete ? `${driveToDelete.companyName} (${driveToDelete.roleTitle})` : undefined}
+        description={`Are you sure you want to delete ${driveToDelete?.companyName} (${driveToDelete?.roleTitle})? All student candidate applications for this drive will be archived.`}
+        confirmLabel="Delete Drive"
+        onConfirm={handleConfirmDeleteDrive}
+      />
     </div>
   );
 }

@@ -43,6 +43,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface Enquiry {
   id: string;
@@ -98,6 +100,8 @@ export default function StudentEnquiriesPage() {
 
   // Detail Modal State
   const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
+  // Confirm Delete State
+  const [enquiryToDelete, setEnquiryToDelete] = useState<Enquiry | null>(null);
 
   useEffect(() => {
     fetchEnquiries();
@@ -138,53 +142,84 @@ export default function StudentEnquiriesPage() {
       return;
     }
 
-    setSubmitting(true);
-    setFormError(null);
-    setFormSuccess(null);
+    const payload = { ...askForm };
+    const tempId = `temp-${Date.now()}`;
+    const optimisticEnquiry: Enquiry = {
+      id: tempId,
+      subject: payload.subject,
+      question: payload.question,
+      category: payload.category,
+      priority: payload.priority,
+      status: "OPEN",
+      isPublic: false,
+      createdAt: new Date().toISOString(),
+      drive: payload.driveId ? drives.find((d) => d.id === payload.driveId) : null,
+    };
+
+    // Instant optimistic close and append
+    setEnquiries((prev) => [optimisticEnquiry, ...prev]);
+    setIsAskModalOpen(false);
+    setAskForm({
+      subject: "",
+      category: "GENERAL",
+      question: "",
+      priority: "NORMAL",
+      driveId: "",
+    });
+    toast.success("Enquiry submitted to Placement Cell!");
 
     try {
       const res = await fetch("/api/enquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(askForm),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setFormSuccess("Your enquiry has been submitted to the Placement Cell! You will receive an email once answered.");
-        setAskForm({
-          subject: "",
-          category: "GENERAL",
-          question: "",
-          priority: "NORMAL",
-          driveId: "",
-        });
-        await fetchEnquiries();
-        setTimeout(() => {
-          setIsAskModalOpen(false);
-          setFormSuccess(null);
-        }, 2000);
+      if (res.ok && data.success && data.data) {
+        setEnquiries((prev) =>
+          prev.map((item) => (item.id === tempId ? { ...item, ...data.data } : item))
+        );
       } else {
-        setFormError(data.error || "Failed to submit enquiry.");
+        // Rollback
+        setEnquiries((prev) => prev.filter((item) => item.id !== tempId));
+        toast.error(data.error || "Failed to submit enquiry.");
       }
     } catch (err: any) {
-      setFormError(err.message || "Failed to submit enquiry.");
-    } finally {
-      setSubmitting(false);
+      setEnquiries((prev) => prev.filter((item) => item.id !== tempId));
+      toast.error(err.message || "Failed to submit enquiry.");
     }
   };
 
-  const handleDeleteEnquiry = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this enquiry?")) return;
-    try {
-      const res = await fetch(`/api/enquiries?id=${id}`, { method: "DELETE" });
-      if (res.ok) {
-        setEnquiries((prev) => prev.filter((item) => item.id !== id));
-        if (selectedEnquiry?.id === id) setSelectedEnquiry(null);
+  const handleExecuteDelete = (item: Enquiry) => {
+    const deleted = item;
+    // Optimistically remove instantly
+    setEnquiries((prev) => prev.filter((e) => e.id !== deleted.id));
+    if (selectedEnquiry?.id === deleted.id) setSelectedEnquiry(null);
+
+    let isUndone = false;
+    toast.action("Enquiry deleted.", {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setEnquiries((prev) => [deleted, ...prev]);
+      },
+    });
+
+    // Run delete on server in background
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/enquiries?id=${deleted.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          // Server error, roll back
+          setEnquiries((prev) => [deleted, ...prev]);
+          toast.error("Failed to delete enquiry from server.");
+        }
+      } catch {
+        setEnquiries((prev) => [deleted, ...prev]);
+        toast.error("Network error while deleting enquiry.");
       }
-    } catch (err) {
-      console.error("Delete failed:", err);
-    }
+    }, 1500);
   };
 
   const filteredEnquiries = enquiries.filter((item) => {
@@ -415,9 +450,12 @@ export default function StudentEnquiriesPage() {
 
                       <div className="flex items-center gap-1 shrink-0">
                         <button
-                          onClick={(e) => handleDeleteEnquiry(item.id, e)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEnquiryToDelete(item);
+                          }}
                           title="Delete Enquiry"
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -765,6 +803,19 @@ export default function StudentEnquiriesPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!enquiryToDelete}
+        onOpenChange={(open) => !open && setEnquiryToDelete(null)}
+        title="Delete Student Enquiry"
+        itemName={enquiryToDelete?.subject}
+        description={`Are you sure you want to delete your enquiry "${enquiryToDelete?.subject}"? This action cannot be undone.`}
+        confirmLabel="Delete Enquiry"
+        onConfirm={() => {
+          if (enquiryToDelete) handleExecuteDelete(enquiryToDelete);
+        }}
+      />
     </div>
   );
 }

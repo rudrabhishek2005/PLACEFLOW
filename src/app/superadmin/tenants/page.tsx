@@ -32,6 +32,8 @@ import {
 } from "@/lib/excel";
 import { TenantLogo } from "@/components/tenant-logo";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 export default function SuperAdminTenantsPage() {
   const { tenants, addTenant, bulkAddTenants, updateTenantSettings, deleteTenant, setCurrentTenantId } = useAppState();
@@ -220,17 +222,15 @@ export default function SuperAdminTenantsPage() {
   // Handle delete college
   const handleConfirmDelete = async () => {
     if (!tenantToDelete) return;
-
-    setIsDeleting(true);
-    const result = await deleteTenant(tenantToDelete.id);
-    setIsDeleting(false);
-
-    if (result.success) {
-      showFeedback("success", result.message || `College "${tenantToDelete.name}" permanently deleted.`);
-      setTenantToDelete(null);
-    } else {
-      showFeedback("error", result.error || "Failed to delete college.");
-    }
+    const deleted = tenantToDelete;
+    deleteTenant(deleted.id);
+    setTenantToDelete(null);
+    toast.action(`College "${deleted.name}" deleted.`, {
+      label: "Undo",
+      onClick: () => {
+        addTenant(deleted);
+      },
+    });
   };
 
   const filteredTenants = tenants.filter(
@@ -803,63 +803,16 @@ export default function SuperAdminTenantsPage() {
         </Card>
       )}
 
-      {/* DELETE CONFIRMATION MODAL */}
-      {tenantToDelete && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="w-full max-w-md border-red-500/40 shadow-2xl animate-in zoom-in-95">
-            <CardHeader className="bg-red-500/10 border-b border-border">
-              <div className="flex items-center gap-2.5 text-red-600">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <CardTitle className="text-base">Permanently Delete College?</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4 text-xs">
-              <p className="text-muted-foreground leading-relaxed">
-                Are you sure you want to permanently delete{" "}
-                <strong className="text-foreground">{tenantToDelete.name}</strong> (
-                <span className="font-mono text-primary">{tenantToDelete.subdomain}.placeflow.in</span>)?
-              </p>
-
-              <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-red-700 dark:text-red-400 space-y-1 text-[11px]">
-                <div className="font-semibold">⚠️ Irreversible Cascade Deletion:</div>
-                <ul className="list-disc pl-4 space-y-0.5">
-                  <li>All student accounts and student profiles belonging to this college</li>
-                  <li>All placement drives, rounds, and eligibility criteria</li>
-                  <li>All student applications, offer letters, and notification logs</li>
-                </ul>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTenantToDelete(null)}
-                  disabled={isDeleting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleConfirmDelete}
-                  disabled={isDeleting}
-                  className="gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting from Database...
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="w-3.5 h-3.5" /> Confirm Permanent Delete
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!tenantToDelete}
+        onOpenChange={(open) => !open && setTenantToDelete(null)}
+        title="Delete College Workspace"
+        itemName={tenantToDelete?.name}
+        description={`Are you sure you want to permanently delete college "${tenantToDelete?.name}" (${tenantToDelete?.subdomain}.placeflow.in)? This will cascade delete all student profiles, campus drives, and records.`}
+        confirmLabel="Delete College"
+        onConfirm={handleConfirmDelete}
+      />
 
       {/* Filter / Search Bar */}
       <div className="flex items-center justify-between gap-4">

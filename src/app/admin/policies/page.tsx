@@ -27,6 +27,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface PolicyTier {
   id: string;
@@ -128,98 +130,140 @@ export default function AdminPoliciesPage() {
     setIsModalOpen(true);
   };
 
+  const [tierToDelete, setTierToDelete] = useState<PolicyTier | null>(null);
+
   const handleTierSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setFeedbackMsg(null);
+    const currentData = { ...formData };
+    setIsModalOpen(false);
 
-    try {
-      if (editingTier) {
-        // PATCH
+    if (editingTier) {
+      // Optimistic edit
+      const targetId = editingTier.id;
+      setTiers((prev) =>
+        prev.map((t) =>
+          t.id === targetId
+            ? {
+                ...t,
+                tier: currentData.tier,
+                ctcRange: currentData.ctcRange,
+                minCtcLpa: parseFloat(currentData.minCtcLpa) || t.minCtcLpa,
+                maxCtcLpa: parseFloat(currentData.maxCtcLpa) || t.maxCtcLpa,
+                stipendMin: currentData.stipendMin,
+                maxOffers: parseInt(currentData.maxOffers) || 1,
+                upgradeRule: currentData.upgradeRule,
+                color: currentData.color,
+              }
+            : t
+        )
+      );
+      toast.success("Policy tier updated successfully!");
+
+      try {
         const res = await fetch("/api/policies", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            tierId: editingTier.id,
+            tierId: targetId,
             tierUpdates: {
-              tier: formData.tier,
-              ctcRange: formData.ctcRange,
-              minCtcLpa: parseFloat(formData.minCtcLpa),
-              maxCtcLpa: parseFloat(formData.maxCtcLpa),
-              stipendMin: formData.stipendMin,
-              maxOffers: parseInt(formData.maxOffers) || 1,
-              upgradeRule: formData.upgradeRule,
-              color: formData.color,
+              tier: currentData.tier,
+              ctcRange: currentData.ctcRange,
+              minCtcLpa: parseFloat(currentData.minCtcLpa),
+              maxCtcLpa: parseFloat(currentData.maxCtcLpa),
+              stipendMin: currentData.stipendMin,
+              maxOffers: parseInt(currentData.maxOffers) || 1,
+              upgradeRule: currentData.upgradeRule,
+              color: currentData.color,
             },
           }),
         });
-        const json = await res.json();
-        if (json.success) {
-          setFeedbackMsg("Tier updated successfully!");
-          fetchPolicies();
-          setIsModalOpen(false);
-        } else {
-          setFeedbackMsg(json.error || "Update failed.");
+        if (!res.ok) {
+          toast.error("Failed to sync tier update to server.");
         }
-      } else {
-        // POST
+      } catch {
+        toast.error("Network error updating policy tier.");
+      }
+    } else {
+      // Optimistic create
+      const tempId = `temp-tier-${Date.now()}`;
+      const optimisticTier: PolicyTier = {
+        id: tempId,
+        tier: currentData.tier,
+        ctcRange: currentData.ctcRange,
+        minCtcLpa: parseFloat(currentData.minCtcLpa) || 0,
+        maxCtcLpa: parseFloat(currentData.maxCtcLpa) || 0,
+        stipendMin: currentData.stipendMin,
+        maxOffers: parseInt(currentData.maxOffers) || 1,
+        upgradeRule: currentData.upgradeRule,
+        color: currentData.color,
+      };
+      setTiers((prev) => [...prev, optimisticTier]);
+      toast.success("New policy tier created!");
+
+      try {
         const res = await fetch("/api/policies", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(currentData),
         });
         const json = await res.json();
-        if (json.success) {
-          setFeedbackMsg("New policy tier added successfully!");
-          fetchPolicies();
-          setIsModalOpen(false);
+        if (json.success && json.data) {
+          setTiers((prev) =>
+            prev.map((t) => (t.id === tempId ? { ...t, ...json.data } : t))
+          );
         } else {
-          setFeedbackMsg(json.error || "Creation failed.");
+          setTiers((prev) => prev.filter((t) => t.id !== tempId));
+          toast.error(json.error || "Failed to create tier on server.");
         }
+      } catch {
+        setTiers((prev) => prev.filter((t) => t.id !== tempId));
+        toast.error("Network error creating tier.");
       }
-    } catch (e: any) {
-      setFeedbackMsg(e.message || "An unexpected error occurred.");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
-  const handleDeleteTier = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to remove policy tier:\n"${name}"?`)) {
-      return;
-    }
+  const handleExecuteDeleteTier = (tier: PolicyTier) => {
+    const deleted = tier;
+    // Optimistic remove
+    setTiers((prev) => prev.filter((t) => t.id !== deleted.id));
 
-    try {
-      const res = await fetch(`/api/policies?id=${id}`, { method: "DELETE" });
-      const json = await res.json();
-      if (json.success) {
-        setTiers((prev) => prev.filter((t) => t.id !== id));
-        setFeedbackMsg("Tier removed successfully.");
-      } else {
-        alert(json.error || "Failed to delete tier.");
+    let isUndone = false;
+    toast.action(`Policy tier "${deleted.tier}" removed.`, {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setTiers((prev) => [...prev, deleted]);
+      },
+    });
+
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/policies?id=${deleted.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          setTiers((prev) => [...prev, deleted]);
+          toast.error("Failed to delete tier from server.");
+        }
+      } catch {
+        setTiers((prev) => [...prev, deleted]);
+        toast.error("Network error while deleting tier.");
       }
-    } catch (e) {
-      alert("Error deleting tier.");
-    }
+    }, 1500);
   };
 
   const handleSaveRules = async () => {
-    setIsSubmitting(true);
-    setFeedbackMsg(null);
+    toast.success("Institutional placement rules saved!");
     try {
       const res = await fetch("/api/policies", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rulesUpdates: rules }),
       });
-      const json = await res.json();
-      if (json.success) {
-        setFeedbackMsg("Institutional placement rules saved successfully!");
-      } else {
-        setFeedbackMsg(json.error || "Failed to save rules.");
+      if (!res.ok) {
+        toast.error("Failed to sync rules to server.");
       }
-    } catch (e: any) {
-      setFeedbackMsg(e.message || "An unexpected error occurred.");
+    } catch {
+      toast.error("Network error saving policy rules.");
     } finally {
       setIsSubmitting(false);
     }
@@ -331,8 +375,8 @@ export default function AdminPoliciesPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleDeleteTier(tier.id, tier.tier)}
-                      className="text-xs gap-1 h-7 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
+                      onClick={() => setTierToDelete(tier)}
+                      className="text-xs gap-1 h-7 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" /> Delete
                     </Button>
@@ -557,6 +601,19 @@ export default function AdminPoliciesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!tierToDelete}
+        onOpenChange={(open) => !open && setTierToDelete(null)}
+        title="Remove Policy Tier"
+        itemName={tierToDelete?.tier}
+        description={`Are you sure you want to remove policy tier "${tierToDelete?.tier}"? This will update tier band requirements for all campus placement drives.`}
+        confirmLabel="Remove Tier"
+        onConfirm={() => {
+          if (tierToDelete) handleExecuteDeleteTier(tierToDelete);
+        }}
+      />
     </div>
   );
 }

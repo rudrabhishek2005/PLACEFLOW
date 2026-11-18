@@ -29,6 +29,8 @@ import {
   Clock,
 } from "lucide-react";
 import * as XLSX from "xlsx";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import {
   saveWorkbookAsXlsx,
   downloadPlatformUsersExcelTemplate,
@@ -269,56 +271,91 @@ export default function SuperAdminUsersPage() {
     }
   };
 
-  // Single user delete
-  const handleConfirmSingleDelete = async () => {
+  // Single user delete (optimistic with Undo)
+  const handleConfirmSingleDelete = () => {
     if (!userToDelete) return;
+    const target = userToDelete;
+    setUserToDelete(null);
 
-    setIsDeleting(true);
-    try {
-      const res = await fetch(`/api/superadmin/users?id=${userToDelete.id}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (data.success) {
-        setUsers((prev) => prev.filter((u) => u.id !== userToDelete.id));
-        setSelectedUserIds((prev) => prev.filter((id) => id !== userToDelete.id));
-        showFeedback(true, `Account for ${userToDelete.name} deleted successfully.`);
-        setUserToDelete(null);
-      } else {
-        showFeedback(false, data.error || "Failed to delete user.");
+    const previousUsers = [...users];
+    const previousSelected = [...selectedUserIds];
+
+    setUsers((prev) => prev.filter((u) => u.id !== target.id));
+    setSelectedUserIds((prev) => prev.filter((id) => id !== target.id));
+
+    let undone = false;
+    toast.action(`Account for ${target.name} deleted`, {
+      label: "Undo",
+      onClick: () => {
+        undone = true;
+        setUsers(previousUsers);
+        setSelectedUserIds(previousSelected);
+        toast.info("User deletion undone");
+      },
+    });
+
+    setTimeout(async () => {
+      if (undone) return;
+      try {
+        const res = await fetch(`/api/superadmin/users?id=${target.id}`, {
+          method: "DELETE",
+        });
+        const data = await res.json();
+        if (!data.success) {
+          setUsers(previousUsers);
+          setSelectedUserIds(previousSelected);
+          toast.error(data.error || "Failed to delete user");
+        }
+      } catch (e: any) {
+        setUsers(previousUsers);
+        setSelectedUserIds(previousSelected);
+        toast.error(e.message || "Failed to delete user");
       }
-    } catch (e: any) {
-      showFeedback(false, e.message || "Failed to delete user.");
-    } finally {
-      setIsDeleting(false);
-    }
+    }, 5000);
   };
 
-  // Bulk delete selected users
-  const handleConfirmBulkDelete = async () => {
+  // Bulk delete selected users (optimistic with Undo)
+  const handleConfirmBulkDelete = () => {
     if (selectedUserIds.length === 0) return;
+    const targetIds = [...selectedUserIds];
+    setIsBulkDeleteModalOpen(false);
+    setSelectedUserIds([]);
 
-    setIsDeleting(true);
-    try {
-      const res = await fetch("/api/superadmin/users", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: selectedUserIds }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setUsers((prev) => prev.filter((u) => !selectedUserIds.includes(u.id)));
-        showFeedback(true, `Successfully deleted ${data.count || selectedUserIds.length} user accounts.`);
-        setSelectedUserIds([]);
-        setIsBulkDeleteModalOpen(false);
-      } else {
-        showFeedback(false, data.error || "Failed to delete selected users.");
+    const previousUsers = [...users];
+
+    setUsers((prev) => prev.filter((u) => !targetIds.includes(u.id)));
+
+    let undone = false;
+    toast.action(`Deleted ${targetIds.length} user accounts`, {
+      label: "Undo",
+      onClick: () => {
+        undone = true;
+        setUsers(previousUsers);
+        setSelectedUserIds(targetIds);
+        toast.info("Bulk deletion undone");
+      },
+    });
+
+    setTimeout(async () => {
+      if (undone) return;
+      try {
+        const res = await fetch("/api/superadmin/users", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: targetIds }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+          setUsers(previousUsers);
+          setSelectedUserIds(targetIds);
+          toast.error(data.error || "Failed to delete selected users");
+        }
+      } catch (e: any) {
+        setUsers(previousUsers);
+        setSelectedUserIds(targetIds);
+        toast.error(e.message || "Failed to delete selected users");
       }
-    } catch (e: any) {
-      showFeedback(false, e.message || "Failed to delete selected users.");
-    } finally {
-      setIsDeleting(false);
-    }
+    }, 5000);
   };
 
   // Selection toggles
@@ -834,112 +871,29 @@ export default function SuperAdminUsersPage() {
         </Card>
       )}
 
-      {/* SINGLE DELETE CONFIRMATION MODAL */}
-      {userToDelete && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="w-full max-w-md border-red-500/40 shadow-2xl animate-in zoom-in-95">
-            <CardHeader className="bg-red-500/10 border-b border-border">
-              <div className="flex items-center gap-2.5 text-red-600">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <CardTitle className="text-base">Permanently Delete User Account?</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4 text-xs">
-              <p className="text-muted-foreground leading-relaxed">
-                Are you sure you want to permanently delete the account for{" "}
-                <strong className="text-foreground">{userToDelete.name}</strong> (
-                <span className="font-mono text-primary">{userToDelete.email}</span>)?
-              </p>
+      {/* SINGLE DELETE CONFIRMATION DIALOG */}
+      <ConfirmDialog
+        open={!!userToDelete}
+        onOpenChange={(open) => !open && setUserToDelete(null)}
+        title="Permanently Delete User Account?"
+        description={
+          userToDelete
+            ? `Are you sure you want to permanently delete the account for ${userToDelete.name} (${userToDelete.email})? This action cannot be undone.`
+            : ""
+        }
+        confirmText="Delete Account"
+        onConfirm={handleConfirmSingleDelete}
+      />
 
-              <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-red-700 dark:text-red-400 text-[11px]">
-                ⚠️ This will permanently remove their login credentials, associated student profile, and placement drive applications.
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setUserToDelete(null)}
-                  disabled={isDeleting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleConfirmSingleDelete}
-                  disabled={isDeleting}
-                  className="gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting...
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="w-3.5 h-3.5" /> Confirm Delete
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* BULK DELETE CONFIRMATION MODAL */}
-      {isBulkDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="w-full max-w-md border-red-500/40 shadow-2xl animate-in zoom-in-95">
-            <CardHeader className="bg-red-500/10 border-b border-border">
-              <div className="flex items-center gap-2.5 text-red-600">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <CardTitle className="text-base">
-                  Delete {selectedUserIds.length} Selected Account(s)?
-                </CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4 text-xs">
-              <p className="text-muted-foreground leading-relaxed">
-                You have selected <strong className="text-foreground">{selectedUserIds.length}</strong> user accounts
-                for permanent deletion.
-              </p>
-
-              <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-red-700 dark:text-red-400 text-[11px]">
-                ⚠️ This bulk action cannot be undone. Any primary Super Admin accounts will be automatically protected.
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsBulkDeleteModalOpen(false)}
-                  disabled={isDeleting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleConfirmBulkDelete}
-                  disabled={isDeleting}
-                  className="gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting...
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="w-3.5 h-3.5" /> Delete {selectedUserIds.length} Accounts
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {/* BULK DELETE CONFIRMATION DIALOG */}
+      <ConfirmDialog
+        open={isBulkDeleteModalOpen}
+        onOpenChange={setIsBulkDeleteModalOpen}
+        title={`Delete ${selectedUserIds.length} Selected Account(s)?`}
+        description={`You have selected ${selectedUserIds.length} user account(s) for permanent deletion. Any primary Super Admin accounts will be automatically protected. This action cannot be undone.`}
+        confirmText={`Delete ${selectedUserIds.length} Accounts`}
+        onConfirm={handleConfirmBulkDelete}
+      />
 
       {/* Filters Bar */}
       <Card className="shadow-2xs">

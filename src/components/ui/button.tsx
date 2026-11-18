@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
@@ -36,19 +39,68 @@ const buttonVariants = cva(
   }
 )
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  )
+export interface ButtonProps
+  extends ButtonPrimitive.Props,
+    VariantProps<typeof buttonVariants> {
+  preventDoubleClick?: boolean;
 }
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      className,
+      variant = "default",
+      size = "default",
+      onClick,
+      preventDoubleClick = true,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
+    const isLockedRef = React.useRef(false);
+
+    const handleClick = React.useCallback(
+      async (e: any) => {
+        if (!onClick) return;
+        if (preventDoubleClick) {
+          if (isLockedRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          isLockedRef.current = true;
+          try {
+            const result: any = onClick(e);
+            if (result && typeof result.then === "function") {
+              await result;
+            }
+          } finally {
+            // Auto release after 350ms to protect from double-clicks while feeling instantaneous
+            setTimeout(() => {
+              isLockedRef.current = false;
+            }, 350);
+          }
+        } else {
+          onClick(e);
+        }
+      },
+      [onClick, preventDoubleClick]
+    );
+
+    return (
+      <ButtonPrimitive
+        ref={ref}
+        data-slot="button"
+        className={cn(buttonVariants({ variant, size, className }))}
+        onClick={onClick ? handleClick : undefined}
+        disabled={disabled}
+        {...props}
+      />
+    );
+  }
+);
+
+Button.displayName = "Button";
 
 export { Button, buttonVariants }

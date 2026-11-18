@@ -30,6 +30,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface SurveyResponse {
   id: string;
@@ -98,63 +100,100 @@ export default function AdminSurveysPage() {
     fetchSurveys();
   }, []);
 
+  const [surveyToDelete, setSurveyToDelete] = useState<SurveyItem | null>(null);
+
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setFeedbackMsg(null);
+    const currentData = { ...formData };
+    const tempId = `temp-survey-${Date.now()}`;
+    const optimisticSurvey: SurveyItem = {
+      id: tempId,
+      title: currentData.title,
+      category: currentData.category,
+      companyName: currentData.companyName,
+      deadline: currentData.deadline,
+      questionsCount: parseInt(currentData.questionsCount) || 4,
+      status: "ACTIVE",
+      description: currentData.description,
+      createdAt: new Date().toISOString(),
+      responsesCount: 0,
+      averageRating: 5.0,
+      responses: [],
+    };
+
+    // Instant optimistic close and append
+    setSurveys((prev) => [optimisticSurvey, ...prev]);
+    setIsCreateOpen(false);
+    setFormData({
+      title: "",
+      category: "DRIVE_FEEDBACK",
+      companyName: "",
+      deadline: "30 Nov 2026",
+      questionsCount: "4",
+      description: "",
+    });
+    toast.success("Survey published to student portal!");
 
     try {
       const res = await fetch("/api/surveys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(currentData),
       });
       const json = await res.json();
-      if (json.success) {
-        setFeedbackMsg("New feedback survey published successfully!");
-        fetchSurveys();
-        setIsCreateOpen(false);
-        setFormData({
-          title: "",
-          category: "DRIVE_FEEDBACK",
-          companyName: "",
-          deadline: "30 Nov 2026",
-          questionsCount: "4",
-          description: "",
-        });
+      if (json.success && json.data) {
+        setSurveys((prev) =>
+          prev.map((s) => (s.id === tempId ? { ...s, ...json.data } : s))
+        );
       } else {
-        setFeedbackMsg(json.error || "Creation failed.");
+        setSurveys((prev) => prev.filter((s) => s.id !== tempId));
+        toast.error(json.error || "Failed to publish survey.");
       }
     } catch (e: any) {
-      setFeedbackMsg(e.message || "An unexpected error occurred.");
-    } finally {
-      setIsSubmitting(false);
+      setSurveys((prev) => prev.filter((s) => s.id !== tempId));
+      toast.error(e.message || "Network error publishing survey.");
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete survey:\n"${title}"?`)) {
-      return;
-    }
+  const handleExecuteDeleteSurvey = (survey: SurveyItem) => {
+    const deleted = survey;
+    // Optimistic remove
+    setSurveys((prev) => prev.filter((s) => s.id !== deleted.id));
 
-    try {
-      const res = await fetch(`/api/surveys?id=${id}`, { method: "DELETE" });
-      const json = await res.json();
-      if (json.success) {
-        setSurveys((prev) => prev.filter((s) => s.id !== id));
-        setFeedbackMsg("Survey removed successfully.");
-      } else {
-        alert(json.error || "Failed to delete survey.");
+    let isUndone = false;
+    toast.action(`Survey "${deleted.title}" deleted.`, {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setSurveys((prev) => [deleted, ...prev]);
+      },
+    });
+
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/surveys?id=${deleted.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          setSurveys((prev) => [deleted, ...prev]);
+          toast.error("Failed to delete survey from server.");
+        }
+      } catch {
+        setSurveys((prev) => [deleted, ...prev]);
+        toast.error("Network error deleting survey.");
       }
-    } catch (e) {
-      alert("Error deleting survey.");
-    }
+    }, 1500);
   };
 
   const toggleSurveyStatus = async (survey: SurveyItem) => {
     const updatedStatus = survey.status === "ACTIVE" ? "CLOSED" : "ACTIVE";
+    // Instant optimistic toggle
+    setSurveys((prev) =>
+      prev.map((s) => (s.id === survey.id ? { ...s, status: updatedStatus } : s))
+    );
+    toast.info(updatedStatus === "ACTIVE" ? "Survey reopened." : "Survey closed.");
+
     try {
-      await fetch("/api/surveys", {
+      const res = await fetch("/api/surveys", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -162,11 +201,18 @@ export default function AdminSurveysPage() {
           status: updatedStatus,
         }),
       });
+      if (!res.ok) {
+        // Rollback
+        setSurveys((prev) =>
+          prev.map((s) => (s.id === survey.id ? { ...s, status: survey.status } : s))
+        );
+        toast.error("Failed to update status on server.");
+      }
+    } catch {
       setSurveys((prev) =>
-        prev.map((s) => (s.id === survey.id ? { ...s, status: updatedStatus } : s))
+        prev.map((s) => (s.id === survey.id ? { ...s, status: survey.status } : s))
       );
-    } catch (e) {
-      console.error("Failed to toggle survey status:", e);
+      toast.error("Network error updating survey status.");
     }
   };
 
@@ -406,8 +452,8 @@ export default function AdminSurveysPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => handleDelete(survey.id, survey.title)}
-                  className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
+                  onClick={() => setSurveyToDelete(survey)}
+                  className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20 cursor-pointer"
                   title="Delete survey"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -586,6 +632,19 @@ export default function AdminSurveysPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!surveyToDelete}
+        onOpenChange={(open) => !open && setSurveyToDelete(null)}
+        title="Delete Survey"
+        itemName={surveyToDelete?.title}
+        description={`Are you sure you want to permanently delete survey "${surveyToDelete?.title}"? All responses gathered for this survey will be archived.`}
+        confirmLabel="Delete Survey"
+        onConfirm={() => {
+          if (surveyToDelete) handleExecuteDeleteSurvey(surveyToDelete);
+        }}
+      />
     </div>
   );
 }

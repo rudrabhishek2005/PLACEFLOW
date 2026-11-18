@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import {
   Building2,
   Search,
@@ -73,28 +75,35 @@ export default function AdminCompaniesPage() {
 
   // Delete State
   const [companyToDelete, setCompanyToDelete] = useState<CompanyItem | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const handleDeleteCompany = async () => {
-    if (!companyToDelete) return;
-    try {
-      setIsDeleting(true);
-      setDeleteError(null);
-      const res = await fetch(`/api/companies?id=${companyToDelete.id}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to delete company.");
+  const handleExecuteDeleteCompany = (comp: CompanyItem) => {
+    const deleted = comp;
+    // Instant optimistic remove
+    setCompanies((prev) => prev.filter((c) => c.id !== deleted.id));
+
+    let isUndone = false;
+    toast.action(`Company "${deleted.name}" removed.`, {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setCompanies((prev) => [...prev, deleted]);
+      },
+    });
+
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/companies?id=${deleted.id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setCompanies((prev) => [...prev, deleted]);
+          toast.error(data.error || "Failed to delete company from server.");
+        }
+      } catch {
+        setCompanies((prev) => [...prev, deleted]);
+        toast.error("Network error while deleting company.");
       }
-      setCompanyToDelete(null);
-      await fetchCompanies();
-    } catch (err: any) {
-      setDeleteError(err.message || "Failed to delete company.");
-    } finally {
-      setIsDeleting(false);
-    }
+    }, 1500);
   };
 
   const fetchCompanies = async () => {
@@ -122,55 +131,63 @@ export default function AdminCompaniesPage() {
     e.preventDefault();
     if (!newCompany.name.trim()) return;
 
-    try {
-      setIsSubmitting(true);
-      setFeedback(null);
+    const current = { ...newCompany };
+    const tempId = `temp-comp-${Date.now()}`;
+    const optimisticComp: CompanyItem = {
+      id: tempId,
+      name: current.name.trim(),
+      website: current.website.trim(),
+      sector: current.sector,
+      tier: current.tier,
+      location: current.location.trim(),
+      createdAt: new Date().toISOString(),
+      _count: { drives: 0 },
+    };
 
+    // Instant optimistic update and close modal
+    setCompanies((prev) => [optimisticComp, ...prev]);
+    setShowAddModal(false);
+    setNewCompany({
+      name: "",
+      website: "",
+      sector: "IT_PRODUCT",
+      tier: "TIER_1",
+      location: "",
+      lastYearHires: "",
+      lastYearAvgCtc: "",
+      description: "",
+    });
+    toast.success(`Company '${current.name}' registered successfully!`);
+
+    try {
       const res = await fetch("/api/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tenantId: activeTenant.id,
-          name: newCompany.name.trim(),
-          website: newCompany.website.trim(),
-          sector: newCompany.sector,
-          tier: newCompany.tier,
-          location: newCompany.location.trim(),
-          lastYearHires: newCompany.lastYearHires,
-          lastYearAvgCtc: newCompany.lastYearAvgCtc,
-          description: newCompany.description.trim(),
+          name: current.name.trim(),
+          website: current.website.trim(),
+          sector: current.sector,
+          tier: current.tier,
+          location: current.location.trim(),
+          lastYearHires: current.lastYearHires,
+          lastYearAvgCtc: current.lastYearAvgCtc,
+          description: current.description.trim(),
         }),
       });
 
       const json = await res.json();
-      if (res.ok && json.success) {
-        setFeedback({
-          success: true,
-          message: `Company '${newCompany.name}' registered successfully! Campus admin email confirmation dispatched.`,
-        });
-        await fetchCompanies();
-        setTimeout(() => {
-          setShowAddModal(false);
-          setFeedback(null);
-          setNewCompany({
-            name: "",
-            website: "",
-            sector: "IT_PRODUCT",
-            tier: "TIER_1",
-            location: "",
-            lastYearHires: "",
-            lastYearAvgCtc: "",
-            description: "",
-          });
-        }, 1500);
+      if (res.ok && json.success && json.data) {
+        setCompanies((prev) =>
+          prev.map((c) => (c.id === tempId ? { ...c, ...json.data } : c))
+        );
       } else {
-        setFeedback({
-          success: false,
-          message: json.error || "Failed to register company.",
-        });
+        setCompanies((prev) => prev.filter((c) => c.id !== tempId));
+        toast.error(json.error || "Failed to register company on server.");
       }
     } catch (err: any) {
-      setFeedback({ success: false, message: err.message || "Network error occurred." });
+      setCompanies((prev) => prev.filter((c) => c.id !== tempId));
+      toast.error(err.message || "Network error registering company.");
     } finally {
       setIsSubmitting(false);
     }
@@ -445,10 +462,7 @@ export default function AdminCompaniesPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      setDeleteError(null);
-                      setCompanyToDelete(company);
-                    }}
+                    onClick={() => setCompanyToDelete(company)}
                     className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-7 px-2.5 text-xs gap-1"
                     title="Delete Company"
                   >
@@ -623,65 +637,18 @@ export default function AdminCompaniesPage() {
         </div>
       )}
 
-      {/* Delete Company Modal */}
-      {companyToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <Card className="w-full max-w-md shadow-2xl border-rose-500/30">
-            <CardHeader className="bg-rose-500/10 border-b border-border pb-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-rose-600 font-bold">
-                  <Trash2 className="w-5 h-5" />
-                  <CardTitle className="text-base">Delete Recruiting Company</CardTitle>
-                </div>
-                <button
-                  onClick={() => setCompanyToDelete(null)}
-                  className="p-1 rounded-md text-muted-foreground hover:text-foreground"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <CardDescription className="text-xs">
-                Are you sure you want to remove <strong className="text-foreground">{companyToDelete.name}</strong> from your campus recruitment directory?
-              </CardDescription>
-            </CardHeader>
-
-            <CardContent className="p-6 space-y-4">
-              {deleteError && (
-                <div className="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 bg-rose-500/10 text-rose-600 border border-rose-500/30">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{deleteError}</span>
-                </div>
-              )}
-
-              <p className="text-xs text-muted-foreground">
-                This action is permanent and cannot be undone. Companies with active placement drives cannot be deleted until those drives are closed or removed.
-              </p>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCompanyToDelete(null)}
-                  disabled={isDeleting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="destructive"
-                  onClick={handleDeleteCompany}
-                  disabled={isDeleting}
-                  className="gap-1.5"
-                >
-                  {isDeleting ? "Deleting..." : "Confirm Delete"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!companyToDelete}
+        onOpenChange={(open) => !open && setCompanyToDelete(null)}
+        title="Delete Recruiting Company"
+        itemName={companyToDelete?.name}
+        description={`Are you sure you want to remove ${companyToDelete?.name} from your campus recruitment directory? This action cannot be undone.`}
+        confirmLabel="Delete Company"
+        onConfirm={() => {
+          if (companyToDelete) handleExecuteDeleteCompany(companyToDelete);
+        }}
+      />
 
       {/* Haveloc-Style Company 360 Profile Modal */}
       {selectedCompanyView && (

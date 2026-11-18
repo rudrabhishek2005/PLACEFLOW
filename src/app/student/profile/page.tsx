@@ -36,6 +36,8 @@ import {
 } from "lucide-react";
 import { secureFetch } from "@/lib/api-client";
 import { downloadFile } from "@/lib/download";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 export default function StudentProfilePage() {
   const { activeStudent, updateStudentProfile, refreshData } = useAppState();
@@ -89,6 +91,7 @@ export default function StudentProfilePage() {
   const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
   const [resetEmailFeedback, setResetEmailFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
+  const [resumeToDelete, setResumeToDelete] = useState<{ id: string; name: string } | null>(null);
 
   // Password criteria checks (NIST SP 800-63B standard: 12+ chars, uppercase, lowercase, digit, special)
   const hasMinLength = newPassword.length >= 12;
@@ -212,7 +215,15 @@ export default function StudentProfilePage() {
   };
 
   const handleRemoveSkill = (skill: string) => {
-    setSkills(skills.filter((s) => s !== skill));
+    const prevSkills = [...skills];
+    setSkills((prev) => prev.filter((s) => s !== skill));
+    toast.action(`Removed skill "${skill}"`, {
+      label: "Undo",
+      onClick: () => {
+        setSkills(prevSkills);
+        toast.info(`Restored "${skill}"`);
+      },
+    });
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -295,9 +306,26 @@ export default function StudentProfilePage() {
     }
   };
 
-  const handleDeleteResume = (id: string) => {
+  const handleDeleteResume = (id: string, name: string) => {
     if (resumes.length <= 1) return;
-    setResumes((prev) => prev.filter((r) => r.id !== id));
+    setResumeToDelete({ id, name });
+  };
+
+  const handleConfirmDeleteResume = () => {
+    if (!resumeToDelete) return;
+    const target = resumeToDelete;
+    setResumeToDelete(null);
+
+    const prevResumes = [...resumes];
+    setResumes((prev) => prev.filter((r) => r.id !== target.id));
+
+    toast.action(`Removed ${target.name}`, {
+      label: "Undo",
+      onClick: () => {
+        setResumes(prevResumes);
+        toast.info(`Restored ${target.name}`);
+      },
+    });
   };
 
   const handleCgpaRequestSubmit = async (e: React.FormEvent) => {
@@ -634,7 +662,7 @@ export default function StudentProfilePage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => handleDeleteResume(res.id)}
+                        onClick={() => handleDeleteResume(res.id, res.name || "Resume")}
                         className="text-xs h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1175,6 +1203,19 @@ export default function StudentProfilePage() {
           </div>
         </div>
       )}
+      {/* DELETE RESUME CONFIRMATION DIALOG */}
+      <ConfirmDialog
+        open={!!resumeToDelete}
+        onOpenChange={(open) => !open && setResumeToDelete(null)}
+        title="Delete Resume File?"
+        description={
+          resumeToDelete
+            ? `Are you sure you want to delete "${resumeToDelete.name}"? This action cannot be undone.`
+            : ""
+        }
+        confirmText="Delete"
+        onConfirm={handleConfirmDeleteResume}
+      />
     </div>
   );
 }

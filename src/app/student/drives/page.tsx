@@ -49,6 +49,7 @@ import {
 } from "lucide-react";
 import { AtsScoreModal } from "@/components/ats-score-modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { toast } from "@/components/ui/toast";
 
 export default function StudentDrivesPage() {
   const { activeStudent, activeTenant, drives, applications, applyToDrive, updateStudentProfile, refreshData } = useAppState();
@@ -289,22 +290,18 @@ export default function StudentDrivesPage() {
   });
 
   const handleExecuteApplication = async (drive: DriveData) => {
-    setIsSubmittingApp(true);
-    setApplyFeedback(null);
+    // Optimistic instantaneous apply
+    setApplyingDrive(null);
+    setIsApplicationConfirmed(false);
+    toast.success(`Application submitted to ${drive.companyName} for ${drive.roleTitle}!`);
+
     try {
       const res = await applyToDrive(drive.id, activeStudent.id);
-      setApplyFeedback(res);
-      if (res.success) {
-        setTimeout(() => {
-          setApplyingDrive(null);
-          setApplyFeedback(null);
-          setIsApplicationConfirmed(false);
-        }, 1800);
+      if (!res.success) {
+        toast.error(res.message || "Failed to submit application.");
       }
     } catch (err: any) {
-      setApplyFeedback({ success: false, message: err.message || "Failed to submit application." });
-    } finally {
-      setIsSubmittingApp(false);
+      toast.error(err.message || "Failed to submit application.");
     }
   };
 

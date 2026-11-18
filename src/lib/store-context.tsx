@@ -302,8 +302,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
-          setNotifications(json.data);
-          try { localStorage.setItem("placeflow_cache_notifs", JSON.stringify(json.data)); } catch {}
+          setNotifications((prev) => {
+            if (
+              prev.length === json.data.length &&
+              prev.every((p, idx) => p.id === json.data[idx]?.id && p.isRead === json.data[idx]?.isRead)
+            ) {
+              return prev;
+            }
+            try {
+              localStorage.setItem("placeflow_cache_notifs", JSON.stringify(json.data));
+            } catch {}
+            return json.data;
+          });
         }
       }
     } catch {}
@@ -316,10 +326,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [fetchSession, refreshData]);
 
   useEffect(() => {
-    // Background polling for notifications every 3 seconds
+    // Gentle background polling for notifications every 10 seconds (preserves referential equality)
     const interval = setInterval(() => {
       refreshNotifications();
-    }, 3000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [refreshNotifications]);
@@ -391,8 +401,27 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     window.location.href = "/login";
   };
 
-  // Real Database Actions
+  // Real Database Actions - 100% Optimistic UI with Automated Error Rollback
   const addTenant = async (tenantInput: any) => {
+    const tempId = `temp-${Date.now()}`;
+    const optimisticTenant: TenantData = {
+      id: tempId,
+      name: tenantInput.name,
+      subdomain: tenantInput.subdomain || "campus",
+      primaryColor: tenantInput.primaryColor || "#4f46e5",
+      accentColor: tenantInput.accentColor || "#06b6d4",
+      allowedDomains: tenantInput.allowedDomains || [],
+      branches: tenantInput.branches || ["CSE", "ECE", "MECH"],
+      maxOffersAllowed: tenantInput.maxOffersAllowed || 2,
+      totalStudents: 0,
+      placedStudents: 0,
+      activeDrives: 0,
+      avgPackageLpa: 0,
+      highestPackageLpa: 0,
+    };
+    // Instantly add to state
+    setTenants((prev) => [optimisticTenant, ...prev]);
+
     try {
       const res = await fetch("/api/tenants", {
         method: "POST",
@@ -400,13 +429,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(tenantInput),
       });
       const data = await res.json();
-      if (data.success) {
-        await refreshData();
+      if (data.success && data.data) {
+        setTenants((prev) =>
+          prev.map((t) => (t.id === tempId ? { ...t, ...data.data } : t))
+        );
         return { success: true, data: data.data };
+      } else {
+        // Rollback
+        setTenants((prev) => prev.filter((t) => t.id !== tempId));
+        return { success: false, error: data.error || "Failed to add college." };
       }
-      return { success: false, error: data.error };
     } catch (e: any) {
-      return { success: false, error: e.message };
+      // Rollback
+      setTenants((prev) => prev.filter((t) => t.id !== tempId));
+      return { success: false, error: e.message || "Network error" };
     }
   };
 
@@ -419,7 +455,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
+        refreshData(true);
         return { success: true, count: data.count };
       }
       return { success: false, error: data.error };
@@ -429,35 +465,86 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTenant = async (tenantId: string) => {
+    let deletedTenant: TenantData | undefined;
+    // Instantly remove from state
+    setTenants((prev) => {
+      deletedTenant = prev.find((t) => t.id === tenantId);
+      return prev.filter((t) => t.id !== tenantId);
+    });
+
     try {
       const res = await fetch(`/api/tenants?id=${tenantId}`, {
         method: "DELETE",
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData();
         return { success: true, message: data.message };
+      } else {
+        // Rollback
+        if (deletedTenant) {
+          setTenants((prev) => [...prev, deletedTenant!]);
+        }
+        return { success: false, error: data.error || "Failed to delete college." };
       }
-      return { success: false, error: data.error };
     } catch (e: any) {
-      return { success: false, error: e.message };
+      // Rollback
+      if (deletedTenant) {
+        setTenants((prev) => [...prev, deletedTenant!]);
+      }
+      return { success: false, error: e.message || "Network error" };
     }
   };
 
   const updateTenantSettings = async (tenantId: string, updates: Partial<TenantData>) => {
+    let previous: TenantData | undefined;
+    setTenants((prev) => {
+      previous = prev.find((t) => t.id === tenantId);
+      return prev.map((t) => (t.id === tenantId ? { ...t, ...updates } : t));
+    });
+
     try {
-      await fetch("/api/tenants", {
+      const res = await fetch("/api/tenants", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: tenantId, ...updates }),
       });
-      await refreshData();
+      if (!res.ok && previous) {
+        setTenants((prev) => prev.map((t) => (t.id === tenantId ? previous! : t)));
+      }
     } catch (e) {
       console.error("Failed to update tenant in PostgreSQL:", e);
+      if (previous) {
+        setTenants((prev) => prev.map((t) => (t.id === tenantId ? previous! : t)));
+      }
     }
   };
 
   const addDrive = async (driveInput: any) => {
+    const tempId = `temp-drive-${Date.now()}`;
+    const optimisticDrive: DriveData = {
+      id: tempId,
+      tenantId: driveInput.tenantId || activeTenant.id,
+      companyName: driveInput.companyName || "New Recruiter",
+      roleTitle: driveInput.roleTitle || "Graduate Trainee",
+      ctcLpa: driveInput.ctcLpa || 0,
+      ctcRange: driveInput.ctcRange || `${driveInput.ctcLpa || 0} LPA`,
+      deadline: driveInput.deadline || new Date(Date.now() + 86400000 * 7).toISOString(),
+      location: driveInput.location || "On Campus",
+      status: driveInput.status || "PUBLISHED",
+      isDreamOffer: Boolean(driveInput.isDreamOffer),
+      minCgpa: driveInput.minCgpa || 6.0,
+      maxBacklogs: driveInput.maxBacklogs || 0,
+      eligibleBranches: driveInput.eligibleBranches || ["CSE", "ECE", "MECH"],
+      eligibleBatches: driveInput.eligibleBatches || [2026],
+      selectionRounds: driveInput.selectionRounds || [],
+      totalApplicants: 0,
+      createdAt: new Date().toISOString(),
+      ...driveInput,
+    };
+
+    // Optimistically insert drive at top of list
+    setDrives((prev) => [optimisticDrive, ...prev]);
+
     try {
       const res = await fetch("/api/drives", {
         method: "POST",
@@ -468,22 +555,33 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        await refreshData();
+      if (data.success && data.data) {
+        // Swap temp ID with real DB record
+        setDrives((prev) =>
+          prev.map((d) => (d.id === tempId ? { ...d, ...data.data } : d))
+        );
         refreshNotifications();
         return { success: true, data: data.data };
+      } else {
+        // Rollback
+        setDrives((prev) => prev.filter((d) => d.id !== tempId));
+        return { success: false, error: data.error || "Failed to create placement drive." };
       }
-      return { success: false, error: data.error };
     } catch (e: any) {
-      return { success: false, error: e.message };
+      // Rollback
+      setDrives((prev) => prev.filter((d) => d.id !== tempId));
+      return { success: false, error: e.message || "Network error" };
     }
   };
 
   const updateDrive = async (driveId: string, updates: Partial<DriveData> | any) => {
+    let previous: DriveData | undefined;
     // Optimistically update local drive in memory for instantaneous UI response
-    setDrives((prev) =>
-      prev.map((d) => (d.id === driveId ? { ...d, ...updates } : d))
-    );
+    setDrives((prev) => {
+      previous = prev.find((d) => d.id === driveId);
+      return prev.map((d) => (d.id === driveId ? { ...d, ...updates } : d));
+    });
+
     try {
       const res = await fetch("/api/drives", {
         method: "PATCH",
@@ -492,52 +590,74 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        refreshData(true);
+        if (data.data) {
+          setDrives((prev) => prev.map((d) => (d.id === driveId ? { ...d, ...data.data } : d)));
+        }
         refreshNotifications();
         return { success: true, data: data.data };
       }
-      refreshData(true);
-      refreshNotifications();
-      return { success: false, error: data.error };
+      // Rollback on non-success
+      if (previous) {
+        setDrives((prev) => prev.map((d) => (d.id === driveId ? previous! : d)));
+      }
+      return { success: false, error: data.error || "Failed to update placement drive." };
     } catch (e: any) {
-      console.error("Failed to update drive:", e);
-      refreshData(true);
-      refreshNotifications();
-      return { success: false, error: e.message };
+      // Rollback
+      if (previous) {
+        setDrives((prev) => prev.map((d) => (d.id === driveId ? previous! : d)));
+      }
+      return { success: false, error: e.message || "Network error" };
     }
   };
 
   const deleteDrive = async (driveId: string) => {
+    let previous: DriveData | undefined;
     // Optimistically remove drive from state
-    setDrives((prev) => prev.filter((d) => d.id !== driveId));
+    setDrives((prev) => {
+      previous = prev.find((d) => d.id === driveId);
+      return prev.filter((d) => d.id !== driveId);
+    });
+
     try {
-      await fetch(`/api/drives?id=${driveId}`, { method: "DELETE" });
-      refreshData(true);
-      refreshNotifications();
+      const res = await fetch(`/api/drives?id=${driveId}`, { method: "DELETE" });
+      if (!res.ok && previous) {
+        // Rollback
+        setDrives((prev) => [...prev, previous!]);
+      } else {
+        refreshNotifications();
+      }
     } catch (e) {
       console.error("Failed to delete drive:", e);
-      refreshData(true);
-      refreshNotifications();
+      if (previous) {
+        setDrives((prev) => [...prev, previous!]);
+      }
     }
   };
 
   const updateStudentProfile = async (studentId: string, updates: Partial<StudentData>) => {
+    let previous: StudentData | undefined;
     // Optimistically update student profile in state
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, ...updates } : s))
-    );
+    setStudents((prev) => {
+      previous = prev.find((s) => s.id === studentId);
+      return prev.map((s) => (s.id === studentId ? { ...s, ...updates } : s));
+    });
+
     try {
-      await fetch("/api/students", {
+      const res = await fetch("/api/students", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studentId, ...updates }),
       });
-      refreshData(true);
-      refreshNotifications();
+      if (!res.ok && previous) {
+        setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
+      } else {
+        refreshNotifications();
+      }
     } catch (e) {
       console.error("Failed to update student profile in PostgreSQL:", e);
-      refreshData(true);
-      refreshNotifications();
+      if (previous) {
+        setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
+      }
     }
   };
 
@@ -550,7 +670,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        await refreshData(true);
+        refreshData(true);
         refreshNotifications();
         return { success: true, count: data.count };
       }
@@ -561,10 +681,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const freezeStudent = async (studentId: string, isFrozen: boolean, reason?: string) => {
+    let previous: StudentData | undefined;
     // Optimistically toggle frozen state
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, isFrozen, frozenReason: reason || null } : s))
-    );
+    setStudents((prev) => {
+      previous = prev.find((s) => s.id === studentId);
+      return prev.map((s) => (s.id === studentId ? { ...s, isFrozen, frozenReason: reason || null } : s));
+    });
+
     try {
       const res = await fetch("/api/students/freeze", {
         method: "POST",
@@ -573,25 +696,29 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        refreshData(true);
         refreshNotifications();
         return { success: true };
       }
-      refreshData(true);
-      refreshNotifications();
+      // Rollback
+      if (previous) {
+        setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
+      }
       return { success: false, error: data.error || "Failed to update freeze status" };
     } catch (e: any) {
-      refreshData(true);
-      refreshNotifications();
+      if (previous) {
+        setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
+      }
       return { success: false, error: e.message || "Network error" };
     }
   };
 
   const bulkFreezeStudents = async (studentIds: string[], isFrozen: boolean, reason?: string) => {
+    const previous = students;
     // Optimistically toggle frozen state for list
     setStudents((prev) =>
       prev.map((s) => (studentIds.includes(s.id) ? { ...s, isFrozen, frozenReason: reason || null } : s))
     );
+
     try {
       const res = await fetch("/api/students/freeze", {
         method: "POST",
@@ -600,21 +727,35 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success) {
-        refreshData(true);
         refreshNotifications();
         return { success: true, count: data.count };
       }
-      refreshData(true);
-      refreshNotifications();
+      // Rollback
+      setStudents(previous);
       return { success: false, error: data.error || "Failed to bulk update freeze status" };
     } catch (e: any) {
-      refreshData(true);
-      refreshNotifications();
+      setStudents(previous);
       return { success: false, error: e.message || "Network error" };
     }
   };
 
   const applyToDrive = async (driveId: string, studentId: string) => {
+    const tempAppId = `temp-app-${Date.now()}`;
+    const optimisticApp: ApplicationData = {
+      id: tempAppId,
+      driveId,
+      studentId,
+      status: "APPLIED",
+      currentRound: 1,
+      appliedAt: new Date().toISOString(),
+    };
+
+    // Instant optimistic update
+    setApplications((prev) => [optimisticApp, ...prev]);
+    setDrives((prev) =>
+      prev.map((d) => (d.id === driveId ? { ...d, totalApplicants: (d.totalApplicants || 0) + 1 } : d))
+    );
+
     try {
       const res = await fetch("/api/applications", {
         method: "POST",
@@ -622,13 +763,26 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ driveId, studentId }),
       });
       const data = await res.json();
-      if (data.success) {
-        refreshData(true);
+      if (data.success && data.data) {
+        setApplications((prev) =>
+          prev.map((a) => (a.id === tempAppId ? { ...a, ...data.data } : a))
+        );
         refreshNotifications();
-        return { success: true, message: "Application submitted successfully to PostgreSQL!" };
+        return { success: true, message: "Application submitted successfully!" };
+      } else {
+        // Rollback
+        setApplications((prev) => prev.filter((a) => a.id !== tempAppId));
+        setDrives((prev) =>
+          prev.map((d) => (d.id === driveId ? { ...d, totalApplicants: Math.max(0, (d.totalApplicants || 1) - 1) } : d))
+        );
+        return { success: false, message: data.error || "Failed to submit application." };
       }
-      return { success: false, message: data.error || "Failed to submit application." };
     } catch (e: any) {
+      // Rollback
+      setApplications((prev) => prev.filter((a) => a.id !== tempAppId));
+      setDrives((prev) =>
+        prev.map((d) => (d.id === driveId ? { ...d, totalApplicants: Math.max(0, (d.totalApplicants || 1) - 1) } : d))
+      );
       return { success: false, message: e.message || "Network error" };
     }
   };
@@ -638,9 +792,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     status: ApplicationData["status"],
     currentRound?: number
   ) => {
+    let previous: ApplicationData | undefined;
     // Optimistically update application in memory
-    setApplications((prev) =>
-      prev.map((a) =>
+    setApplications((prev) => {
+      previous = prev.find((a) => a.id === applicationId);
+      return prev.map((a) =>
         a.id === applicationId
           ? {
               ...a,
@@ -648,20 +804,25 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
               currentRound: currentRound !== undefined ? currentRound : a.currentRound,
             }
           : a
-      )
-    );
+      );
+    });
+
     try {
-      await fetch("/api/applications", {
+      const res = await fetch("/api/applications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ applicationId, status, currentRound }),
       });
-      refreshData(true);
-      refreshNotifications();
+      if (!res.ok && previous) {
+        setApplications((prev) => prev.map((a) => (a.id === applicationId ? previous! : a)));
+      } else {
+        refreshNotifications();
+      }
     } catch (e) {
       console.error("Failed to update application status in PostgreSQL:", e);
-      refreshData(true);
-      refreshNotifications();
+      if (previous) {
+        setApplications((prev) => prev.map((a) => (a.id === applicationId ? previous! : a)));
+      }
     }
   };
 
@@ -676,8 +837,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         body: formData,
       });
       const data = await res.json();
-      if (data.success) {
-        await refreshData();
+      if (data.success && data.offerLetterUrl) {
+        setApplications((prev) =>
+          prev.map((a) => (a.id === applicationId ? { ...a, offerLetterUrl: data.offerLetterUrl } : a))
+        );
         refreshNotifications();
         return { success: true, offerLetterUrl: data.offerLetterUrl };
       }

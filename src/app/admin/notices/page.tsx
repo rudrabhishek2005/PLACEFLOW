@@ -29,6 +29,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface Notice {
   id: string;
@@ -65,6 +67,7 @@ export default function AdminNoticesPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [noticeToDelete, setNoticeToDelete] = useState<Notice | null>(null);
 
   const fetchNotices = async () => {
     setIsLoading(true);
@@ -115,77 +118,114 @@ export default function AdminNoticesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setFeedbackMsg(null);
+    const currentData = { ...formData };
+    const parsedTargetBatch = parseInt(currentData.targetBatch) || new Date().getFullYear();
+    const noticePayload = {
+      ...currentData,
+      targetBatch: parsedTargetBatch,
+    };
+    setIsModalOpen(false);
 
     try {
       if (editingNotice) {
-        // PATCH /api/notices
+        // Optimistic edit
+        const targetId = editingNotice.id;
+        const previousNotices = [...notices];
+        setNotices((prev) =>
+          prev.map((n) => (n.id === targetId ? { ...n, ...noticePayload } : n))
+        );
+        toast.success("Notice updated successfully!");
+
         const res = await fetch("/api/notices", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            id: editingNotice.id,
-            ...formData,
+            id: targetId,
+            ...noticePayload,
           }),
         });
-        const json = await res.json();
-        if (json.success) {
-          setFeedbackMsg("Notice updated successfully!");
-          fetchNotices();
-          setIsModalOpen(false);
-        } else {
-          setFeedbackMsg(json.error || "Update failed.");
+        if (!res.ok) {
+          setNotices(previousNotices);
+          toast.error("Failed to sync notice update to server.");
         }
       } else {
-        // POST /api/notices
+        // Optimistic create
+        const tempId = `temp-notice-${Date.now()}`;
+        const optimisticNotice: Notice = {
+          id: tempId,
+          publishedBy: "Campus Placement Officer",
+          createdAt: new Date().toISOString(),
+          ...noticePayload,
+        };
+        setNotices((prev) => [optimisticNotice, ...prev]);
+        toast.success("Notice broadcast to student board!");
+
         const res = await fetch("/api/notices", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            ...formData,
+            ...noticePayload,
             publishedBy: "Campus Placement Officer",
             tenantId: activeTenant.id,
           }),
         });
         const json = await res.json();
-        if (json.success) {
-          setFeedbackMsg("Notice broadcast successfully to students!");
-          fetchNotices();
-          setIsModalOpen(false);
+        if (json.success && json.data) {
+          setNotices((prev) =>
+            prev.map((n) => (n.id === tempId ? { ...n, ...json.data } : n))
+          );
         } else {
-          setFeedbackMsg(json.error || "Broadcast failed.");
+          setNotices((prev) => prev.filter((n) => n.id !== tempId));
+          toast.error(json.error || "Broadcast failed.");
         }
       }
     } catch (e: any) {
-      setFeedbackMsg(e.message || "An unexpected error occurred.");
+      toast.error(e.message || "An unexpected error occurred.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete notice:\n"${title}"?`)) {
-      return;
-    }
+  const handleExecuteDeleteNotice = (notice: Notice) => {
+    const deleted = notice;
+    const previousNotices = [...notices];
+    setNotices((prev) => prev.filter((n) => n.id !== deleted.id));
 
-    try {
-      const res = await fetch(`/api/notices?id=${id}`, { method: "DELETE" });
-      const json = await res.json();
-      if (json.success) {
-        setNotices((prev) => prev.filter((n) => n.id !== id));
-      } else {
-        alert(json.error || "Failed to delete notice.");
+    let isUndone = false;
+    toast.action(`Notice "${deleted.title}" deleted.`, {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setNotices(previousNotices);
+        toast.info("Notice restored");
+      },
+    });
+
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/notices?id=${deleted.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          setNotices(previousNotices);
+          toast.error("Failed to delete notice from server.");
+        }
+      } catch {
+        setNotices(previousNotices);
+        toast.error("Network error while deleting notice.");
       }
-    } catch (e) {
-      alert("Error deleting notice.");
-    }
+    }, 5000);
   };
 
   const togglePin = async (notice: Notice) => {
     const updatedPinned = !notice.isPinned;
+    // Optimistic toggle
+    setNotices((prev) =>
+      prev.map((n) => (n.id === notice.id ? { ...n, isPinned: updatedPinned } : n))
+    );
+    toast.success(updatedPinned ? "Notice pinned to top" : "Notice unpinned");
+
     try {
-      await fetch("/api/notices", {
+      const res = await fetch("/api/notices", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -193,11 +233,17 @@ export default function AdminNoticesPage() {
           isPinned: updatedPinned,
         }),
       });
-      setNotices((prev) =>
-        prev.map((n) => (n.id === notice.id ? { ...n, isPinned: updatedPinned } : n))
-      );
+      if (!res.ok) {
+        setNotices((prev) =>
+          prev.map((n) => (n.id === notice.id ? { ...n, isPinned: notice.isPinned } : n))
+        );
+        toast.error("Failed to update pin status.");
+      }
     } catch (e) {
-      console.error("Failed to toggle pin:", e);
+      setNotices((prev) =>
+        prev.map((n) => (n.id === notice.id ? { ...n, isPinned: notice.isPinned } : n))
+      );
+      toast.error("Network error updating pin status.");
     }
   };
 
@@ -304,11 +350,10 @@ export default function AdminNoticesPage() {
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                categoryFilter === cat
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${categoryFilter === cat
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "bg-card border border-border text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               {cat === "ALL" ? "All Categories" : cat}
             </button>
@@ -345,11 +390,10 @@ export default function AdminNoticesPage() {
           filteredNotices.map((notice) => (
             <div
               key={notice.id}
-              className={`p-5 rounded-2xl border transition-all bg-card flex flex-col md:flex-row md:items-start justify-between gap-4 ${
-                notice.isPinned
+              className={`p-5 rounded-2xl border transition-all bg-card flex flex-col md:flex-row md:items-start justify-between gap-4 ${notice.isPinned
                   ? "border-blue-500/40 shadow-xs bg-blue-500/5"
                   : "border-border/80 hover:border-primary/40 hover:shadow-xs"
-              }`}
+                }`}
             >
               <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -428,7 +472,7 @@ export default function AdminNoticesPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => handleDelete(notice.id, notice.title)}
+                  onClick={() => setNoticeToDelete(notice)}
                   className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
                   title="Delete notice"
                 >
@@ -561,6 +605,22 @@ export default function AdminNoticesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Accessible Confirm Dialog for Deleting Notice */}
+      <ConfirmDialog
+        open={!!noticeToDelete}
+        onOpenChange={(open) => !open && setNoticeToDelete(null)}
+        title="Delete Notice Announcement?"
+        description={
+          noticeToDelete
+            ? `Are you sure you want to permanently delete notice "${noticeToDelete.title}"? This cannot be undone.`
+            : ""
+        }
+        confirmText="Delete Notice"
+        onConfirm={() => {
+          if (noticeToDelete) handleExecuteDeleteNotice(noticeToDelete);
+        }}
+      />
     </div>
   );
 }

@@ -38,6 +38,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface EnquiryItem {
   id: string;
@@ -87,6 +89,7 @@ export default function AdminEnquiriesPage() {
   const [submittingReply, setSubmittingReply] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
   const [bannerMessage, setBannerMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [enquiryToDelete, setEnquiryToDelete] = useState<EnquiryItem | null>(null);
 
   const fetchEnquiries = useCallback(async () => {
     try {
@@ -121,52 +124,67 @@ export default function AdminEnquiriesPage() {
       return;
     }
 
-    setSubmittingReply(true);
-    setReplyError(null);
+    const targetId = replyingItem.id;
+    const answerText = replyAnswer.trim();
+    const isPub = publishFaq;
+    const studentName = replyingItem.student.name;
+
+    // Instant optimistic update and modal close
+    setEnquiries((prev) =>
+      prev.map((e) =>
+        e.id === targetId ? { ...e, answer: answerText, status: "RESOLVED", isPublic: isPub } : e
+      )
+    );
+    setReplyingItem(null);
+    toast.success(`Official answer sent to ${studentName}!`);
 
     try {
       const res = await fetch("/api/enquiries", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: replyingItem.id,
-          answer: replyAnswer.trim(),
+          id: targetId,
+          answer: answerText,
           status: "RESOLVED",
-          isPublic: publishFaq,
+          isPublic: isPub,
         }),
       });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setBannerMessage({
-          text: `Official answer sent to ${replyingItem.student.name}! Email notification dispatched.`,
-          type: "success",
-        });
-        setReplyingItem(null);
-        await fetchEnquiries();
-      } else {
-        setReplyError(data.error || "Failed to submit answer.");
+      if (!res.ok) {
+        toast.error("Failed to sync answer to server.");
       }
-    } catch (err: any) {
-      setReplyError(err.message || "Failed to submit answer.");
-    } finally {
-      setSubmittingReply(false);
+    } catch {
+      toast.error("Network error saving answer.");
     }
   };
 
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this enquiry?")) return;
-    try {
-      const res = await fetch(`/api/enquiries?id=${id}`, { method: "DELETE" });
-      if (res.ok) {
-        setEnquiries((prev) => prev.filter((item) => item.id !== id));
-        if (replyingItem?.id === id) setReplyingItem(null);
-        setBannerMessage({ text: "Enquiry deleted.", type: "success" });
+  const handleExecuteDelete = (item: EnquiryItem) => {
+    const deleted = item;
+    // Optimistic remove
+    setEnquiries((prev) => prev.filter((e) => e.id !== deleted.id));
+    if (replyingItem?.id === deleted.id) setReplyingItem(null);
+
+    let isUndone = false;
+    toast.action("Enquiry deleted.", {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setEnquiries((prev) => [deleted, ...prev]);
+      },
+    });
+
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/enquiries?id=${deleted.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          setEnquiries((prev) => [deleted, ...prev]);
+          toast.error("Failed to delete enquiry from database.");
+        }
+      } catch {
+        setEnquiries((prev) => [deleted, ...prev]);
+        toast.error("Network error while deleting enquiry.");
       }
-    } catch (err) {
-      console.error("Delete failed:", err);
-    }
+    }, 1500);
   };
 
   const filteredEnquiries = enquiries.filter((item) => {
@@ -505,8 +523,11 @@ export default function AdminEnquiriesPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={(e) => handleDelete(item.id, e)}
-                        className="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEnquiryToDelete(item);
+                        }}
+                        className="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -629,6 +650,19 @@ export default function AdminEnquiriesPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!enquiryToDelete}
+        onOpenChange={(open) => !open && setEnquiryToDelete(null)}
+        title="Delete Enquiry"
+        itemName={enquiryToDelete?.subject}
+        description={`Are you sure you want to permanently delete enquiry "${enquiryToDelete?.subject}" from student ${enquiryToDelete?.student.name}? This action cannot be undone.`}
+        confirmLabel="Delete Enquiry"
+        onConfirm={() => {
+          if (enquiryToDelete) handleExecuteDelete(enquiryToDelete);
+        }}
+      />
     </div>
   );
 }

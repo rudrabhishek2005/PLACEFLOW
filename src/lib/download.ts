@@ -4,6 +4,8 @@
  * across all modern desktop and mobile browsers.
  */
 
+import { toast } from "@/components/ui/toast";
+
 function createFallbackPdfBlob(title: string, subtitle: string): Blob {
   const cleanTitle = (title || "Document").replace(/[()\\]/g, "");
   const cleanSubtitle = (subtitle || "PlaceFlow Verified File").replace(/[()\\]/g, "");
@@ -75,7 +77,7 @@ export function downloadFile(url: string | null | undefined, defaultFilename: st
       return;
     } catch (e) {
       console.error("Fallback PDF generation failed:", e);
-      alert("Unable to download document at this time.");
+      toast.error("Unable to download document at this time.");
       return;
     }
   }

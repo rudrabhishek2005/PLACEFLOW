@@ -34,6 +34,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface ProjectItem {
   id: string;
@@ -103,6 +105,39 @@ export default function ResumeBuilderPage() {
 
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
+  const [itemToDelete, setItemToDelete] = useState<{
+    type: "experience" | "project";
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const handleConfirmDelete = () => {
+    if (!itemToDelete) return;
+    const target = itemToDelete;
+    setItemToDelete(null);
+
+    if (target.type === "experience") {
+      const prev = [...experiences];
+      setExperiences((current) => current.filter((e) => e.id !== target.id));
+      toast.action(`Removed "${target.name}"`, {
+        label: "Undo",
+        onClick: () => {
+          setExperiences(prev);
+          toast.info("Restored experience");
+        },
+      });
+    } else if (target.type === "project") {
+      const prev = [...projects];
+      setProjects((current) => current.filter((p) => p.id !== target.id));
+      toast.action(`Removed "${target.name}"`, {
+        label: "Undo",
+        onClick: () => {
+          setProjects(prev);
+          toast.info("Restored project");
+        },
+      });
+    }
+  };
 
   // Trigger AI JD analysis
   const runAiTailor = async (driveId: string) => {
@@ -148,7 +183,15 @@ export default function ResumeBuilderPage() {
   };
 
   const handleRemoveSkill = (skill: string) => {
-    setSkills((prev) => prev.filter((s) => s !== skill));
+    const prev = [...skills];
+    setSkills((current) => current.filter((s) => s !== skill));
+    toast.action(`Removed "${skill}"`, {
+      label: "Undo",
+      onClick: () => {
+        setSkills(prev);
+        toast.info(`Restored "${skill}"`);
+      },
+    });
   };
 
   const handleInjectAllMissingKeywords = () => {
@@ -616,7 +659,13 @@ export default function ResumeBuilderPage() {
                           Role #{expIdx + 1}
                         </span>
                         <button
-                          onClick={() => setExperiences((prev) => prev.filter((_, i) => i !== expIdx))}
+                          onClick={() =>
+                            setItemToDelete({
+                              type: "experience",
+                              id: exp.id,
+                              name: exp.role || exp.company || `Role #${expIdx + 1}`,
+                            })
+                          }
                           className="text-muted-foreground hover:text-rose-500 p-1"
                           title="Remove experience"
                         >
@@ -704,7 +753,13 @@ export default function ResumeBuilderPage() {
                           Project #{pIdx + 1}
                         </span>
                         <button
-                          onClick={() => setProjects((prev) => prev.filter((_, i) => i !== pIdx))}
+                          onClick={() =>
+                            setItemToDelete({
+                              type: "project",
+                              id: proj.id,
+                              name: proj.title || `Project #${pIdx + 1}`,
+                            })
+                          }
                           className="text-muted-foreground hover:text-rose-500 p-1"
                           title="Remove project"
                         >
@@ -903,6 +958,20 @@ export default function ResumeBuilderPage() {
           </div>
         </div>
       </div>
+
+      {/* CONFIRM DELETE DIALOG */}
+      <ConfirmDialog
+        open={!!itemToDelete}
+        onOpenChange={(open) => !open && setItemToDelete(null)}
+        title={itemToDelete?.type === "experience" ? "Delete Experience Entry?" : "Delete Project Entry?"}
+        description={
+          itemToDelete
+            ? `Are you sure you want to remove "${itemToDelete.name}" from your resume? This action cannot be undone.`
+            : ""
+        }
+        confirmText="Delete"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

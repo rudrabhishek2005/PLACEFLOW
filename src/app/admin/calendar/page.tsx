@@ -28,6 +28,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface CalendarEvent {
   id: string;
@@ -118,69 +120,95 @@ export default function AdminCalendarPage() {
     setIsModalOpen(true);
   };
 
+  const [eventToDelete, setEventToDelete] = useState<CalendarEvent | null>(null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setFeedbackMsg(null);
+    const currentData = { ...formData };
+    setIsModalOpen(false);
 
-    try {
-      if (editingEvent) {
-        // PATCH
+    if (editingEvent) {
+      // Optimistic edit
+      const targetId = editingEvent.id;
+      setEvents((prev) =>
+        prev.map((ev) => (ev.id === targetId ? { ...ev, ...currentData } : ev))
+      );
+      toast.success("Calendar event updated!");
+
+      try {
         const res = await fetch("/api/calendar", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            id: editingEvent.id,
-            ...formData,
+            id: targetId,
+            ...currentData,
           }),
         });
-        const json = await res.json();
-        if (json.success) {
-          setFeedbackMsg("Event updated successfully!");
-          fetchEvents();
-          setIsModalOpen(false);
-        } else {
-          setFeedbackMsg(json.error || "Update failed.");
+        if (!res.ok) {
+          toast.error("Failed to sync event to server.");
         }
-      } else {
-        // POST
+      } catch {
+        toast.error("Network error while updating event.");
+      }
+    } else {
+      // Optimistic create
+      const tempId = `temp-ev-${Date.now()}`;
+      const optimisticEv: CalendarEvent = {
+        id: tempId,
+        ...currentData,
+      };
+      setEvents((prev) => [optimisticEv, ...prev]);
+      toast.success("Event added to campus calendar!");
+
+      try {
         const res = await fetch("/api/calendar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(currentData),
         });
         const json = await res.json();
-        if (json.success) {
-          setFeedbackMsg("Event added to campus calendar successfully!");
-          fetchEvents();
-          setIsModalOpen(false);
+        if (json.success && json.data) {
+          setEvents((prev) =>
+            prev.map((ev) => (ev.id === tempId ? { ...ev, ...json.data } : ev))
+          );
         } else {
-          setFeedbackMsg(json.error || "Creation failed.");
+          setEvents((prev) => prev.filter((ev) => ev.id !== tempId));
+          toast.error(json.error || "Failed to create event.");
         }
+      } catch {
+        setEvents((prev) => prev.filter((ev) => ev.id !== tempId));
+        toast.error("Network error while creating event.");
       }
-    } catch (e: any) {
-      setFeedbackMsg(e.message || "An unexpected error occurred.");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to remove event:\n"${title}"?`)) {
-      return;
-    }
+  const handleExecuteDelete = (ev: CalendarEvent) => {
+    const deleted = ev;
+    // Optimistic remove
+    setEvents((prev) => prev.filter((e) => e.id !== deleted.id));
 
-    try {
-      const res = await fetch(`/api/calendar?id=${id}`, { method: "DELETE" });
-      const json = await res.json();
-      if (json.success) {
-        setEvents((prev) => prev.filter((e) => e.id !== id));
-      } else {
-        alert(json.error || "Failed to delete event.");
+    let isUndone = false;
+    toast.action(`Event "${deleted.title}" removed.`, {
+      label: "Undo",
+      onClick: () => {
+        isUndone = true;
+        setEvents((prev) => [deleted, ...prev]);
+      },
+    });
+
+    setTimeout(async () => {
+      if (isUndone) return;
+      try {
+        const res = await fetch(`/api/calendar?id=${deleted.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          setEvents((prev) => [deleted, ...prev]);
+          toast.error("Failed to delete event from database.");
+        }
+      } catch {
+        setEvents((prev) => [deleted, ...prev]);
+        toast.error("Network error while deleting event.");
       }
-    } catch (e) {
-      alert("Error deleting event.");
-    }
+    }, 1500);
   };
 
   const filteredEvents = events.filter((ev) => {
@@ -394,8 +422,8 @@ export default function AdminCalendarPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => handleDelete(ev.id, ev.title)}
-                  className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
+                  onClick={() => setEventToDelete(ev)}
+                  className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20 cursor-pointer"
                   title="Cancel / Delete event"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -535,6 +563,19 @@ export default function AdminCalendarPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Accessible Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!eventToDelete}
+        onOpenChange={(open) => !open && setEventToDelete(null)}
+        title="Cancel Calendar Event"
+        itemName={eventToDelete?.title}
+        description={`Are you sure you want to remove the placement event "${eventToDelete?.title}" from the calendar? This will cancel the schedule.`}
+        confirmLabel="Remove Event"
+        onConfirm={() => {
+          if (eventToDelete) handleExecuteDelete(eventToDelete);
+        }}
+      />
     </div>
   );
 }
