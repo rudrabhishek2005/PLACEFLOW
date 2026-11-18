@@ -470,11 +470,10 @@ export default function SuperAdminUsersPage() {
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
-            feedback.success
+          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${feedback.success
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
               : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {feedback.success ? (
@@ -627,13 +626,12 @@ export default function SuperAdminUsersPage() {
                           <td className="p-2.5 font-mono text-[11px] text-muted-foreground">{u.email}</td>
                           <td className="p-2.5">
                             <span
-                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                u.role === "SUPER_ADMIN"
+                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === "SUPER_ADMIN"
                                   ? "bg-purple-500/10 text-purple-600"
                                   : u.role === "COLLEGE_ADMIN"
-                                  ? "bg-indigo-500/10 text-indigo-600"
-                                  : "bg-emerald-500/10 text-emerald-600"
-                              }`}
+                                    ? "bg-indigo-500/10 text-indigo-600"
+                                    : "bg-emerald-500/10 text-emerald-600"
+                                }`}
                             >
                               {u.role}
                             </span>
@@ -822,11 +820,10 @@ export default function SuperAdminUsersPage() {
                             type="button"
                             key={yr}
                             onClick={() => setBatch(yr.toString())}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${
-                              batch === yr.toString()
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${batch === yr.toString()
                                 ? "bg-primary text-primary-foreground border-primary font-bold"
                                 : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
-                            }`}
+                              }`}
                           >
                             {yr}
                           </button>
@@ -981,9 +978,9 @@ export default function SuperAdminUsersPage() {
                     className="text-muted-foreground hover:text-foreground"
                   >
                     {filteredUsers.length > 0 &&
-                    filteredUsers
-                      .filter((u) => u.email.toLowerCase() !== "cc@placeflow.in")
-                      .every((u) => selectedUserIds.includes(u.id)) ? (
+                      filteredUsers
+                        .filter((u) => u.email.toLowerCase() !== "cc@placeflow.in")
+                        .every((u) => selectedUserIds.includes(u.id)) ? (
                       <CheckSquare className="w-4 h-4 text-primary" />
                     ) : (
                       <Square className="w-4 h-4" />
@@ -1021,9 +1018,8 @@ export default function SuperAdminUsersPage() {
                   return (
                     <tr
                       key={u.id}
-                      className={`hover:bg-muted/30 transition-colors ${
-                        isSelected ? "bg-primary/5" : ""
-                      }`}
+                      className={`hover:bg-muted/30 transition-colors ${isSelected ? "bg-primary/5" : ""
+                        }`}
                     >
                       <td className="p-3.5 text-center">
                         {!isPrimarySuperAdmin && (

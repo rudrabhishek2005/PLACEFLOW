@@ -28,8 +28,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { toast } from "@/components/ui/toast";
 
 interface CalendarEvent {
   id: string;
@@ -120,95 +118,69 @@ export default function AdminCalendarPage() {
     setIsModalOpen(true);
   };
 
-  const [eventToDelete, setEventToDelete] = useState<CalendarEvent | null>(null);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const currentData = { ...formData };
-    setIsModalOpen(false);
+    setIsSubmitting(true);
+    setFeedbackMsg(null);
 
-    if (editingEvent) {
-      // Optimistic edit
-      const targetId = editingEvent.id;
-      setEvents((prev) =>
-        prev.map((ev) => (ev.id === targetId ? { ...ev, ...currentData } : ev))
-      );
-      toast.success("Calendar event updated!");
-
-      try {
+    try {
+      if (editingEvent) {
+        // PATCH
         const res = await fetch("/api/calendar", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            id: targetId,
-            ...currentData,
+            id: editingEvent.id,
+            ...formData,
           }),
         });
-        if (!res.ok) {
-          toast.error("Failed to sync event to server.");
+        const json = await res.json();
+        if (json.success) {
+          setFeedbackMsg("Event updated successfully!");
+          fetchEvents();
+          setIsModalOpen(false);
+        } else {
+          setFeedbackMsg(json.error || "Update failed.");
         }
-      } catch {
-        toast.error("Network error while updating event.");
-      }
-    } else {
-      // Optimistic create
-      const tempId = `temp-ev-${Date.now()}`;
-      const optimisticEv: CalendarEvent = {
-        id: tempId,
-        ...currentData,
-      };
-      setEvents((prev) => [optimisticEv, ...prev]);
-      toast.success("Event added to campus calendar!");
-
-      try {
+      } else {
+        // POST
         const res = await fetch("/api/calendar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(currentData),
+          body: JSON.stringify(formData),
         });
         const json = await res.json();
-        if (json.success && json.data) {
-          setEvents((prev) =>
-            prev.map((ev) => (ev.id === tempId ? { ...ev, ...json.data } : ev))
-          );
+        if (json.success) {
+          setFeedbackMsg("Event added to campus calendar successfully!");
+          fetchEvents();
+          setIsModalOpen(false);
         } else {
-          setEvents((prev) => prev.filter((ev) => ev.id !== tempId));
-          toast.error(json.error || "Failed to create event.");
+          setFeedbackMsg(json.error || "Creation failed.");
         }
-      } catch {
-        setEvents((prev) => prev.filter((ev) => ev.id !== tempId));
-        toast.error("Network error while creating event.");
       }
+    } catch (e: any) {
+      setFeedbackMsg(e.message || "An unexpected error occurred.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleExecuteDelete = (ev: CalendarEvent) => {
-    const deleted = ev;
-    // Optimistic remove
-    setEvents((prev) => prev.filter((e) => e.id !== deleted.id));
+  const handleDelete = async (id: string, title: string) => {
+    if (!confirm(`Are you sure you want to remove event:\n"${title}"?`)) {
+      return;
+    }
 
-    let isUndone = false;
-    toast.action(`Event "${deleted.title}" removed.`, {
-      label: "Undo",
-      onClick: () => {
-        isUndone = true;
-        setEvents((prev) => [deleted, ...prev]);
-      },
-    });
-
-    setTimeout(async () => {
-      if (isUndone) return;
-      try {
-        const res = await fetch(`/api/calendar?id=${deleted.id}`, { method: "DELETE" });
-        if (!res.ok) {
-          setEvents((prev) => [deleted, ...prev]);
-          toast.error("Failed to delete event from database.");
-        }
-      } catch {
-        setEvents((prev) => [deleted, ...prev]);
-        toast.error("Network error while deleting event.");
+    try {
+      const res = await fetch(`/api/calendar?id=${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (json.success) {
+        setEvents((prev) => prev.filter((e) => e.id !== id));
+      } else {
+        alert(json.error || "Failed to delete event.");
       }
-    }, 1500);
+    } catch (e) {
+      alert("Error deleting event.");
+    }
   };
 
   const filteredEvents = events.filter((ev) => {
@@ -320,11 +292,10 @@ export default function AdminCalendarPage() {
             <button
               key={tab.id}
               onClick={() => setTypeFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                typeFilter === tab.id
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
-              }`}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${typeFilter === tab.id
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "bg-card border border-border text-muted-foreground hover:text-foreground"
+                }`}
             >
               {tab.label}
             </button>
@@ -422,8 +393,8 @@ export default function AdminCalendarPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setEventToDelete(ev)}
-                  className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20 cursor-pointer"
+                  onClick={() => handleDelete(ev.id, ev.title)}
+                  className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
                   title="Cancel / Delete event"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -563,19 +534,6 @@ export default function AdminCalendarPage() {
           </form>
         </DialogContent>
       </Dialog>
-
-      {/* Accessible Confirmation Dialog */}
-      <ConfirmDialog
-        open={!!eventToDelete}
-        onOpenChange={(open) => !open && setEventToDelete(null)}
-        title="Cancel Calendar Event"
-        itemName={eventToDelete?.title}
-        description={`Are you sure you want to remove the placement event "${eventToDelete?.title}" from the calendar? This will cancel the schedule.`}
-        confirmLabel="Remove Event"
-        onConfirm={() => {
-          if (eventToDelete) handleExecuteDelete(eventToDelete);
-        }}
-      />
     </div>
   );
 }

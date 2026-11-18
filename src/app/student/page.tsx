@@ -102,72 +102,71 @@ export default function StudentDashboardPage() {
       )}
 
       {/* Hero Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-card border border-border/80 shadow-sm">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-start sm:items-center gap-4 sm:gap-5">
+      <div className="rounded-xl p-6 bg-card border border-border shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-4">
             <TenantLogo
               name={activeTenant.name}
               logoUrl={activeTenant.logoUrl}
               primaryColor={activeTenant.primaryColor}
               size="xl"
-              className="ring-2 ring-border shadow-xs shrink-0 rounded-2xl"
+              className="ring-1 ring-border shadow-2xs shrink-0 rounded-lg"
             />
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+                <h1 className="text-xl sm:text-2xl font-heading font-bold tracking-tight text-foreground">
                   Welcome, {activeStudent.name}
                 </h1>
                 {activeStudent.isPlaced ? (
-                  <Badge variant="success" className="gap-1.5 py-0.5">
-                    <Sparkles className="w-3.5 h-3.5" /> Placed @ {activeStudent.placedCompany}
+                  <Badge variant="success" className="gap-1 py-0.5">
+                    Placed @ {activeStudent.placedCompany}
                   </Badge>
                 ) : (
-                  <Badge variant="default" className="gap-1.5 py-0.5">
-                    <Flame className="w-3.5 h-3.5 text-amber-500" /> Active Placement Season
+                  <Badge variant="default" className="gap-1 py-0.5 font-mono text-[10px]">
+                    ACTIVE SEASON
                   </Badge>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">{activeTenant.name}</span>
-                <span>•</span>
-                <span className="px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-mono font-semibold text-[11px]">{activeStudent.branch}</span>
-                <span>•</span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">{activeTenant.name}</span>
+                <span>&bull;</span>
+                <span className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono font-medium text-[11px]">{activeStudent.branch}</span>
+                <span>&bull;</span>
                 <span>Class of {activeStudent.batch}</span>
-                <span>•</span>
-                <span className="font-mono bg-muted/80 px-2 py-0.5 rounded border border-border/70 text-[11px]">{activeStudent.rollNo}</span>
+                <span>&bull;</span>
+                <span className="font-mono bg-muted px-1.5 py-0.5 rounded border border-border text-[11px]">{activeStudent.rollNo}</span>
               </div>
             </div>
           </div>
 
           {/* Header Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/student/drives">
-              <Button className="h-11 px-4 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-xs gap-2">
-                <Briefcase className="w-4 h-4" /> View Drives ({eligibleDrives.length})
+              <Button size="sm" className="h-9 px-3.5 text-xs font-semibold gap-1.5 shadow-2xs">
+                <Briefcase className="w-3.5 h-3.5" /> View Drives ({eligibleDrives.length})
               </Button>
             </Link>
             <Link href="/student/tracker">
-              <Button variant="outline" className="h-11 px-3.5 text-xs font-semibold rounded-xl gap-1.5">
-                <FileCheck className="w-4 h-4 text-emerald-600" /> Track Stages
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium gap-1.5 shadow-2xs">
+                <FileCheck className="w-3.5 h-3.5 text-emerald-600" /> Track Stages
               </Button>
             </Link>
             <Button
               variant="outline"
+              size="sm"
               onClick={() => setIsReportModalOpen(true)}
-              className="h-11 px-3.5 text-xs font-semibold rounded-xl gap-1.5 text-muted-foreground hover:text-foreground"
+              className="h-9 px-3 text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground shadow-2xs"
             >
-              <FileSpreadsheet className="w-4 h-4" /> Placement Report
+              <FileSpreadsheet className="w-3.5 h-3.5" /> Placement Report
             </Button>
           </div>
         </div>
       </div>
 
       {/* Profile Readiness Bar */}
-      <Card className="border border-border/80 shadow-xs bg-card rounded-2xl overflow-hidden">
-        <CardContent className="p-5">
+      <Card className="border border-border shadow-2xs bg-card rounded-xl overflow-hidden">
+        <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 flex-1 min-w-0">
               <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">

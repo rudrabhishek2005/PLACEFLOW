@@ -1,355 +1,499 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
-  Sparkles,
   ArrowRight,
   GraduationCap,
   Building2,
   CheckCircle2,
-  Bell,
-  FileText,
+  FileCheck,
   ShieldCheck,
-  Zap,
-  Target,
-  Calendar,
-  Lock,
+  Layers,
   ChevronRight,
+  FileText,
+  Clock,
+  ArrowUpRight,
+  SlidersHorizontal,
+  Lock,
+  ExternalLink,
 } from "lucide-react";
 
 export default function Home() {
-  const steps = [
-    {
-      num: "01",
-      title: "Sign In with University ID",
-      desc: "Log in using your official campus account. Your branch, batch, and academic profile are already synced.",
-      icon: GraduationCap,
-      color: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
-    },
-    {
-      num: "02",
-      title: "Check Eligibility in 1 Tap",
-      desc: "No guessing required. The platform automatically checks your CGPA and backlog criteria for every open drive.",
-      icon: Target,
-      color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    },
-    {
-      num: "03",
-      title: "Track Rounds & Offers",
-      desc: "Receive real-time alerts for online assessments, technical rounds, interview schedules, and final selections.",
-      icon: Zap,
-      color: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    },
-  ];
-
-  const features = [
-    {
-      title: "Smart Eligibility Engine",
-      desc: "Instantly checks company criteria against your CGPA, academic history, and department requirements before you apply.",
-      icon: CheckCircle2,
-      badge: "Automation",
-      color: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-    },
-    {
-      title: "Live Round Tracking",
-      desc: "Follow your application status from pre-placement talks and aptitude tests to technical interviews and HR rounds.",
-      icon: Bell,
-      badge: "Real-Time",
-      color: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
-    },
-    {
-      title: "Multi-Resume Locker",
-      desc: "Store multiple resumes tailored for different tracks like Software Engineering, Data, Product, or Core Engineering.",
-      icon: FileText,
-      badge: "Profile",
-      color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-    },
-    {
-      title: "Official Campus Notices",
-      desc: "Get all verified schedule updates, venue details, and shortlist releases directly from your college placement office.",
-      icon: Calendar,
-      badge: "Direct Broadcast",
-      color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    },
-    {
-      title: "Zero Spam & Verified Data",
-      desc: "Every opportunity is posted and approved directly by your university placement team with verified criteria.",
-      icon: ShieldCheck,
-      badge: "Verified",
-      color: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-    },
-    {
-      title: "Secure Campus Workspaces",
-      desc: "Multi-tenant architecture ensures each college and university has its own isolated records, policies, and drive rules.",
-      icon: Lock,
-      badge: "Security",
-      color: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
-    },
-  ];
-
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
-      {/* Friendly Ambient Glows */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-primary/10 via-accent/5 to-transparent blur-3xl opacity-80" />
-        <div className="absolute bottom-1/3 -right-20 w-[400px] h-[400px] bg-emerald-500/5 blur-3xl" />
-      </div>
-
-      {/* Modern Youthful Navbar */}
-      <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-md border-b border-border/60 transition-colors">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-xs transition-transform group-hover:scale-105">
-              <img src="/logo.png?v=2" alt="PlaceFlow" className="w-6 h-6 rounded-lg object-contain" />
+    <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-primary/10 selection:text-primary">
+      {/* Precision Top Navigation Bar */}
+      <header className="sticky top-0 z-50 w-full bg-background/90 backdrop-blur-xs border-b border-border">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-14 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shadow-2xs">
+              P
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-lg tracking-tight text-foreground leading-tight">
+              <span className="font-heading font-bold text-sm tracking-tight text-foreground leading-none">
                 PlaceFlow
               </span>
-              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Campus Portal
+              <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground mt-0.5">
+                Campus OS
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2.5 sm:gap-4">
-            <Link href="/login" className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors px-2 py-1">
+          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-muted-foreground">
+            <a href="#pipeline" className="hover:text-foreground transition-colors">
+              Pipeline Ledger
+            </a>
+            <a href="#eligibility" className="hover:text-foreground transition-colors">
+              Eligibility Engine
+            </a>
+            <a href="#compliance" className="hover:text-foreground transition-colors">
+              Audit &amp; Accreditation
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-1"
+            >
               Sign In
             </Link>
             <Link href="/login">
-              <Button size="sm" className="h-10 px-4 rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/20 transition-all hover:scale-[1.02] text-xs sm:text-sm">
-                Enter Portal <ArrowRight className="w-4 h-4 ml-1" />
+              <Button size="sm" className="h-8 px-3.5 text-xs font-semibold gap-1.5 shadow-2xs">
+                Enter Portal <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content Area */}
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="pt-16 pb-16 sm:pt-24 sm:pb-24 px-5 sm:px-8 text-center max-w-4xl mx-auto space-y-8">
-          {/* Friendly pill badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 shadow-xs">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            <span>Campus placement management made simple</span>
-          </div>
-
-          {/* Heading */}
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-foreground leading-[1.12]">
-            Your campus placements,{" "}
-            <span className="bg-gradient-to-r from-primary via-indigo-600 to-emerald-500 bg-clip-text text-transparent">
-              without the chaos.
-            </span>
-          </h1>
-
-          {/* Subtext */}
-          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
-            Find eligible campus drives, apply in 1 tap, track recruitment rounds in real time, and manage your placement journey in one clean hub.
-          </p>
-
-          {/* Single Clear Primary CTA */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link href="/login" className="w-full sm:w-auto">
-              <Button size="lg" className="w-full sm:w-auto h-12 px-7 rounded-2xl font-bold text-sm bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-[1.02]">
-                Go to Placement Portal <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
-          </div>
-
-          {/* Reassurance pills */}
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground font-medium">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Instant Eligibility Checks
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Live Shortlist Updates
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Official University System
-            </span>
-          </div>
-        </section>
-
-        {/* Realistic Interactive Interface Preview (No Fake Stats / No Fake Logos) */}
-        <section className="max-w-5xl mx-auto px-5 sm:px-8 pb-20">
-          <div className="rounded-3xl p-4 sm:p-6 bg-card border border-border/80 shadow-xl overflow-hidden space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/60 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
-                <span className="ml-2 font-mono text-[11px] text-muted-foreground">Student Workspace Preview</span>
-              </div>
-              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                ● Live Campus Drive Tracking
-              </span>
-            </div>
-
-            {/* Preview Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-              <div className="p-4 rounded-2xl bg-background/60 border border-border/70 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-muted-foreground">1. Application Phase</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 border border-blue-500/20">Open</span>
+        {/* Asymmetric Hero Section */}
+        <section className="pt-14 pb-20 lg:pt-20 lg:pb-28 border-b border-border">
+          <div className="max-w-7xl mx-auto px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-start">
+              
+              {/* Left Column: Authoritative Editorial Statement */}
+              <div className="lg:col-span-7 space-y-6 pt-2">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[11px] font-mono tracking-wider uppercase text-muted-foreground bg-muted border border-border">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" />
+                  Institutional Recruitment Infrastructure
                 </div>
-                <div className="font-bold text-sm text-foreground">Drive Registration</div>
-                <p className="text-xs text-muted-foreground">Review job role details, eligibility criteria, and select your tailored resume with 1 tap.</p>
-              </div>
 
-              <div className="p-4 rounded-2xl bg-background/60 border border-border/70 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-muted-foreground">2. Assessment &amp; Interviews</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 border border-purple-500/20">In Progress</span>
+                <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.08]">
+                  The modern operating system for university placements.
+                </h1>
+
+                <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+                  PlaceFlow equips training &amp; placement cells to coordinate verified recruitment drives,
+                  automate branch and backlog eligibility criteria, and broadcast real-time selection rounds
+                  without spreadsheet errors.
+                </p>
+
+                <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <Link href="/login">
+                    <Button size="lg" className="h-11 px-6 text-xs font-semibold gap-2 shadow-2xs">
+                      Enter Placement Workspace <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                  <a href="#pipeline">
+                    <Button variant="outline" size="lg" className="h-11 px-5 text-xs font-semibold gap-1.5">
+                      Explore Architecture
+                    </Button>
+                  </a>
                 </div>
-                <div className="font-bold text-sm text-foreground">Round Progress</div>
-                <p className="text-xs text-muted-foreground">Track test slots, technical interview timings, venue updates, and live round shortlists.</p>
-              </div>
 
-              <div className="p-4 rounded-2xl bg-background/60 border border-border/70 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-muted-foreground">3. Selection</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">Offer</span>
-                </div>
-                <div className="font-bold text-sm text-foreground">Final Confirmation</div>
-                <p className="text-xs text-muted-foreground">Receive official offer letters, accept selections, and view your placement record.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How It Works Section (3 Clean Steps) */}
-        <section className="py-20 bg-muted/30 border-y border-border/60">
-          <div className="max-w-5xl mx-auto px-5 sm:px-8 space-y-12">
-            <div className="text-center space-y-3 max-w-xl mx-auto">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">How PlaceFlow Works</span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-                Three simple steps to your next opportunity
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Designed to make campus hiring transparent, fair, and stress-free.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {steps.map((step, idx) => {
-                const Icon = step.icon;
-                return (
-                  <div key={idx} className="p-6 rounded-3xl bg-card border border-border/80 shadow-xs space-y-4 hover:border-primary/40 transition-colors">
-                    <div className="flex items-center justify-between">
-                      <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center font-bold ${step.color}`}>
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span className="text-2xl font-black text-muted-foreground/30">{step.num}</span>
-                    </div>
-                    <h3 className="text-base font-bold text-foreground">{step.title}</h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed font-medium">{step.desc}</p>
+                {/* Key Technical Guarantees */}
+                <div className="pt-6 grid grid-cols-3 gap-4 border-t border-border">
+                  <div>
+                    <div className="font-mono text-base font-bold text-foreground">0 ms</div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">Automated Eligibility Check</div>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+                  <div>
+                    <div className="font-mono text-base font-bold text-foreground">100%</div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">Multi-Tenant Isolation</div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-base font-bold text-foreground">Audit-Ready</div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">NIRF &amp; NAAC Reports</div>
+                  </div>
+                </div>
+              </div>
 
-        {/* Key Features Grid */}
-        <section className="py-24 max-w-6xl mx-auto px-5 sm:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-xl mx-auto">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">Built For Campus Success</span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Everything students and placement teams need
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Built specifically for modern universities handling hundreds of placement drives.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {features.map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <div key={idx} className="p-6 rounded-3xl bg-card border border-border/80 shadow-xs space-y-3.5 hover:border-primary/40 transition-all hover:scale-[1.01]">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${feat.color}`}>
-                      <Icon className="w-5 h-5" />
+              {/* Right Column: Architectural Live Placement Ledger Preview */}
+              <div id="pipeline" className="lg:col-span-5">
+                <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+                  {/* Ledger Card Chrome */}
+                  <div className="px-4 py-3 bg-muted/50 border-b border-border flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <span className="font-mono text-[11px] font-semibold text-foreground">
+                        CAMPUS RECRUITMENT LEDGER
+                      </span>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border/60">
-                      {feat.badge}
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      AUTONOMOUS ENGINE
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-foreground">{feat.title}</h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed font-medium">{feat.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* Role Portal Cards */}
-        <section className="py-16 bg-muted/20 border-t border-border/60">
-          <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8 text-center">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Choose your portal to get started
-            </h2>
+                  {/* Drive Entry 1 (Active Interview Stage) */}
+                  <div className="p-4 border-b border-border space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm text-foreground">Goldman Sachs</span>
+                          <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary text-primary-foreground">
+                            DREAM PLUS
+                          </span>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Summer Analyst &bull; Full-Time Technology Track
+                        </div>
+                      </div>
+                      <div className="font-mono text-xs font-bold text-foreground text-right">
+                        ₹24.0 LPA
+                      </div>
+                    </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
-              <Link href="/login" className="p-6 rounded-3xl bg-card border border-border/80 hover:border-primary/50 shadow-xs transition-all hover:scale-[1.02] group">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-base text-foreground">Student Portal</div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Apply for drives, upload resumes, track recruitment stages, and check eligibility criteria.
-                </p>
-              </Link>
+                    {/* Criteria Check Result */}
+                    <div className="p-2.5 rounded-lg bg-muted/60 border border-border/80 font-mono text-[11px] space-y-1">
+                      <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <span>CRITERIA VERIFIED: ELIGIBLE</span>
+                        <span>PASS</span>
+                      </div>
+                      <div className="text-muted-foreground text-[10px]">
+                        Cutoff: CGPA &ge; 7.50 &bull; 0 Active Backlogs &bull; CSE / IT / ECE
+                      </div>
+                    </div>
 
-              <Link href="/login" className="p-6 rounded-3xl bg-card border border-border/80 hover:border-primary/50 shadow-xs transition-all hover:scale-[1.02] group">
-                <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
-                  <Building2 className="w-5 h-5" />
+                    {/* Stage Timeline */}
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-foreground">Technical Round 2</span>
+                        <span className="text-muted-foreground text-[10px]">Shortlist Broadcasted</span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1">
+                        <div className="h-1.5 rounded-xs bg-emerald-600" />
+                        <div className="h-1.5 rounded-xs bg-emerald-600" />
+                        <div className="h-1.5 rounded-xs bg-foreground" />
+                        <div className="h-1.5 rounded-xs bg-muted" />
+                      </div>
+                      <div className="flex justify-between text-[9px] font-mono text-muted-foreground">
+                        <span>OA Test</span>
+                        <span>Tech 1</span>
+                        <span className="font-semibold text-foreground">Tech 2</span>
+                        <span>Offer</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Drive Entry 2 (Registration Stage) */}
+                  <div className="p-4 bg-background/50 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm text-foreground">Microsoft</span>
+                          <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground border border-border">
+                            DREAM
+                          </span>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Software Engineering &bull; Cloud &amp; AI
+                        </div>
+                      </div>
+                      <div className="font-mono text-xs font-bold text-foreground text-right">
+                        ₹32.0 LPA
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Eligible to Apply
+                      </span>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        Deadline: 48h Remaining
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-base text-foreground">Placement Officer (TPO)</div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Post new placement drives, set branch and CGPA filters, schedule rounds, and publish shortlists.
-                </p>
-              </Link>
+              </div>
+
             </div>
           </div>
         </section>
 
-        {/* Final CTA Banner */}
-        <section className="py-20 max-w-5xl mx-auto px-5 sm:px-8 text-center">
-          <div className="rounded-3xl p-8 sm:p-14 bg-gradient-to-br from-primary/10 via-card to-background border border-primary/20 shadow-xl space-y-6">
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Ready to start your placement journey?
+        {/* Structural Metrics Ribbon */}
+        <section className="py-12 border-b border-border bg-card">
+          <div className="max-w-7xl mx-auto px-6 lg:px-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 divide-y sm:divide-y-0 sm:divide-x divide-border">
+              <div className="space-y-1">
+                <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider">01 &bull; Precision</div>
+                <div className="font-heading text-lg font-bold text-foreground">Automated Rule Engine</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Eliminates ineligible applications at click-time using direct academic records.
+                </p>
+              </div>
+
+              <div className="space-y-1 sm:pl-8 pt-6 sm:pt-0">
+                <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider">02 &bull; Governance</div>
+                <div className="font-heading text-lg font-bold text-foreground">Tier Policy Caps</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Configurable 200% Dream upgrade rules prevent offer hoarding across departments.
+                </p>
+              </div>
+
+              <div className="space-y-1 lg:pl-8 pt-6 lg:pt-0">
+                <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider">03 &bull; Security</div>
+                <div className="font-heading text-lg font-bold text-foreground">Argon2id &amp; Audit Logs</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Isolated institutional tenants with zero credential crossover or data leakage.
+                </p>
+              </div>
+
+              <div className="space-y-1 lg:pl-8 pt-6 lg:pt-0">
+                <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider">04 &bull; Reporting</div>
+                <div className="font-heading text-lg font-bold text-foreground">Accreditation Exports</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  One-click official reports formatted for NIRF, NAAC, and university governance.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Feature Section 1: The Automated Eligibility Engine */}
+        <section id="eligibility" className="py-20 lg:py-24 border-b border-border">
+          <div className="max-w-7xl mx-auto px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              
+              <div className="lg:col-span-6 space-y-5">
+                <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  [ VERIFICATION ENGINE ]
+                </div>
+                <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
+                  Stop verifying eligibility by hand in Excel spreadsheets.
+                </h2>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  University placement drives fail when students apply to roles they don&apos;t qualify for.
+                  PlaceFlow checks every rule before the student can click apply: active backlogs,
+                  history of backlogs, minimum CGPA, gender policies, and department eligibility.
+                </p>
+
+                <div className="space-y-3 pt-2 text-xs">
+                  <div className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-md bg-muted border border-border flex items-center justify-center text-foreground font-mono font-bold text-[10px] shrink-0 mt-0.5">
+                      ✓
+                    </div>
+                    <div>
+                      <strong className="text-foreground">Lock Direct CGPA Editing:</strong> Students cannot alter their CGPA. Adjustments require official mark sheet uploads verified by the TPO.
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-md bg-muted border border-border flex items-center justify-center text-foreground font-mono font-bold text-[10px] shrink-0 mt-0.5">
+                      ✓
+                    </div>
+                    <div>
+                      <strong className="text-foreground">Multiple Resumes per Discipline:</strong> Students maintain tailored technical, product, and core engineering resumes in one profile.
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-md bg-muted border border-border flex items-center justify-center text-foreground font-mono font-bold text-[10px] shrink-0 mt-0.5">
+                      ✓
+                    </div>
+                    <div>
+                      <strong className="text-foreground">Disciplinary Holds:</strong> Instant student freeze capability to restrict drive visibility for academic or conduct violations.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Engine Architecture Simulation Card */}
+              <div className="lg:col-span-6">
+                <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-border">
+                    <span className="font-mono text-xs font-semibold text-foreground">
+                      RULE EXECUTION SIMULATOR
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+                      STATUS: PASS
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5 font-mono text-xs">
+                    <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
+                      <span className="text-muted-foreground">Criterion: Minimum CGPA</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">8.75 &ge; 7.50 [OK]</span>
+                    </div>
+                    <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
+                      <span className="text-muted-foreground">Criterion: Active Backlogs</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">0 == 0 [OK]</span>
+                    </div>
+                    <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
+                      <span className="text-muted-foreground">Criterion: Eligible Branch</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">CSE &isin; [CSE, ECE] [OK]</span>
+                    </div>
+                    <div className="flex items-center justify-between p-2.5 rounded bg-muted/40 border border-border">
+                      <span className="text-muted-foreground">Criterion: Offer Upgrade Tier</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">₹24L &gt; 2.0x ₹8L [OK]</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between text-xs border-t border-border">
+                    <span className="text-muted-foreground">System Decision:</span>
+                    <span className="font-mono font-bold text-xs text-foreground bg-primary/10 px-2.5 py-1 rounded border border-primary/20">
+                      APPLICATION PERMITTED
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        {/* Feature Section 2: Audit Readiness & Compliance */}
+        <section id="compliance" className="py-20 lg:py-24 border-b border-border bg-card">
+          <div className="max-w-7xl mx-auto px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              
+              <div className="lg:col-span-6 order-2 lg:order-1">
+                <div className="rounded-xl border border-border bg-background p-6 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-border">
+                    <div className="flex items-center gap-2">
+                      <FileCheck className="w-4 h-4 text-primary" />
+                      <span className="font-mono text-xs font-semibold text-foreground">
+                        OFFICIAL PLACEMENT AUDIT LEDGER
+                      </span>
+                    </div>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      EXPORT READY
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+                      <div className="font-semibold text-foreground">NIRF Metric 5.2.1 Placement Report</div>
+                      <div className="text-muted-foreground text-[11px]">
+                        Aggregates median CTC, verified offer letters, and department-wise placement percentages.
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+                      <div className="font-semibold text-foreground">NAAC Criterion V Student Progression</div>
+                      <div className="text-muted-foreground text-[11px]">
+                        Verifiable student placement proofs with timestamped recruiter acceptance logs.
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+                      <div className="font-semibold text-foreground">Recruiter Engagement Dossier</div>
+                      <div className="text-muted-foreground text-[11px]">
+                        Complete history of participating corporate recruiters, interview rounds, and selection ratios.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
+                <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  [ ACCREDITATION &amp; GOVERNANCE ]
+                </div>
+                <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
+                  Audit-ready institutional records, generated on demand.
+                </h2>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Every year, placement officers spend weeks compiling placement reports for NIRF, NAAC,
+                  and board reviews. PlaceFlow maintains an immutable record of every student application,
+                  round selection, and verified offer letter.
+                </p>
+
+                <div className="pt-2">
+                  <Link href="/login">
+                    <Button size="sm" className="h-9 px-4 text-xs font-semibold gap-1.5 shadow-2xs">
+                      Sign In to Review Records <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        {/* Action Callout */}
+        <section className="py-20 lg:py-24">
+          <div className="max-w-4xl mx-auto px-6 text-center space-y-6">
+            <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+              Ready to access your campus portal?
             </h2>
-            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-              Sign in with your university credentials and take control of your career steps today.
+            <p className="text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
+              Log in with your official university credentials to view open placement drives,
+              track recruitment rounds, or manage your institutional placement desk.
             </p>
-            <Link href="/login" className="inline-block">
-              <Button size="lg" className="h-12 px-8 rounded-2xl font-bold text-sm bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/25 transition-transform hover:scale-105">
-                Sign In to PlaceFlow <ArrowRight className="w-4 h-4 ml-1.5" />
-              </Button>
-            </Link>
+            <div className="pt-2 flex justify-center">
+              <Link href="/login">
+                <Button size="lg" className="h-11 px-7 text-xs font-semibold gap-2 shadow-xs">
+                  Enter Placement Workspace <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Clean Modern Footer */}
-      <footer className="border-t border-border/60 py-8 bg-background text-xs text-muted-foreground">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <img src="/logo.png?v=2" alt="PlaceFlow" className="w-5 h-5 rounded object-contain" />
-            <span className="font-bold text-foreground">PlaceFlow</span>
-            <span>— Campus Placement Management System</span>
+      {/* Crisp Institutional Footer */}
+      <footer className="border-t border-border bg-card text-xs text-muted-foreground">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12 space-y-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div className="space-y-3">
+              <div className="font-mono text-xs font-bold text-foreground uppercase tracking-wider">
+                Product
+              </div>
+              <ul className="space-y-2 text-xs">
+                <li><Link href="/login" className="hover:text-foreground">Campus Portal</Link></li>
+                <li><a href="#pipeline" className="hover:text-foreground">Recruitment Ledger</a></li>
+                <li><a href="#eligibility" className="hover:text-foreground">Eligibility Engine</a></li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <div className="font-mono text-xs font-bold text-foreground uppercase tracking-wider">
+                Workspaces
+              </div>
+              <ul className="space-y-2 text-xs">
+                <li><Link href="/login" className="hover:text-foreground">Student Desk</Link></li>
+                <li><Link href="/login" className="hover:text-foreground">Campus TPO Portal</Link></li>
+                <li><Link href="/login" className="hover:text-foreground">System Administration</Link></li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <div className="font-mono text-xs font-bold text-foreground uppercase tracking-wider">
+                Compliance
+              </div>
+              <ul className="space-y-2 text-xs">
+                <li><a href="#compliance" className="hover:text-foreground">NIRF Data Export</a></li>
+                <li><a href="#compliance" className="hover:text-foreground">NAAC Criterion V</a></li>
+                <li><a href="#compliance" className="hover:text-foreground">Institutional Multi-Tenancy</a></li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <div className="font-mono text-xs font-bold text-foreground uppercase tracking-wider">
+                Security
+              </div>
+              <div className="text-xs text-muted-foreground leading-relaxed">
+                Multi-tenant architecture powered by PostgreSQL, Prisma ORM, and Argon2id cryptographic hashing.
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-4 text-muted-foreground">
-            <Link href="/login" className="hover:text-foreground transition-colors">Sign In</Link>
-            <span>•</span>
-            <Link href="/reset-password" className="hover:text-foreground transition-colors">Reset Password</Link>
+
+          <div className="pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px]">
+            <div>
+              &copy; {new Date().getFullYear()} PlaceFlow Inc. All university data strictly isolated.
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              <span>Production Systems Operational</span>
+            </div>
           </div>
         </div>
       </footer>

@@ -6,30 +6,30 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all duration-200 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-xs shadow-primary/20 hover:bg-primary/90 hover:shadow-md hover:shadow-primary/25",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs",
         outline:
-          "border-border/80 bg-background hover:bg-muted hover:text-foreground shadow-2xs hover:shadow-xs",
+          "border-border bg-card hover:bg-muted hover:text-foreground text-foreground shadow-2xs",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border/60",
         ghost:
-          "hover:bg-muted/70 hover:text-foreground",
+          "hover:bg-muted hover:text-foreground",
         destructive:
-          "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 hover:bg-rose-500/20 hover:border-rose-500/30",
+          "bg-destructive text-white hover:bg-destructive/90 shadow-2xs",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-11 px-4 gap-2 text-sm rounded-xl",
-        xs: "h-7 gap-1 rounded-lg px-2 text-xs",
-        sm: "h-9 gap-1.5 rounded-lg px-3 text-xs font-semibold",
-        lg: "h-12 px-6 gap-2 text-base font-bold rounded-2xl",
-        icon: "size-11 rounded-xl",
-        "icon-xs": "size-7 rounded-lg",
-        "icon-sm": "size-9 rounded-lg",
-        "icon-lg": "size-12 rounded-2xl",
+        default: "h-9 px-3.5 gap-2 text-xs font-semibold rounded-lg",
+        xs: "h-7 gap-1 rounded-md px-2 text-xs",
+        sm: "h-8 gap-1.5 rounded-md px-2.5 text-xs font-medium",
+        lg: "h-11 px-5 gap-2 text-sm font-semibold rounded-lg",
+        icon: "size-9 rounded-lg",
+        "icon-xs": "size-7 rounded-md",
+        "icon-sm": "size-8 rounded-md",
+        "icon-lg": "size-11 rounded-lg",
       },
     },
     defaultVariants: {

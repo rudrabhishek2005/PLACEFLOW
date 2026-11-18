@@ -616,11 +616,10 @@ export default function StudentProfilePage() {
               resumes.map((res) => (
                 <div
                   key={res.id}
-                  className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-                    res.isDefault
-                      ? "bg-emerald-500/5 border-emerald-500/30"
-                      : "bg-muted/30 border-border"
-                  }`}
+                  className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${res.isDefault
+                    ? "bg-emerald-500/5 border-emerald-500/30"
+                    : "bg-muted/30 border-border"
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center font-bold text-xs shrink-0 border border-red-500/20">
@@ -749,11 +748,10 @@ export default function StudentProfilePage() {
           {/* Password Feedback Alert */}
           {passwordFeedback && (
             <div
-              className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 animate-in fade-in ${
-                passwordFeedback.type === "success"
-                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
-                  : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
-              }`}
+              className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 animate-in fade-in ${passwordFeedback.type === "success"
+                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
+                }`}
             >
               {passwordFeedback.type === "success" ? (
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -991,11 +989,10 @@ export default function StudentProfilePage() {
 
             {resetEmailFeedback && (
               <div
-                className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${
-                  resetEmailFeedback.type === "success"
-                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
-                    : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
-                }`}
+                className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${resetEmailFeedback.type === "success"
+                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                  : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
+                  }`}
               >
                 {resetEmailFeedback.type === "success" ? (
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1076,11 +1073,10 @@ export default function StudentProfilePage() {
 
             {cgpaMessage && (
               <div
-                className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
-                  cgpaMessage.type === "success"
-                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
-                    : "bg-destructive/10 border-destructive/20 text-destructive"
-                }`}
+                className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${cgpaMessage.type === "success"
+                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-semibold"
+                  : "bg-destructive/10 border-destructive/20 text-destructive"
+                  }`}
               >
                 {cgpaMessage.type === "success" ? (
                   <CheckCircle2 className="w-4 h-4 shrink-0" />

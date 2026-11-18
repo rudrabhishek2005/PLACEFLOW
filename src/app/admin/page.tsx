@@ -130,46 +130,42 @@ export default function CollegeAdminDashboard() {
       )}
 
       {/* Welcome Hero Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-card via-card to-primary/5 border border-primary/20 shadow-sm relative overflow-hidden">
-        {/* Background Ambient Glow */}
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-12 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
-
-        <div className="flex items-start sm:items-center gap-4.5 relative z-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 rounded-xl bg-card border border-border shadow-2xs">
+        <div className="flex items-start sm:items-center gap-4">
           <TenantLogo
             name={activeTenant.name}
             logoUrl={activeTenant.logoUrl}
             primaryColor={activeTenant.primaryColor}
             size="xl"
-            className="ring-2 ring-primary/20 shadow-md"
+            className="ring-1 ring-border shadow-2xs"
           />
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Placement Officer Command Center
+            <div className="flex items-center gap-2 mb-1">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-wider text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Placement Officer Desk
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-2xl font-heading font-bold tracking-tight text-foreground">
               {activeTenant.name}
             </h1>
             <p className="text-xs text-muted-foreground mt-1 font-mono flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-primary/60 inline-block" />
+              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 inline-block" />
               Workspace: {activeTenant.subdomain}.placeflow.in
             </p>
           </div>
         </div>
         
-        <div className="flex flex-wrap items-center gap-3 relative z-10">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link href="/admin/students?action=import">
-            <Button variant="outline" className="gap-2 shadow-2xs text-xs font-semibold hover:border-emerald-500/50 transition-all hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20">
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <Button variant="outline" size="sm" className="gap-2 shadow-2xs text-xs font-medium">
+              <FileSpreadsheet className="w-3.5 h-3.5 text-muted-foreground" />
               Bulk Onboard CSV
             </Button>
           </Link>
           <Link href="/admin/drives?action=new">
-            <Button className="gap-2 shadow-md shadow-primary/20 text-xs font-semibold bg-primary hover:bg-primary/90 transition-all hover:scale-[1.02]">
-              <PlusCircle className="w-4 h-4" />
+            <Button size="sm" className="gap-2 shadow-2xs text-xs font-semibold">
+              <PlusCircle className="w-3.5 h-3.5" />
               Create Drive
             </Button>
           </Link>
@@ -177,62 +173,62 @@ export default function CollegeAdminDashboard() {
       </div>
 
       {/* KPI Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
-        <Card className="glow-card border-border/80 border-t-4 border-t-primary hover:border-primary/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl hover:border-foreground/30 transition-colors">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider font-mono">
               Total Students
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shadow-2xs">
-              <Users className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center font-bold">
+              <Users className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-foreground">{totalStudents}</div>
-            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight font-mono text-foreground">{totalStudents}</div>
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
               {placedStudents > 0 ? (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                  {placedStudents} placed so far
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  {placedStudents} placed
                 </span>
               ) : (
-                "No placements recorded yet"
+                "No placements recorded"
               )}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glow-card border-border/80 border-t-4 border-t-emerald-500 hover:border-emerald-500/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl hover:border-foreground/30 transition-colors">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider font-mono">
               Placement Rate
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold shadow-2xs">
-              <GraduationCap className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center font-bold">
+              <GraduationCap className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">{placementRate}%</div>
-            <p className="text-xs text-muted-foreground mt-2">
-              <span className="font-bold text-foreground">{placedStudents}</span> of {totalStudents} batch students placed
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight font-mono text-foreground">{placementRate}%</div>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              <span className="font-semibold text-foreground">{placedStudents}</span> of {totalStudents} students
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glow-card border-border/80 border-t-4 border-t-indigo-500 hover:border-indigo-500/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl hover:border-foreground/30 transition-colors">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider font-mono">
               Active Drives
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold shadow-2xs">
-              <Briefcase className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center font-bold">
+              <Briefcase className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-indigo-600 dark:text-indigo-400">{activeDrivesCount}</div>
-            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight font-mono text-foreground">{activeDrivesCount}</div>
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               {closingSoon > 0 ? (
-                <span className="text-amber-600 font-semibold">{closingSoon} closing this week</span>
+                <span className="text-amber-700 dark:text-amber-400 font-medium">{closingSoon} closing soon</span>
               ) : (
                 "None closing soon"
               )}
@@ -240,17 +236,17 @@ export default function CollegeAdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glow-card border-border/80 border-t-4 border-t-amber-500 hover:border-amber-500/50 transition-all shadow-sm bg-card/95 backdrop-blur-md rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        <Card className="border border-border shadow-2xs bg-card rounded-xl hover:border-foreground/30 transition-colors">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-4">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider font-mono">
               Highest Package
             </CardTitle>
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold shadow-2xs">
-              <Award className="w-4.5 h-4.5" />
+            <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center font-bold">
+              <Award className="w-4 h-4" />
             </div>
           </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-foreground">
+          <CardContent className="p-4 pt-0">
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight font-mono text-foreground">
               {highestPkg > 0 ? `₹${highestPkg} LPA` : "—"}
             </div>
             <p className="text-xs text-muted-foreground mt-2">
