@@ -93,27 +93,27 @@ function ResetPasswordForm() {
   // If token or email is missing from URL
   if (!token || !email) {
     return (
-      <Card className="shadow-lg border-border">
-        <CardHeader className="bg-destructive/5 border-b border-border">
+      <Card className="shadow-xl border border-border/80 rounded-3xl bg-card overflow-hidden">
+        <CardHeader className="bg-rose-500/5 border-b border-border/60 p-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 flex items-center justify-center shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Invalid or Missing Reset Link</CardTitle>
-              <CardDescription className="text-xs">
-                This password recovery link is either malformed or missing security credentials.
+              <CardTitle className="text-base font-bold text-foreground">Invalid Reset Link</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                This password recovery link is either expired or missing security credentials.
               </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="p-6 space-y-4">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Password reset links are time-limited (15 minutes) and can only be used once. Please return to the login page to request a fresh password reset email.
+            Password reset links are time-limited (15 minutes) and single-use. Please return to the login page to request a fresh reset email.
           </p>
           <div className="pt-2">
-            <Link href="/login">
-              <Button className="w-full text-xs font-semibold">
+            <Link href="/login" className="block">
+              <Button className="w-full h-11 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
                 Back to Sign In
               </Button>
             </Link>
@@ -124,71 +124,70 @@ function ResetPasswordForm() {
   }
 
   return (
-    <Card className="shadow-lg border-border">
-      <CardHeader className="bg-primary/5 border-b border-border">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 shadow-xs">
+    <Card className="shadow-xl border border-border/80 rounded-3xl bg-card overflow-hidden">
+      <CardHeader className="bg-primary/5 border-b border-border/60 p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 shadow-xs">
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <CardTitle className="text-lg">Set a New Password</CardTitle>
-            <CardDescription className="text-xs">
+            <CardTitle className="text-lg font-bold text-foreground">Set New Password</CardTitle>
+            <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Account: <span className="font-semibold text-foreground">{email}</span>
             </CardDescription>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="p-6 space-y-5">
+      <CardContent className="p-6 sm:p-7 space-y-5">
         {errorMessage && (
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-relaxed">{errorMessage}</span>
           </div>
         )}
 
         {success ? (
-          <div className="space-y-4 py-2 text-center animate-in fade-in">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-6 h-6" />
+          <div className="space-y-4 py-3 text-center animate-in fade-in">
+            <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
             <div className="space-y-1">
               <h3 className="text-base font-bold text-foreground">Password Reset Successfully!</h3>
-              <p className="text-xs text-muted-foreground">
-                All existing active sessions have been terminated. Redirecting you to the sign in page...
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                All existing active sessions have been secured. Redirecting you to sign in...
               </p>
             </div>
             <Link href="/login" className="inline-block pt-2">
-              <Button size="sm" className="text-xs font-semibold gap-1.5">
+              <Button size="sm" className="h-10 px-4 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5">
                 Sign In Now <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4.5">
             {/* New Password */}
-            <div className="space-y-1.5">
-              <Label htmlFor="newPasswordInput" className="text-xs font-semibold">
+            <div className="space-y-2">
+              <Label htmlFor="newPasswordInput" className="text-xs font-bold text-foreground">
                 New Password
               </Label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
+                <ShieldCheck className="absolute left-3.5 top-3.5 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="newPasswordInput"
                   type={showNew ? "text" : "password"}
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter a strong password (min 12 chars)"
-                  className="pl-9 pr-10 h-10 text-xs"
+                  placeholder="At least 12 characters"
+                  className="pl-10 pr-11 h-12 text-sm rounded-xl border-border/80 bg-card focus-visible:border-primary"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground"
+                  className="absolute right-3.5 top-3.5 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showNew ? "Hide password" : "Show password"}
                 >
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -196,14 +195,12 @@ function ResetPasswordForm() {
             </div>
 
             {/* Confirm New Password */}
-            <div className="space-y-1.5">
-              <Label htmlFor="confirmPasswordInput" className="text-xs font-semibold">
+            <div className="space-y-2">
+              <Label htmlFor="confirmPasswordInput" className="text-xs font-bold text-foreground">
                 Confirm New Password
               </Label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-                  <Lock className="w-4 h-4" />
-                </div>
+                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="confirmPasswordInput"
                   type={showConfirm ? "text" : "password"}
@@ -211,81 +208,82 @@ function ResetPasswordForm() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your new password"
-                  className="pl-9 pr-10 h-10 text-xs"
+                  className="pl-10 pr-11 h-12 text-sm rounded-xl border-border/80 bg-card focus-visible:border-primary"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground"
+                  className="absolute right-3.5 top-3.5 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            {/* Live Requirements Checklist */}
-            <div className="p-3 bg-muted/40 rounded-xl border border-border/60 space-y-2">
+            {/* Security Criteria Checklist */}
+            <div className="p-4 bg-muted/40 rounded-2xl border border-border/60 space-y-2.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Password Security Standards
+                Password Security Checklist
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
-                <div className="flex items-center gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="flex items-center gap-2">
                   {hasMinLength ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                    <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
-                  <span className={hasMinLength ? "text-foreground font-medium" : "text-muted-foreground"}>
-                    At least 12 characters
+                  <span className={hasMinLength ? "text-foreground font-semibold" : "text-muted-foreground"}>
+                    12+ characters
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {hasUppercase ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                    <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
-                  <span className={hasUppercase ? "text-foreground font-medium" : "text-muted-foreground"}>
-                    1 uppercase letter (A-Z)
+                  <span className={hasUppercase ? "text-foreground font-semibold" : "text-muted-foreground"}>
+                    Uppercase letter (A-Z)
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {hasLowercase ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                    <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
-                  <span className={hasLowercase ? "text-foreground font-medium" : "text-muted-foreground"}>
-                    1 lowercase letter (a-z)
+                  <span className={hasLowercase ? "text-foreground font-semibold" : "text-muted-foreground"}>
+                    Lowercase letter (a-z)
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {hasNumber ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                    <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
-                  <span className={hasNumber ? "text-foreground font-medium" : "text-muted-foreground"}>
-                    1 numeric digit (0-9)
+                  <span className={hasNumber ? "text-foreground font-semibold" : "text-muted-foreground"}>
+                    Number (0-9)
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {hasSpecial ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                    <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
-                  <span className={hasSpecial ? "text-foreground font-medium" : "text-muted-foreground"}>
-                    1 special character (!@#$...)
+                  <span className={hasSpecial ? "text-foreground font-semibold" : "text-muted-foreground"}>
+                    Special character
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {passwordsMatch ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <XCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
+                    <XCircle className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                   )}
-                  <span className={passwordsMatch ? "text-foreground font-medium" : "text-muted-foreground"}>
+                  <span className={passwordsMatch ? "text-foreground font-semibold" : "text-muted-foreground"}>
                     Passwords match
                   </span>
                 </div>
@@ -295,18 +293,18 @@ function ResetPasswordForm() {
             <Button
               type="submit"
               disabled={!isFormValid || isLoading}
-              className="w-full text-xs font-semibold h-10 shadow-sm"
+              className="w-full h-12 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-md shadow-primary/20 transition-all hover:scale-[1.01]"
             >
               {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  Verifying & Updating...
-                </>
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Updating Password...</span>
+                </div>
               ) : (
-                <>
-                  Save New Password
-                  <ArrowRight className="w-4 h-4 ml-1.5" />
-                </>
+                <div className="flex items-center justify-center gap-1.5">
+                  <span>Save New Password</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </div>
               )}
             </Button>
           </form>
@@ -318,19 +316,23 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-muted/20">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-1">
-          <Link href="/" className="inline-flex items-center gap-2 font-black text-2xl">
-            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-10 h-10 rounded-xl object-cover shadow-md" />
-            PlaceFlow
-          </Link>
-          <p className="text-xs text-muted-foreground">Secure Account Recovery Portal</p>
-        </div>
+    <div className="min-h-screen flex flex-col justify-between p-6 sm:p-10 bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+      <header className="max-w-md w-full mx-auto flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-xs">
+            <img src="/logo.png?v=2" alt="PlaceFlow Logo" className="w-5 h-5 rounded-lg object-contain" />
+          </div>
+          <span className="font-extrabold text-lg text-foreground tracking-tight">PlaceFlow</span>
+        </Link>
+        <Link href="/login" className="text-xs font-semibold text-muted-foreground hover:text-foreground">
+          Sign In
+        </Link>
+      </header>
 
+      <main className="my-auto py-8 w-full max-w-md mx-auto space-y-6">
         <Suspense
           fallback={
-            <Card className="shadow-lg border-border p-8 flex items-center justify-center">
+            <Card className="shadow-xl border border-border/80 rounded-3xl p-10 flex items-center justify-center">
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
             </Card>
           }
@@ -339,11 +341,15 @@ export default function ResetPasswordPage() {
         </Suspense>
 
         <div className="text-center">
-          <Link href="/login" className="text-xs text-muted-foreground hover:text-foreground">
+          <Link href="/login" className="text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors">
             ← Return to Sign In
           </Link>
         </div>
-      </div>
+      </main>
+
+      <footer className="text-xs text-muted-foreground text-center pt-4 border-t border-border/40 max-w-md w-full mx-auto">
+        © 2026 PlaceFlow Inc. • Secured Account Recovery
+      </footer>
     </div>
   );
 }

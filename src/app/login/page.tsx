@@ -20,10 +20,11 @@ import {
   EyeOff,
   Loader2,
   Sparkles,
+  ArrowRight,
   GraduationCap,
   Building2,
-  Shield,
-  ArrowRight,
+  Target,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -86,12 +87,11 @@ export default function LoginPage() {
 
       if (!data) {
         if (res.status >= 500) {
-          throw new Error("Login service is warming up or temporarily busy. Please retry in a few seconds.");
+          throw new Error("Authentication service is busy. Please retry in a moment.");
         }
-        throw new Error("Unable to authenticate. Please check your credentials and try again.");
+        throw new Error("Unable to authenticate. Please check your credentials.");
       }
 
-      // Handle CAPTCHA Challenge requirement
       if (data.requiresCaptcha) {
         setRequiresCaptcha(true);
         setCaptchaChallenge(data.captchaChallenge);
@@ -99,10 +99,9 @@ export default function LoginPage() {
       }
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "Invalid credentials.");
+        throw new Error(data.error || "Invalid email or password.");
       }
 
-      // Handle 2FA Challenge requirement
       if (data.requires2FA) {
         setRequires2FA(true);
         setTemp2FAToken(data.tempToken);
@@ -111,13 +110,12 @@ export default function LoginPage() {
       }
 
       setCurrentUser(data.user);
-      // Asynchronously pre-fetch data in the background so redirect is instantaneous (sub-100ms)
       refreshData().catch((refreshErr) => {
         console.warn("Background data refresh deferred:", refreshErr);
       });
       router.push(data.redirectUrl || "/student");
     } catch (err: any) {
-      setErrorMessage(err.message || "Authentication failed. Please check your email and password.");
+      setErrorMessage(err.message || "Authentication failed. Please verify your email and password.");
     } finally {
       setIsLoading(false);
     }
@@ -181,7 +179,7 @@ export default function LoginPage() {
     } catch {
       setForgotFeedback({
         success: true,
-        message: "If an account matching that email address exists in PlaceFlow, a password reset link has been dispatched to your inbox.",
+        message: "If an account matching that email address exists, a password reset link has been dispatched to your inbox.",
       });
     } finally {
       setIsForgotLoading(false);
@@ -189,192 +187,232 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary relative overflow-hidden">
-      {/* Dynamic Ambient Background Decorative Gradients */}
-      <div className="absolute -top-40 -left-40 w-[500px] h-[500px] rounded-full bg-indigo-500/15 blur-[120px] pointer-events-none" />
-      <div className="absolute top-1/2 -right-40 w-[450px] h-[450px] rounded-full bg-cyan-500/12 blur-[120px] pointer-events-none" />
-      <div className="absolute -bottom-40 left-1/3 w-[500px] h-[500px] rounded-full bg-purple-500/15 blur-[120px] pointer-events-none" />
-
-      {/* Top Navbar Header */}
-      <header className="w-full border-b border-border/70 bg-background/80 backdrop-blur-md py-3.5 px-6 sm:px-10 flex items-center justify-between relative z-10">
-        <Link href="/" className="flex items-center gap-2.5 group transition-transform duration-200 hover:opacity-90">
-          <img
-            src="/logo.png?v=2"
-            alt="PlaceFlow"
-            className="w-8 h-8 rounded-xl object-cover shadow-sm ring-2 ring-primary/20"
-          />
-          <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-foreground via-foreground to-primary bg-clip-text">
-            PlaceFlow
-          </span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            University Portal
-          </span>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto relative z-10">
-        <div className="w-full max-w-[440px] space-y-5">
-          {/* Header text */}
-          <div className="text-center space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 mb-1">
-              <Sparkles className="w-3 h-3 text-amber-500" />
-              Secure Campus Access
+    <div className="min-h-screen w-full flex bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+      {/* Left Column: Focused Authentication Form */}
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16 max-w-xl mx-auto lg:max-w-none lg:w-1/2">
+        {/* Brand Header */}
+        <header className="flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-xs transition-transform group-hover:scale-105">
+              <img src="/logo.png?v=2" alt="PlaceFlow" className="w-6 h-6 rounded-lg object-contain" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
-              Sign in to PlaceFlow
+            <span className="font-extrabold text-xl tracking-tight text-foreground">
+              PlaceFlow
+            </span>
+          </Link>
+
+          <Link href="/" className="text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
+            Back to Home
+          </Link>
+        </header>
+
+        {/* Center Auth Form */}
+        <div className="my-auto py-10 max-w-md w-full mx-auto space-y-6">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-black tracking-tight text-foreground">
+              Welcome back
             </h1>
-            <p className="text-xs text-muted-foreground">
-              Enter your official university credentials to enter your workspace
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Sign in with your official university credentials to enter your placement workspace.
             </p>
           </div>
 
-          {/* Form Card */}
-          <Card className="border border-border/80 bg-card/95 backdrop-blur-md shadow-2xl shadow-primary/5 rounded-2xl overflow-hidden">
-            <CardContent className="p-6 sm:p-7 space-y-4.5">
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
-                {/* Error Banner */}
-                {errorMessage && (
-                  <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs font-medium flex items-start gap-2.5 animate-in fade-in">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
-                    <span className="leading-relaxed">{errorMessage}</span>
-                  </div>
-                )}
+          {/* Error Banner */}
+          {errorMessage && (
+            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium flex items-start gap-3 animate-in fade-in">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{errorMessage}</span>
+            </div>
+          )}
 
-                {/* Email Address */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-xs font-semibold text-foreground">
-                    Official Email Address
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="name@university.edu"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-9.5 h-10 text-xs rounded-xl border-border bg-background/80 focus-visible:ring-primary"
-                      required
-                      autoFocus
-                    />
-                  </div>
-                </div>
-
-                {/* Password */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password" className="text-xs font-semibold text-foreground">
-                      Password
-                    </Label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForgotEmail(email);
-                        setForgotFeedback(null);
-                        setIsForgotModalOpen(true);
-                      }}
-                      className="text-xs text-primary hover:underline font-medium"
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-9.5 pr-10 h-10 text-xs rounded-xl border-border bg-background/80 focus-visible:ring-primary"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground focus:outline-none"
-                      title={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Bot Mitigation / CAPTCHA Challenge */}
-                {requiresCaptcha && captchaChallenge && (
-                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 space-y-2">
-                    <div className="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                      <span>{captchaChallenge.question}</span>
-                    </div>
-                    <Input
-                      placeholder="Enter answer"
-                      value={captchaAnswer}
-                      onChange={(e) => setCaptchaAnswer(e.target.value)}
-                      className="h-9 text-xs bg-background border-amber-300 dark:border-amber-700"
-                      required
-                    />
-                  </div>
-                )}
-
-                {/* Submit Button */}
-                <Button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full h-10 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-md shadow-primary/20 transition-all duration-200 hover:scale-[1.01] cursor-pointer"
-                >
-                  {isLoading ? (
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Authenticating...</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span>Enter Workspace Portal</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </div>
-                  )}
-                </Button>
-              </form>
-
-
-              {/* First-time helper */}
-              <div className="pt-2 text-center border-t border-border/60">
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  First time signing in? Check your official university inbox for your credentials or contact the placement cell.
-                </p>
+          <form onSubmit={handleLoginSubmit} className="space-y-4.5">
+            {/* Email Field */}
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-xs font-bold text-foreground">
+                University Email Address
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@university.edu"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 h-12 text-sm rounded-xl border-border/80 bg-card focus-visible:border-primary"
+                  required
+                  autoFocus
+                />
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
+            </div>
 
-      {/* Footer */}
-      <footer className="w-full py-5 text-center text-xs text-muted-foreground border-t border-border/70 bg-background/80">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>© 2026 PlaceFlow Inc. All rights reserved.</span>
-          <div className="flex items-center gap-4 text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              Enterprise 256-bit Encryption
-            </span>
-            <span>•</span>
-            <Link href="/" className="hover:text-primary transition-colors">Return to Home</Link>
+            {/* Password Field */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password" className="text-xs font-bold text-foreground">
+                  Password
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(email);
+                    setForgotFeedback(null);
+                    setIsForgotModalOpen(true);
+                  }}
+                  className="text-xs font-semibold text-primary hover:underline transition-colors"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 pr-11 h-12 text-sm rounded-xl border-border/80 bg-card focus-visible:border-primary"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-3.5 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Bot Mitigation / CAPTCHA */}
+            {requiresCaptcha && captchaChallenge && (
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-2.5">
+                <div className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>Security verification: {captchaChallenge.question}</span>
+                </div>
+                <Input
+                  placeholder="Your answer"
+                  value={captchaAnswer}
+                  onChange={(e) => setCaptchaAnswer(e.target.value)}
+                  className="h-11 text-xs bg-background rounded-xl border-amber-500/30"
+                  required
+                />
+              </div>
+            )}
+
+            {/* Primary Submit Button */}
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-12 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-md shadow-primary/20 transition-all hover:scale-[1.01] mt-2"
+            >
+              {isLoading ? (
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Signing In...</span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-1.5">
+                  <span>Sign In to Portal</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </div>
+              )}
+            </Button>
+          </form>
+
+          {/* First-time helper text */}
+          <div className="pt-4 border-t border-border/60 text-center">
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              First time signing in? Check your official university email for your initial login details, or contact your college placement office.
+            </p>
           </div>
         </div>
-      </footer>
 
-      {/* 2FA / MFA Challenge Modal */}
+        {/* Footer */}
+        <footer className="text-xs text-muted-foreground flex items-center justify-between pt-6 border-t border-border/40">
+          <span>© 2026 PlaceFlow Inc.</span>
+          <span className="flex items-center gap-1 text-[11px]">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+            256-bit TLS Encrypted
+          </span>
+        </footer>
+      </div>
+
+      {/* Right Column: Branded Visual Showcase (Desktop Only) */}
+      <div className="hidden lg:flex flex-1 flex-col justify-between p-12 lg:p-16 bg-muted/30 border-l border-border/60 relative overflow-hidden">
+        {/* Ambient Gradient Highlights */}
+        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-1/4 right-1/4 w-[350px] h-[350px] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground relative z-10">
+          <span className="px-3 py-1 rounded-full bg-card border border-border/80 shadow-2xs">
+            University Placement Platform
+          </span>
+          <span>Version 2.0 Production</span>
+        </div>
+
+        {/* Feature Highlights Card */}
+        <div className="relative z-10 max-w-md mx-auto space-y-6 my-auto">
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+              <GraduationCap className="w-6 h-6" />
+            </div>
+            <h2 className="text-2xl font-black tracking-tight text-foreground">
+              Everything you need to secure your next career step.
+            </h2>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              PlaceFlow connects your college placement office directly to students and recruiters with verified criteria and real-time round updates.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <Target className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-xs text-foreground">Instant Eligibility Check</div>
+                <div className="text-[11px] text-muted-foreground">Automated checks on CGPA, department, and active backlog rules.</div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-xs text-foreground">Real-Time Shortlist Alerts</div>
+                <div className="text-[11px] text-muted-foreground">Direct notices for assessments, interview slots, and selections.</div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-xs text-foreground">Isolated Campus Security</div>
+                <div className="text-[11px] text-muted-foreground">Each college operates in its own verified, secure academic workspace.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-[11px] text-muted-foreground relative z-10 text-center">
+          ISO/IEC 27001 standard data isolation • Multi-tenant university cloud
+        </div>
+      </div>
+
+      {/* 2FA Modal */}
       {requires2FA && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <Card className="w-full max-w-sm shadow-2xl border-border bg-card rounded-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <Card className="w-full max-w-sm shadow-2xl border-border bg-card rounded-3xl overflow-hidden">
             <div className="p-6 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <ShieldCheck className="w-5 h-5 text-primary" />
                 <h3 className="font-bold text-base text-foreground">Two-Factor Authentication</h3>
               </div>
               <button
@@ -387,21 +425,21 @@ export default function LoginPage() {
 
             <form onSubmit={handle2FASubmit}>
               <CardContent className="p-6 space-y-4">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {useBackupCode
                     ? "Enter one of your emergency recovery backup codes."
-                    : "Enter the 6-digit code from your authenticator app."}
+                    : "Enter the 6-digit code generated by your authenticator app."}
                 </p>
 
                 {twoFactorError && (
-                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs font-medium flex items-center gap-2">
+                  <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs font-medium flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" /> {twoFactorError}
                   </div>
                 )}
 
                 {!useBackupCode ? (
                   <div className="space-y-1.5">
-                    <Label htmlFor="totpCode" className="text-xs font-semibold">
+                    <Label htmlFor="totpCode" className="text-xs font-bold">
                       Authenticator Code
                     </Label>
                     <Input
@@ -410,14 +448,14 @@ export default function LoginPage() {
                       placeholder="123456"
                       value={twoFactorCode}
                       onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, ""))}
-                      className="text-center font-mono text-xl tracking-widest h-11 rounded-xl"
+                      className="text-center font-mono text-xl tracking-widest h-12 rounded-xl"
                       autoFocus
                       required
                     />
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <Label htmlFor="backupCode" className="text-xs font-semibold">
+                    <Label htmlFor="backupCode" className="text-xs font-bold">
                       Backup Code
                     </Label>
                     <Input
@@ -425,7 +463,7 @@ export default function LoginPage() {
                       placeholder="e.g. a1b2-c3d4"
                       value={backupCode}
                       onChange={(e) => setBackupCode(e.target.value)}
-                      className="text-center font-mono text-sm h-10 rounded-xl"
+                      className="text-center font-mono text-sm h-12 rounded-xl"
                       autoFocus
                       required
                     />
@@ -439,30 +477,27 @@ export default function LoginPage() {
                       setUseBackupCode(!useBackupCode);
                       setTwoFactorError(null);
                     }}
-                    className="text-primary hover:underline font-medium text-[11px]"
+                    className="text-primary hover:underline font-semibold text-xs"
                   >
-                    {useBackupCode ? "Use Authenticator App instead" : "Use emergency backup code"}
+                    {useBackupCode ? "Use Authenticator App" : "Use emergency backup code"}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => setRequires2FA(false)}
-                    disabled={is2FASubmitting}
-                    className="text-xs rounded-xl"
+                    className="h-10 text-xs font-semibold rounded-xl"
                   >
                     Cancel
                   </Button>
                   <Button
                     type="submit"
-                    size="sm"
                     disabled={is2FASubmitting || (!twoFactorCode && !backupCode)}
-                    className="bg-primary text-primary-foreground text-xs font-semibold rounded-xl"
+                    className="h-10 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl"
                   >
-                    {is2FASubmitting ? "Verifying..." : "Verify"}
+                    {is2FASubmitting ? "Verifying..." : "Verify Code"}
                   </Button>
                 </div>
               </CardContent>
@@ -473,11 +508,11 @@ export default function LoginPage() {
 
       {/* Forgot Password Modal */}
       {isForgotModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <Card className="w-full max-w-sm shadow-2xl border-border bg-card rounded-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <Card className="w-full max-w-sm shadow-2xl border-border bg-card rounded-3xl overflow-hidden">
             <div className="p-6 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-foreground" />
+                <KeyRound className="w-5 h-5 text-primary" />
                 <h3 className="font-bold text-base text-foreground">Reset Password</h3>
               </div>
               <button
@@ -490,65 +525,66 @@ export default function LoginPage() {
 
             <form onSubmit={handleForgotPasswordSubmit}>
               <CardContent className="p-6 space-y-4">
-                <p className="text-xs text-muted-foreground">
-                  Enter your official email and we will send you a password reset link.
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Enter your registered campus email address. We will dispatch a secure reset link to your inbox.
                 </p>
 
                 {forgotFeedback && (
                   <div
-                    className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                    className={`p-3.5 rounded-2xl text-xs font-medium flex items-start gap-2.5 ${
                       forgotFeedback.success
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                        : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800"
+                        ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                        : "bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400"
                     }`}
                   >
                     {forgotFeedback.success ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                     ) : (
-                      <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     )}
-                    <span>{forgotFeedback.message}</span>
+                    <span className="leading-relaxed">{forgotFeedback.message}</span>
                   </div>
                 )}
 
-                {!forgotFeedback?.success && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="forgotEmailInput" className="text-xs font-semibold text-foreground">
-                      Official Email Address
-                    </Label>
-                    <Input
-                      id="forgotEmailInput"
-                      type="email"
-                      placeholder="you@university.edu"
-                      value={forgotEmail}
-                      onChange={(e) => setForgotEmail(e.target.value)}
-                      className="h-10 text-xs rounded-xl border-border bg-background"
-                      required
-                      autoFocus
-                    />
-                  </div>
-                )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="forgotEmail" className="text-xs font-bold">
+                    Official Email Address
+                  </Label>
+                  <Input
+                    id="forgotEmail"
+                    type="email"
+                    placeholder="name@university.edu"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="h-11 text-xs rounded-xl"
+                    required
+                    autoFocus
+                  />
+                </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => setIsForgotModalOpen(false)}
-                    className="text-xs rounded-xl"
+                    className="h-10 text-xs font-semibold rounded-xl"
                   >
                     Close
                   </Button>
-                  {!forgotFeedback?.success && (
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={isForgotLoading || !forgotEmail.trim()}
-                      className="text-xs font-semibold bg-primary text-primary-foreground rounded-xl"
-                    >
-                      {isForgotLoading ? "Sending..." : "Send Reset Link"}
-                    </Button>
-                  )}
+                  <Button
+                    type="submit"
+                    disabled={isForgotLoading || !forgotEmail.trim()}
+                    className="h-10 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl"
+                  >
+                    {isForgotLoading ? (
+                      <div className="flex items-center gap-1.5">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Sending...</span>
+                      </div>
+                    ) : (
+                      "Send Reset Link"
+                    )}
+                  </Button>
                 </div>
               </CardContent>
             </form>
