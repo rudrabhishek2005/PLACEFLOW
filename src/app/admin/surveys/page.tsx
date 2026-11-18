@@ -29,6 +29,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface SurveyResponse {
   id: string;
@@ -288,11 +289,10 @@ export default function AdminSurveysPage() {
             <button
               key={cat.id}
               onClick={() => setCategoryFilter(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                categoryFilter === cat.id
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${categoryFilter === cat.id
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "bg-card border border-border text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               {cat.label}
             </button>
@@ -313,11 +313,17 @@ export default function AdminSurveysPage() {
       {/* Surveys List */}
       <div className="space-y-3">
         {filteredSurveys.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card">
-            <p className="text-sm font-semibold text-muted-foreground">No surveys found.</p>
-            <Button size="sm" onClick={() => setIsCreateOpen(true)} className="mt-3 text-xs gap-1">
-              <PlusCircle className="w-3.5 h-3.5" /> Launch First Survey
-            </Button>
+          <div className="py-12">
+            <EmptyState
+              icon={ClipboardCheck}
+              title="No Surveys Created"
+              description="No feedback surveys, candidate experience audits, or institutional questionnaires are active. Launch a survey to collect student feedback."
+              action={
+                <Button size="sm" onClick={() => setIsCreateOpen(true)} className="rounded-xl text-xs gap-1.5 shadow-md">
+                  <PlusCircle className="w-4 h-4" /> Launch First Survey
+                </Button>
+              }
+            />
           </div>
         ) : (
           filteredSurveys.map((survey) => (
@@ -328,21 +334,19 @@ export default function AdminSurveysPage() {
               <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${
-                      survey.category === "MANDATORY"
+                    className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${survey.category === "MANDATORY"
                         ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
                         : "bg-teal-500/10 text-teal-600 border-teal-500/20"
-                    }`}
+                      }`}
                   >
                     {survey.category}
                   </span>
 
                   <span
-                    className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${
-                      survey.status === "ACTIVE"
+                    className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${survey.status === "ACTIVE"
                         ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
                         : "bg-slate-500/10 text-slate-600 border-slate-500/20"
-                    }`}
+                      }`}
                   >
                     {survey.status}
                   </span>

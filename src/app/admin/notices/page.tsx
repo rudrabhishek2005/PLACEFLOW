@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface Notice {
   id: string;
@@ -328,11 +329,17 @@ export default function AdminNoticesPage() {
       {/* Notices List */}
       <div className="space-y-3">
         {filteredNotices.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card">
-            <p className="text-sm font-semibold text-muted-foreground">No notices found.</p>
-            <Button size="sm" onClick={openCreateModal} className="mt-3 text-xs gap-1">
-              <PlusCircle className="w-3.5 h-3.5" /> Post First Announcement
-            </Button>
+          <div className="py-12">
+            <EmptyState
+              icon={Bell}
+              title="No Broadcast Notices Published"
+              description="No announcements or bulletins match your query. Create a notice to publish recruitment alerts and updates directly to student portals."
+              action={
+                <Button size="sm" onClick={openCreateModal} className="rounded-xl text-xs gap-1.5 shadow-md">
+                  <PlusCircle className="w-4 h-4" /> Post First Announcement
+                </Button>
+              }
+            />
           </div>
         ) : (
           filteredNotices.map((notice) => (

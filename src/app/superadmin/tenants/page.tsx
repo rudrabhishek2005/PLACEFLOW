@@ -31,6 +31,7 @@ import {
   ParsedCollegeInput,
 } from "@/lib/excel";
 import { TenantLogo } from "@/components/tenant-logo";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function SuperAdminTenantsPage() {
   const { tenants, addTenant, bulkAddTenants, updateTenantSettings, deleteTenant, setCurrentTenantId } = useAppState();
@@ -878,15 +879,22 @@ export default function SuperAdminTenantsPage() {
 
       {/* Tenants Grid */}
       {filteredTenants.length === 0 ? (
-        <Card className="p-12 text-center text-muted-foreground">
-          <Building2 className="w-10 h-10 mx-auto mb-3 opacity-40" />
-          <div className="text-sm font-semibold">No college workspaces found</div>
-          <p className="text-xs mt-1">
-            {searchTerm
-              ? "No colleges match your search query."
-              : "No colleges have been onboarded yet. Click '+ Onboard College' or 'Bulk Upload Colleges' to get started."}
-          </p>
-        </Card>
+        <div className="py-12">
+          <EmptyState
+            icon={Building2}
+            title="No College Workspaces Found"
+            description={
+              searchTerm
+                ? "No colleges match your search query. Try clearing the filter."
+                : "No university tenants have been provisioned yet. Onboard your first institution or bulk upload via Excel to initialize workspaces."
+            }
+            action={
+              <Button size="sm" onClick={() => setIsModalOpen(true)} className="rounded-xl text-xs gap-1.5 shadow-md">
+                <PlusCircle className="w-4 h-4" /> Onboard First College
+              </Button>
+            }
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTenants.map((tenant) => (

@@ -27,6 +27,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface CalendarEvent {
   id: string;
@@ -316,11 +317,17 @@ export default function AdminCalendarPage() {
       {/* Events List */}
       <div className="space-y-3">
         {filteredEvents.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card">
-            <p className="text-sm font-semibold text-muted-foreground">No events found.</p>
-            <Button size="sm" onClick={openCreateModal} className="mt-3 text-xs gap-1">
-              <PlusCircle className="w-3.5 h-3.5" /> Schedule First Event
-            </Button>
+          <div className="py-12">
+            <EmptyState
+              icon={CalendarIcon}
+              title="No Calendar Events Scheduled"
+              description="No recruitment events, assessment tests, or interview slots have been scheduled yet. Create an event to notify students and enable calendar sync."
+              action={
+                <Button size="sm" onClick={openCreateModal} className="rounded-xl text-xs gap-1.5 shadow-md">
+                  <PlusCircle className="w-4 h-4" /> Schedule First Event
+                </Button>
+              }
+            />
           </div>
         ) : (
           filteredEvents.map((ev) => (

@@ -37,6 +37,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface EnquiryItem {
   id: string;
@@ -366,14 +367,16 @@ export default function AdminEnquiriesPage() {
           <p className="text-xs text-muted-foreground mt-2 font-medium">Loading student enquiries...</p>
         </div>
       ) : filteredEnquiries.length === 0 ? (
-        <div className="text-center py-16 px-4 border border-dashed border-border rounded-3xl bg-muted/10 space-y-3">
-          <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto opacity-60" />
-          <h3 className="font-extrabold text-base text-foreground">No Enquiries in this Category</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            {filterStatus === "PENDING"
-              ? "All caught up! There are no pending student queries requiring your response."
-              : "No inquiries matched your search criteria."}
-          </p>
+        <div className="py-12">
+          <EmptyState
+            icon={MessageSquare}
+            title={filterStatus === "PENDING" ? "All Caught Up!" : "No Enquiries Found"}
+            description={
+              filterStatus === "PENDING"
+                ? "There are currently no pending student placement queries requiring your review or response."
+                : "No student queries match the selected category or search filters."
+            }
+          />
         </div>
       ) : (
         <div className="space-y-4">

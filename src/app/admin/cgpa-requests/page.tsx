@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   GraduationCap,
   FileCheck2,
@@ -281,19 +282,17 @@ export default function AdminCgpaRequestsPage() {
           <span className="text-xs">Loading CGPA verification requests...</span>
         </div>
       ) : filteredRequests.length === 0 ? (
-        <Card className="text-center py-12">
-          <CardContent className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <h3 className="font-bold text-sm text-foreground">No requests found</h3>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              {filterStatus === "PENDING"
-                ? "There are currently no pending CGPA update requests awaiting review."
-                : "No CGPA requests match the selected criteria."}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="py-12">
+          <EmptyState
+            icon={GraduationCap}
+            title="No CGPA Requests Found"
+            description={
+              filterStatus === "PENDING"
+                ? "There are currently no pending CGPA update requests awaiting placement cell review."
+                : "No CGPA requests match the selected filter status or search term."
+            }
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filteredRequests.map((item) => {

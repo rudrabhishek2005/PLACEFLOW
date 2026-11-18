@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface PolicyTier {
   id: string;
@@ -274,58 +275,73 @@ export default function AdminPoliciesPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {tiers.map((tier) => (
-            <Card key={tier.id} className={`rounded-2xl border ${tier.color} shadow-xs relative group`}>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base font-black">{tier.tier}</CardTitle>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-background/80 border border-border">
-                    Max {tier.maxOffers} Offer
-                  </span>
-                </div>
-                <CardDescription className="text-xl font-extrabold text-foreground mt-1">
-                  {tier.ctcRange}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <div className="p-2.5 rounded-lg bg-background/70 border border-border">
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                    Min Internship Stipend
-                  </span>
-                  <span className="font-semibold text-foreground">{tier.stipendMin}</span>
-                </div>
+        {tiers.length === 0 ? (
+          <div className="py-8">
+            <EmptyState
+              icon={Award}
+              title="No Placement Tiers Defined"
+              description="Configure salary brackets (e.g. Core, Dream, Super Dream) and upgrade multipliers to regulate multiple offers."
+              action={
+                <Button size="sm" onClick={openCreateModal} className="rounded-xl text-xs gap-1.5 shadow-md">
+                  <PlusCircle className="w-4 h-4" /> Add Placement Tier
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {tiers.map((tier) => (
+              <Card key={tier.id} className={`rounded-2xl border ${tier.color} shadow-xs relative group`}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-black">{tier.tier}</CardTitle>
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-background/80 border border-border">
+                      Max {tier.maxOffers} Offer
+                    </span>
+                  </div>
+                  <CardDescription className="text-xl font-extrabold text-foreground mt-1">
+                    {tier.ctcRange}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs">
+                  <div className="p-2.5 rounded-lg bg-background/70 border border-border">
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                      Min Internship Stipend
+                    </span>
+                    <span className="font-semibold text-foreground">{tier.stipendMin}</span>
+                  </div>
 
-                <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                    Upgrade Policy
-                  </span>
-                  <p className="text-muted-foreground leading-relaxed text-[11px]">{tier.upgradeRule}</p>
-                </div>
+                  <div className="space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">
+                      Upgrade Policy
+                    </span>
+                    <p className="text-muted-foreground leading-relaxed text-[11px]">{tier.upgradeRule}</p>
+                  </div>
 
-                {/* Placement Officer Actions */}
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => openEditModal(tier)}
-                    className="text-xs gap-1 h-7"
-                  >
-                    <Edit3 className="w-3 h-3" /> Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleDeleteTier(tier.id, tier.tier)}
-                    className="text-xs gap-1 h-7 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
-                  >
-                    <Trash2 className="w-3 h-3" /> Delete
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  {/* Placement Officer Actions */}
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openEditModal(tier)}
+                      className="text-xs gap-1 h-7"
+                    >
+                      <Edit3 className="w-3 h-3" /> Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDeleteTier(tier.id, tier.tier)}
+                      className="text-xs gap-1 h-7 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
+                    >
+                      <Trash2 className="w-3 h-3" /> Delete
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Section 2: Global Institutional Placement Rules */}

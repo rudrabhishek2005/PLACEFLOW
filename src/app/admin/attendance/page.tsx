@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface CandidateStage {
   id: string;
@@ -256,10 +257,12 @@ export default function AdminAttendanceDeskPage() {
             onChange={(e) => setSelectedDriveId(e.target.value)}
             className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs shadow-2xs font-semibold"
           >
-            <option value="all">All Visiting Companies</option>
-            <option value="google-2027">Google (SDE 2027)</option>
-            <option value="caterpillar-core">Caterpillar (Embedded)</option>
-            <option value="microsoft-swe">Microsoft (Campus SWE)</option>
+            <option value="all">All Visiting Companies ({drives.length})</option>
+            {drives.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.companyName} — {d.roleTitle}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -277,8 +280,12 @@ export default function AdminAttendanceDeskPage() {
       {/* Candidate Shortlist & Stages Table */}
       <div className="space-y-3">
         {filteredCandidates.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card">
-            <p className="text-sm font-semibold text-muted-foreground">No candidate records found.</p>
+          <div className="py-12">
+            <EmptyState
+              icon={UserCheck}
+              title="No Candidates Found"
+              description="No candidates have applied to this drive or match your search criteria. Candidate attendance records will appear here as students register."
+            />
           </div>
         ) : (
           filteredCandidates.map((c) => (

@@ -6,6 +6,7 @@ import { useAppState } from "@/lib/store-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Building2,
   Search,
@@ -326,18 +327,22 @@ export default function AdminCompaniesPage() {
           Loading campus companies...
         </div>
       ) : filteredCompanies.length === 0 ? (
-        <Card className="p-12 text-center shadow-2xs">
-          <Building2 className="w-12 h-12 mx-auto text-muted-foreground opacity-40 mb-3" />
-          <h3 className="font-semibold text-base">No recruiting companies found</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-4">
-            {searchTerm || sectorFilter !== "ALL" || tierFilter !== "ALL"
-              ? "No companies match your search filters."
-              : "Register your campus's first partner company or schedule a drive to auto-sync."}
-          </p>
-          <Button size="sm" onClick={() => setShowAddModal(true)}>
-            <PlusCircle className="w-4 h-4 mr-1.5" /> Register Company
-          </Button>
-        </Card>
+        <div className="py-12">
+          <EmptyState
+            icon={Building2}
+            title="No Recruiting Companies Found"
+            description={
+              searchTerm || sectorFilter !== "ALL" || tierFilter !== "ALL"
+                ? "No companies match your current search filters. Try clearing some criteria."
+                : "Register your campus's partner recruiters to associate company profiles, logos, and salary packages with placement drives."
+            }
+            action={
+              <Button size="sm" onClick={() => setShowAddModal(true)} className="rounded-xl text-xs gap-1.5 shadow-md">
+                <PlusCircle className="w-4 h-4" /> Register First Company
+              </Button>
+            }
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredCompanies.map((company) => (
