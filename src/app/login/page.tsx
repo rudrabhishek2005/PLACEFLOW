@@ -27,6 +27,7 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -201,9 +202,12 @@ export default function LoginPage() {
             </span>
           </Link>
 
-          <Link href="/" className="text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
-            Back to Home
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link href="/" className="text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
+              Back to Home
+            </Link>
+          </div>
         </header>
 
         {/* Center Auth Form */}

@@ -29,6 +29,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { TenantLogo } from "@/components/tenant-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface StudentNavProps {
   children?: React.ReactNode;
@@ -450,6 +451,9 @@ export function StudentNav({ children }: StudentNavProps) {
                 Placed @ {activeStudent.placedCompany}
               </div>
             )}
+
+            {/* Light / Dark Theme Toggle */}
+            <ThemeToggle />
 
             {/* Notifications Dropdown */}
             {pathname !== "/student/reset-password" && (

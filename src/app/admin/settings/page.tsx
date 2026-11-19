@@ -23,7 +23,10 @@ import {
   Radio,
   MessageSquare,
   Send,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function CollegeSettingsPage() {
   const { activeTenant, updateTenantSettings } = useAppState();
@@ -138,11 +141,10 @@ export default function CollegeSettingsPage() {
       {/* Global Feedback Banner */}
       {feedback && (
         <div
-          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
-            feedback.type === "success"
+          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${feedback.type === "success"
               ? "bg-primary/10 border-primary/20 text-primary font-mono"
               : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
@@ -299,6 +301,30 @@ export default function CollegeSettingsPage() {
                   Live Color Preview
                 </div>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Workspace Theme & Appearance */}
+        <Card className="shadow-xs border-border/80">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Sun className="w-5 h-5 text-primary" />
+              <CardTitle className="text-base">Workspace Theme &amp; Visual Appearance</CardTitle>
+            </div>
+            <CardDescription className="text-xs">
+              Toggle between the official dark theme (#0A0A0A with #A3E635 lime accents) and the clean, high-contrast light theme.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-muted/40 border border-border">
+              <div className="space-y-1">
+                <div className="text-sm font-semibold text-foreground">Active Interface Mode</div>
+                <div className="text-xs text-muted-foreground">
+                  Select your preferred workspace lighting mode or automatically adapt to system settings.
+                </div>
+              </div>
+              <ThemeToggle variant="segmented" />
             </div>
           </CardContent>
         </Card>

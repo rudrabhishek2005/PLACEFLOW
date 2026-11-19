@@ -33,7 +33,9 @@ import {
   Mail,
   Send,
   Sparkles,
+  Sun,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { secureFetch } from "@/lib/api-client";
 import { downloadFile } from "@/lib/download";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -960,6 +962,30 @@ export default function StudentProfilePage() {
               </div>
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Interface Theme & Lighting Preference */}
+      <Card className="shadow-xs border-border/80">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <Sun className="w-5 h-5 text-primary" />
+            <CardTitle className="text-base">Theme &amp; Visual Appearance</CardTitle>
+          </div>
+          <CardDescription className="text-xs">
+            Personalize your portal lighting mode. Switch between Dark, Light, or follow your operating system.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-muted/40 border border-border">
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-foreground">Active Interface Mode</div>
+              <div className="text-xs text-muted-foreground">
+                Your preference is securely stored and applied across all student dashboard tools.
+              </div>
+            </div>
+            <ThemeToggle variant="segmented" />
+          </div>
         </CardContent>
       </Card>
 

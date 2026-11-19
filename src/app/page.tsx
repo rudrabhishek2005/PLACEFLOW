@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   ArrowRight,
   GraduationCap,
@@ -50,6 +51,7 @@ export default function Home() {
           </nav>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <Link
               href="/login"
               className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-1"

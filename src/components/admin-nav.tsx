@@ -36,6 +36,7 @@ import {
   FileCheck,
 } from "lucide-react";
 import { TenantLogo } from "@/components/tenant-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface AdminNavProps {
   children?: React.ReactNode;
@@ -515,6 +516,9 @@ export function AdminNav({ children }: AdminNavProps) {
               <GraduationCap className="w-3.5 h-3.5 text-primary" />
               <span>Student View</span>
             </Link>
+
+            {/* Light / Dark Theme Toggle */}
+            <ThemeToggle />
 
             {/* Notifications Dropdown */}
             <div className="relative">
