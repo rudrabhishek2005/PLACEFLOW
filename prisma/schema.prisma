@@ -161,7 +161,13 @@ model StudentProfile {
   
   // Academics
   tenthPercentage   Float?
+  tenthSchool       String?
+  tenthBoard        String?
+  tenthPassingYear  Int?
   twelfthPercentage Float?
+  twelfthCollege    String?
+  twelfthBoard      String?
+  twelfthPassingYear Int?
   cgpa              Float           @default(0.0)
   activeBacklogs    Int             @default(0)
   historyOfBacklogs Int             @default(0)

@@ -325,6 +325,7 @@ export async function PATCH(request: Request) {
       studentId,
       name,
       rollNo,
+      phone,
       branch,
       batch,
       gender,
@@ -332,7 +333,13 @@ export async function PATCH(request: Request) {
       activeBacklogs,
       historyOfBacklogs,
       tenthPercentage,
+      tenthSchool,
+      tenthBoard,
+      tenthPassingYear,
       twelfthPercentage,
+      twelfthCollege,
+      twelfthBoard,
+      twelfthPassingYear,
       skills,
       resumeName,
       resumeUrl,
@@ -346,6 +353,27 @@ export async function PATCH(request: Request) {
         { success: false, error: "studentId is required" },
         { status: 400 }
       );
+    }
+
+    // Percentage validations
+    if (tenthPercentage !== undefined && tenthPercentage !== null && tenthPercentage !== "") {
+      const parsed10 = parseFloat(tenthPercentage);
+      if (isNaN(parsed10) || parsed10 < 0 || parsed10 > 100) {
+        return NextResponse.json(
+          { success: false, error: "10th Percentage must be a valid number between 0 and 100." },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (twelfthPercentage !== undefined && twelfthPercentage !== null && twelfthPercentage !== "") {
+      const parsed12 = parseFloat(twelfthPercentage);
+      if (isNaN(parsed12) || parsed12 < 0 || parsed12 > 100) {
+        return NextResponse.json(
+          { success: false, error: "12th / Intermediate Percentage must be a valid number between 0 and 100." },
+          { status: 400 }
+        );
+      }
     }
 
     // Role-based security: Students cannot directly edit their CGPA
@@ -381,18 +409,39 @@ export async function PATCH(request: Request) {
       });
     }
 
+    const parseNumOrNull = (val: any) => {
+      if (val === undefined) return undefined;
+      if (val === null || val === "") return null;
+      const num = parseFloat(val);
+      return isNaN(num) ? null : num;
+    };
+
+    const parseIntOrNull = (val: any) => {
+      if (val === undefined) return undefined;
+      if (val === null || val === "") return null;
+      const num = parseInt(val, 10);
+      return isNaN(num) ? null : num;
+    };
+
     const updatedProfile = await prisma.studentProfile.upsert({
       where: { userId: studentId },
       update: {
         rollNo: rollNo !== undefined ? rollNo : undefined,
+        phone: phone !== undefined ? (phone ? String(phone).trim() : null) : undefined,
         branch: branch !== undefined ? branch : undefined,
         batch: batch !== undefined ? parseInt(batch) : undefined,
         gender: gender !== undefined ? gender : undefined,
         cgpa: cgpa !== undefined ? parseFloat(cgpa) : undefined,
         activeBacklogs: activeBacklogs !== undefined ? parseInt(activeBacklogs) : undefined,
         historyOfBacklogs: historyOfBacklogs !== undefined ? parseInt(historyOfBacklogs) : undefined,
-        tenthPercentage: tenthPercentage !== undefined ? parseFloat(tenthPercentage) : undefined,
-        twelfthPercentage: twelfthPercentage !== undefined ? parseFloat(twelfthPercentage) : undefined,
+        tenthPercentage: parseNumOrNull(tenthPercentage),
+        tenthSchool: tenthSchool !== undefined ? (tenthSchool ? String(tenthSchool).trim() : null) : undefined,
+        tenthBoard: tenthBoard !== undefined ? (tenthBoard ? String(tenthBoard).trim() : null) : undefined,
+        tenthPassingYear: parseIntOrNull(tenthPassingYear),
+        twelfthPercentage: parseNumOrNull(twelfthPercentage),
+        twelfthCollege: twelfthCollege !== undefined ? (twelfthCollege ? String(twelfthCollege).trim() : null) : undefined,
+        twelfthBoard: twelfthBoard !== undefined ? (twelfthBoard ? String(twelfthBoard).trim() : null) : undefined,
+        twelfthPassingYear: parseIntOrNull(twelfthPassingYear),
         skills: skills !== undefined ? (Array.isArray(skills) ? skills : [skills]) : undefined,
         resumeName: resumeName !== undefined ? resumeName : undefined,
         resumeUrl: resumeUrl !== undefined ? resumeUrl : undefined,
@@ -403,13 +452,20 @@ export async function PATCH(request: Request) {
       create: {
         userId: studentId,
         rollNo: rollNo || "NOT_SET",
+        phone: phone ? String(phone).trim() : null,
         branch: branch || "GENERAL",
         batch: batch ? parseInt(batch) : 2025,
         gender: gender || "Any",
         cgpa: cgpa ? parseFloat(cgpa) : 0.0,
         activeBacklogs: activeBacklogs ? parseInt(activeBacklogs) : 0,
-        tenthPercentage: tenthPercentage ? parseFloat(tenthPercentage) : undefined,
-        twelfthPercentage: twelfthPercentage ? parseFloat(twelfthPercentage) : undefined,
+        tenthPercentage: parseNumOrNull(tenthPercentage),
+        tenthSchool: tenthSchool ? String(tenthSchool).trim() : null,
+        tenthBoard: tenthBoard ? String(tenthBoard).trim() : null,
+        tenthPassingYear: parseIntOrNull(tenthPassingYear),
+        twelfthPercentage: parseNumOrNull(twelfthPercentage),
+        twelfthCollege: twelfthCollege ? String(twelfthCollege).trim() : null,
+        twelfthBoard: twelfthBoard ? String(twelfthBoard).trim() : null,
+        twelfthPassingYear: parseIntOrNull(twelfthPassingYear),
         skills: skills ? (Array.isArray(skills) ? skills : [skills]) : [],
         resumeName,
         resumeUrl,

@@ -55,6 +55,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
+import { exportDriveApplicantsToExcel } from "@/lib/excel";
 
 interface RegisteredCompany {
   id: string;
@@ -754,33 +755,42 @@ function DrivesContent() {
     }
   };
 
-  const exportApplicantsCsv = () => {
-    if (!selectedDrive) return;
-    const rows = [
-      ["Student Name", "Roll No", "Email", "Branch", "CGPA", "Active Backlogs", "Current Round", "Status"],
-      ...driveApplications.map((app) => {
-        const student = students.find((s) => s.id === app.studentId);
-        return [
-          student?.name || "N/A",
-          student?.rollNo || "N/A",
-          student?.email || "N/A",
-          student?.branch || "N/A",
-          student?.cgpa.toString() || "0",
-          student?.activeBacklogs.toString() || "0",
-          `Round ${app.currentRound}`,
-          app.status,
-        ];
-      }),
-    ];
+  const [isExportingApplicants, setIsExportingApplicants] = useState(false);
 
-    const csvContent = "data:text/csv;charset=utf-8," + rows.map((e) => e.join(",")).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `${selectedDrive.companyName}_Applicants_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const downloadApplicantsExcel = async () => {
+    if (!selectedDrive) return;
+    setIsExportingApplicants(true);
+    try {
+      // 1. Primary: Fetch server-generated Excel workbook from PostgreSQL with 10 mandatory columns
+      const res = await fetch(`/api/drives/export?driveId=${selectedDrive.id}`);
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const sanitizedCompany = selectedDrive.companyName.replace(/[^a-zA-Z0-9_-]/g, "_");
+        const dateStamp = new Date().toISOString().split("T")[0];
+        a.download = `${sanitizedCompany}_Applicants_${dateStamp}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          try {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          } catch {}
+        }, 1000);
+        toast.success(`Downloaded applicants list for ${selectedDrive.companyName}`);
+        return;
+      }
+      throw new Error("Server export returned status " + res.status);
+    } catch (err) {
+      console.warn("Server-side export fallback, generating client Excel:", err);
+      // 2. Fallback: Client-side Excel workbook generation
+      exportDriveApplicantsToExcel(selectedDrive, driveApplications, students);
+      toast.success(`Exported applicants for ${selectedDrive.companyName}`);
+    } finally {
+      setIsExportingApplicants(false);
+    }
   };
 
   if (editingDrive) {
@@ -2527,10 +2537,16 @@ function DrivesContent() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={exportApplicantsCsv}
-                    className="gap-1.5 text-xs shadow-xs text-foreground border-border hover:border-primary hover:text-primary font-semibold"
+                    onClick={downloadApplicantsExcel}
+                    disabled={isExportingApplicants}
+                    className="gap-1.5 text-xs shadow-xs text-foreground border-border hover:border-primary hover:text-primary font-semibold cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5 text-primary" /> Export CSV
+                    {isExportingApplicants ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 text-primary" />
+                    )}
+                    Download Applicants (.xlsx)
                   </Button>
                   <Button
                     variant="outline"

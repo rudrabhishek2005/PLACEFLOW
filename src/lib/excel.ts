@@ -358,6 +358,90 @@ export function exportStudentsToExcel(
 }
 
 /**
+ * Generates and downloads the official company-wise applicants Excel workbook (.xlsx).
+ * Contains the 10 mandatory columns:
+ * 1. S. No.
+ * 2. Student Name
+ * 3. Roll Number
+ * 4. Email ID
+ * 5. Mobile Number
+ * 6. Department / Branch
+ * 7. 10th Percentage
+ * 8. 12th Percentage
+ * 9. B.Tech CGPA
+ * 10. Resume Public Link (Clickable hyperlink)
+ */
+export function exportDriveApplicantsToExcel(
+  drive: { id: string; companyName: string; roleTitle?: string },
+  driveApplications: { studentId: string; status?: string }[],
+  students: StudentData[]
+) {
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://www.placeflow.in";
+  const rows: any[] = [];
+  const resumeLinks: { row: number; url: string }[] = [];
+
+  driveApplications.forEach((app, idx) => {
+    const s = students.find((st) => st.id === app.studentId);
+    const rowIdx = idx + 1; // 1-based data row (header is 0)
+
+    const hasResume = Boolean(s?.resumeUrl || s?.resumeName);
+    let resumeUrlStr = "Resume Not Uploaded";
+
+    if (hasResume) {
+      resumeUrlStr = `${origin}/api/students/resume?studentId=${s?.id || app.studentId}`;
+      resumeLinks.push({ row: rowIdx, url: resumeUrlStr });
+    }
+
+    rows.push({
+      "S. No.": rowIdx,
+      "Student Name": s?.name || "N/A",
+      "Roll Number": s?.rollNo || "N/A",
+      "Email ID": s?.email || "N/A",
+      "Mobile Number": s?.phone || "N/A",
+      "Department / Branch": s?.branch || "CSE",
+      "10th Percentage": s?.tenthPercentage !== null && s?.tenthPercentage !== undefined ? `${s.tenthPercentage}%` : "N/A",
+      "12th Percentage": s?.twelfthPercentage !== null && s?.twelfthPercentage !== undefined ? `${s.twelfthPercentage}%` : "N/A",
+      "B.Tech CGPA": s?.cgpa !== null && s?.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : "0.00",
+      "Resume Public Link": resumeUrlStr,
+    });
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+
+  // Set clickable hyperlinks for Resume Public Link (column index 9)
+  resumeLinks.forEach((item) => {
+    const cellRef = XLSX.utils.encode_cell({ c: 9, r: item.row });
+    if (worksheet[cellRef]) {
+      worksheet[cellRef].l = {
+        Target: item.url,
+        Tooltip: "Click to open candidate resume",
+      };
+    }
+  });
+
+  worksheet["!cols"] = [
+    { wch: 8 },  // S. No.
+    { wch: 26 }, // Student Name
+    { wch: 22 }, // Roll Number
+    { wch: 32 }, // Email ID
+    { wch: 18 }, // Mobile Number
+    { wch: 22 }, // Department / Branch
+    { wch: 16 }, // 10th Percentage
+    { wch: 16 }, // 12th Percentage
+    { wch: 14 }, // B.Tech CGPA
+    { wch: 55 }, // Resume Public Link
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  const safeSheet = `${(drive.companyName || "Drive").slice(0, 20)} Applicants`;
+  XLSX.utils.book_append_sheet(workbook, worksheet, safeSheet);
+
+  const sanitizedCompany = (drive.companyName || "Company").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const dateStamp = new Date().toISOString().split("T")[0];
+  saveWorkbookAsXlsx(workbook, `${sanitizedCompany}_Applicants_${dateStamp}.xlsx`);
+}
+
+/**
  * Parses an uploaded Excel (.xlsx, .xls) or CSV file into clean Student input objects
  */
 export async function parseExcelOrCsvFile(file: File): Promise<ParsedStudentInput[]> {

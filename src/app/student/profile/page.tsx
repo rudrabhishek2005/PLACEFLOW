@@ -34,6 +34,10 @@ import {
   Send,
   Sparkles,
   Sun,
+  Phone,
+  BookOpen,
+  School,
+  Building,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { secureFetch } from "@/lib/api-client";
@@ -45,14 +49,98 @@ export default function StudentProfilePage() {
   const { activeStudent, updateStudentProfile, refreshData } = useAppState();
 
   const [name, setName] = useState(activeStudent.name);
+  const [phone, setPhone] = useState(activeStudent.phone || "");
   const [activeBacklogs, setActiveBacklogs] = useState(activeStudent.activeBacklogs.toString());
+  
+  // 10th Standard Academic Details
+  const [tenthPercentage, setTenthPercentage] = useState(
+    activeStudent.tenthPercentage !== null && activeStudent.tenthPercentage !== undefined
+      ? activeStudent.tenthPercentage.toString()
+      : ""
+  );
+  const [tenthSchool, setTenthSchool] = useState(activeStudent.tenthSchool || "");
+  const [tenthBoard, setTenthBoard] = useState(activeStudent.tenthBoard || "");
+  const [tenthPassingYear, setTenthPassingYear] = useState(
+    activeStudent.tenthPassingYear ? activeStudent.tenthPassingYear.toString() : ""
+  );
+
+  // 12th / Intermediate Academic Details
+  const [twelfthPercentage, setTwelfthPercentage] = useState(
+    activeStudent.twelfthPercentage !== null && activeStudent.twelfthPercentage !== undefined
+      ? activeStudent.twelfthPercentage.toString()
+      : ""
+  );
+  const [twelfthCollege, setTwelfthCollege] = useState(activeStudent.twelfthCollege || "");
+  const [twelfthBoard, setTwelfthBoard] = useState(activeStudent.twelfthBoard || "");
+  const [twelfthPassingYear, setTwelfthPassingYear] = useState(
+    activeStudent.twelfthPassingYear ? activeStudent.twelfthPassingYear.toString() : ""
+  );
+
   const [skills, setSkills] = useState<string[]>(activeStudent.skills || []);
   const [newSkill, setNewSkill] = useState("");
   const [linkedInUrl, setLinkedInUrl] = useState(activeStudent.linkedInUrl || "");
   const [githubUrl, setGithubUrl] = useState(activeStudent.githubUrl || "");
   const [resumeName, setResumeName] = useState(activeStudent.resumeName || "");
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
+  const [saveFeedback, setSaveFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isUploadingResume, setIsUploadingResume] = useState(false);
+
+  // Sync state whenever activeStudent is loaded or re-fetched from database
+  useEffect(() => {
+    if (activeStudent) {
+      setName(activeStudent.name || "");
+      setPhone(activeStudent.phone || "");
+      setActiveBacklogs(activeStudent.activeBacklogs !== undefined ? activeStudent.activeBacklogs.toString() : "0");
+      setTenthPercentage(
+        activeStudent.tenthPercentage !== null && activeStudent.tenthPercentage !== undefined
+          ? activeStudent.tenthPercentage.toString()
+          : ""
+      );
+      setTenthSchool(activeStudent.tenthSchool || "");
+      setTenthBoard(activeStudent.tenthBoard || "");
+      setTenthPassingYear(activeStudent.tenthPassingYear ? activeStudent.tenthPassingYear.toString() : "");
+      setTwelfthPercentage(
+        activeStudent.twelfthPercentage !== null && activeStudent.twelfthPercentage !== undefined
+          ? activeStudent.twelfthPercentage.toString()
+          : ""
+      );
+      setTwelfthCollege(activeStudent.twelfthCollege || "");
+      setTwelfthBoard(activeStudent.twelfthBoard || "");
+      setTwelfthPassingYear(activeStudent.twelfthPassingYear ? activeStudent.twelfthPassingYear.toString() : "");
+      setSkills(activeStudent.skills || []);
+      setLinkedInUrl(activeStudent.linkedInUrl || "");
+      setGithubUrl(activeStudent.githubUrl || "");
+      setResumeName(activeStudent.resumeName || "");
+      if (activeStudent.resumeName) {
+        setResumes([
+          {
+            id: "res_1",
+            name: activeStudent.resumeName,
+            url: activeStudent.resumeUrl || undefined,
+            isDefault: true,
+            uploadedAt: "Default Resume",
+          },
+        ]);
+      }
+    }
+  }, [
+    activeStudent.id,
+    activeStudent.name,
+    activeStudent.phone,
+    activeStudent.tenthPercentage,
+    activeStudent.tenthSchool,
+    activeStudent.tenthBoard,
+    activeStudent.tenthPassingYear,
+    activeStudent.twelfthPercentage,
+    activeStudent.twelfthCollege,
+    activeStudent.twelfthBoard,
+    activeStudent.twelfthPassingYear,
+    activeStudent.cgpa,
+    activeStudent.resumeUrl,
+    activeStudent.resumeName,
+  ]);
 
   // Multi-resume state matching Haveloc multi-resume manager
   interface StudentResumeItem {
@@ -228,19 +316,91 @@ export default function StudentProfilePage() {
     });
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Student can update their details, but CANNOT update CGPA directly
-    updateStudentProfile(activeStudent.id, {
-      name,
-      activeBacklogs: parseInt(activeBacklogs) || 0,
-      skills,
-      linkedInUrl,
-      githubUrl,
-      resumeName,
-    });
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
+    setFieldErrors({});
+    setSaveFeedback(null);
+
+    const errors: { [key: string]: string } = {};
+
+    // 10th Percentage validation
+    if (tenthPercentage.trim() !== "") {
+      const p10 = parseFloat(tenthPercentage);
+      if (isNaN(p10) || p10 < 0 || p10 > 100) {
+        errors.tenthPercentage = "10th Percentage must be a valid number between 0.00% and 100.00%";
+      }
+    }
+
+    // 12th / Intermediate Percentage validation
+    if (twelfthPercentage.trim() !== "") {
+      const p12 = parseFloat(twelfthPercentage);
+      if (isNaN(p12) || p12 < 0 || p12 > 100) {
+        errors.twelfthPercentage = "12th / Intermediate Percentage must be a valid number between 0.00% and 100.00%";
+      }
+    }
+
+    // Passing Years validation
+    if (tenthPassingYear.trim() !== "") {
+      const y10 = parseInt(tenthPassingYear, 10);
+      if (isNaN(y10) || y10 < 1990 || y10 > 2035) {
+        errors.tenthPassingYear = "Please enter a valid 4-digit passing year.";
+      }
+    }
+
+    if (twelfthPassingYear.trim() !== "") {
+      const y12 = parseInt(twelfthPassingYear, 10);
+      if (isNaN(y12) || y12 < 1990 || y12 > 2035) {
+        errors.twelfthPassingYear = "Please enter a valid 4-digit passing year.";
+      }
+    }
+
+    // Phone / Mobile number validation
+    if (phone.trim() !== "") {
+      const cleanPhone = phone.replace(/[\s\-\(\)\+]/g, "");
+      if (cleanPhone.length < 10 || cleanPhone.length > 15 || !/^\d+$/.test(cleanPhone)) {
+        errors.phone = "Please enter a valid 10-digit mobile number.";
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSaveFeedback({ type: "error", text: "Please review the highlighted fields." });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await updateStudentProfile(activeStudent.id, {
+        name: name.trim(),
+        phone: phone.trim() || null,
+        activeBacklogs: parseInt(activeBacklogs) || 0,
+        tenthPercentage: tenthPercentage.trim() !== "" ? parseFloat(tenthPercentage) : null,
+        tenthSchool: tenthSchool.trim() || null,
+        tenthBoard: tenthBoard.trim() || null,
+        tenthPassingYear: tenthPassingYear.trim() !== "" ? parseInt(tenthPassingYear, 10) : null,
+        twelfthPercentage: twelfthPercentage.trim() !== "" ? parseFloat(twelfthPercentage) : null,
+        twelfthCollege: twelfthCollege.trim() || null,
+        twelfthBoard: twelfthBoard.trim() || null,
+        twelfthPassingYear: twelfthPassingYear.trim() !== "" ? parseInt(twelfthPassingYear, 10) : null,
+        skills,
+        linkedInUrl: linkedInUrl.trim() || null,
+        githubUrl: githubUrl.trim() || null,
+        resumeName,
+      });
+
+      setIsSaved(true);
+      setSaveFeedback({
+        type: "success",
+        text: "Student Profile & Academic Information saved successfully in PostgreSQL!",
+      });
+      toast.success("Profile saved successfully");
+      setTimeout(() => setIsSaved(false), 3000);
+    } catch (err: any) {
+      setSaveFeedback({ type: "error", text: err.message || "Failed to update profile." });
+      toast.error("Failed to save profile");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleResumeAdd = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -408,130 +568,431 @@ export default function StudentProfilePage() {
     <div className="max-w-4xl space-y-6">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Placement Profile & Credentials</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Placement Profile & Academic Credentials</h1>
         <p className="text-sm text-muted-foreground">
-          Keep your academic metrics, skills, and resume updated for automated company drive screening.
+          Maintain your academic metrics, contact details, and resumes. These details are directly synchronized with company drives and TPO recruitment exports.
         </p>
       </div>
 
       <form onSubmit={handleSaveProfile} className="space-y-6">
-        {/* Personal & Academic Overview */}
-        <Card className="shadow-xs">
-          <CardHeader>
+        {saveFeedback && (
+          <div
+            className={`p-4 rounded-2xl border text-xs sm:text-sm flex items-start gap-3 animate-in fade-in ${
+              saveFeedback.type === "success"
+                ? "bg-primary/10 border-primary/20 text-primary font-medium"
+                : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
+            }`}
+          >
+            {saveFeedback.type === "success" ? (
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-primary mt-0.5" />
+            ) : (
+              <AlertCircle className="w-5 h-5 shrink-0 text-destructive mt-0.5" />
+            )}
+            <div className="space-y-0.5">
+              <span className="font-bold">{saveFeedback.type === "success" ? "Saved Successfully" : "Validation Error"}</span>
+              <p className="text-xs opacity-90">{saveFeedback.text}</p>
+            </div>
+          </div>
+        )}
+
+        {/* 1. Personal & Contact Information */}
+        <Card className="shadow-xs border-border">
+          <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <User className="w-5 h-5 text-primary" />
-              <CardTitle className="text-base">Personal & Academic Details</CardTitle>
+              <CardTitle className="text-base font-bold">Personal & Contact Information</CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Verified records managed by your college placement cell.
+              Recruiters and placement coordinators contact you using these primary details.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="name">Full Name</Label>
+                <Label htmlFor="name" className="text-xs font-semibold">
+                  Full Name <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  placeholder="Enter full name"
                   required
+                  className="text-xs"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="rollNo">University Roll No</Label>
+                <Label htmlFor="rollNo" className="text-xs font-semibold">
+                  University Roll / Reg No.
+                </Label>
                 <Input
                   id="rollNo"
                   value={activeStudent.rollNo}
                   disabled
-                  className="bg-muted font-mono text-xs"
+                  className="bg-muted font-mono text-xs cursor-not-allowed"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="branch">Academic Branch</Label>
-                <Input
-                  id="branch"
-                  value={activeStudent.branch}
-                  disabled
-                  className="bg-muted font-bold text-xs"
-                />
-              </div>
-
-              {/* CGPA Field - Locked with Update Request action */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="cgpa" className="flex items-center gap-1.5">
-                    <span>Cumulative CGPA</span>
-                    <span className="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center gap-1">
-                      <Lock className="w-2.5 h-2.5" /> Locked
-                    </span>
-                  </Label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCgpaMessage(null);
-                      setShowCgpaModal(true);
-                    }}
-                    className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
-                  >
-                    Request Update
-                  </button>
-                </div>
-                <Input
-                  id="cgpa"
-                  type="text"
-                  value={activeStudent.cgpa > 0 ? activeStudent.cgpa.toFixed(2) : "0.00"}
-                  disabled
-                  className="bg-muted font-extrabold text-foreground cursor-not-allowed"
-                />
-                {pendingRequest ? (
-                  <div className="text-[11px] text-amber-500 font-medium flex items-center gap-1 animate-pulse">
-                    <Clock className="w-3 h-3 shrink-0" />
-                    Requested update to {pendingRequest.requestedCgpa.toFixed(2)} is pending review
-                  </div>
-                ) : lastRequest && lastRequest.status === "APPROVED" ? (
-                  <div className="text-[11px] text-primary font-medium flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 shrink-0 text-primary" />
-                    Last update to {lastRequest.requestedCgpa.toFixed(2)} approved
-                  </div>
-                ) : lastRequest && lastRequest.status === "REJECTED" ? (
-                  <div className="text-[11px] text-rose-500 font-medium flex items-center gap-1">
-                    <XCircle className="w-3 h-3 shrink-0" />
-                    Last request rejected: {lastRequest.rejectionReason || "Verification failed"}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="backlogs">Active Backlogs Count</Label>
-                <Input
-                  id="backlogs"
-                  type="number"
-                  value={activeBacklogs}
-                  onChange={(e) => setActiveBacklogs(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="batch">Graduation Batch</Label>
-                <Input
-                  id="batch"
-                  value={activeStudent.batch ? `Class of ${activeStudent.batch}` : "Class of 2026"}
-                  disabled
-                  className="bg-muted font-bold text-xs"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="email">College Email ID</Label>
+                <Label htmlFor="email" className="text-xs font-semibold">
+                  Institutional Email ID
+                </Label>
                 <Input
                   id="email"
                   value={activeStudent.email}
                   disabled
-                  className="bg-muted text-xs"
+                  className="bg-muted text-xs cursor-not-allowed"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="phone" className="text-xs font-semibold flex items-center justify-between">
+                  <span className="flex items-center gap-1">
+                    <Phone className="w-3.5 h-3.5 text-primary" /> Mobile Number <span className="text-destructive">*</span>
+                  </span>
+                  <span className="text-[10px] text-muted-foreground font-mono">10 digits</span>
+                </Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="e.g. 9876543210"
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (fieldErrors.phone) {
+                      setFieldErrors((prev) => {
+                        const copy = { ...prev };
+                        delete copy.phone;
+                        return copy;
+                      });
+                    }
+                  }}
+                  className={`text-xs ${fieldErrors.phone ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                />
+                {fieldErrors.phone && (
+                  <p className="text-[11px] text-destructive font-medium">{fieldErrors.phone}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 2. Academic Information (10th, 12th & B.Tech) */}
+        <Card className="shadow-xs border-border">
+          <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-primary" />
+                <div>
+                  <CardTitle className="text-base font-bold">Academic Information & Eligibility Records</CardTitle>
+                  <CardDescription className="text-xs">
+                    Entered 10th %, 12th %, and B.Tech CGPA are exported directly into company applicants Excel spreadsheets.
+                  </CardDescription>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 self-start sm:self-auto">
+                <Sparkles className="w-3 h-3" /> TPO Export Synchronized
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6 pt-5">
+            {/* SUBSECTION A: 10th Standard Details */}
+            <div className="space-y-3 p-4 rounded-2xl bg-muted/30 border border-border/60">
+              <div className="flex items-center justify-between pb-1 border-b border-border/40">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground uppercase tracking-wider">
+                  <School className="w-4 h-4 text-primary" /> 10th Standard (Secondary Education)
+                </div>
+                <span className="text-[10px] font-semibold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
+                  Required for Screening
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+                <div className="space-y-1.5">
+                  <Label htmlFor="tenthPercentage" className="text-xs font-semibold">
+                    10th Percentage (%) <span className="text-destructive">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="tenthPercentage"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="e.g. 91.50"
+                      value={tenthPercentage}
+                      onChange={(e) => {
+                        setTenthPercentage(e.target.value);
+                        if (fieldErrors.tenthPercentage) {
+                          setFieldErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.tenthPercentage;
+                            return copy;
+                          });
+                        }
+                      }}
+                      className={`text-xs pr-8 font-semibold ${
+                        fieldErrors.tenthPercentage ? "border-destructive focus-visible:ring-destructive" : ""
+                      }`}
+                    />
+                    <span className="absolute right-3 top-2.5 text-xs text-muted-foreground font-bold">%</span>
+                  </div>
+                  {fieldErrors.tenthPercentage && (
+                    <p className="text-[11px] text-destructive font-medium">{fieldErrors.tenthPercentage}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="tenthSchool" className="text-xs font-semibold">
+                    School Name <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="tenthSchool"
+                    placeholder="e.g. Kendriya Vidyalaya"
+                    value={tenthSchool}
+                    onChange={(e) => setTenthSchool(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="tenthBoard" className="text-xs font-semibold">
+                    Board Name <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="tenthBoard"
+                    placeholder="e.g. CBSE, ICSE, State Board"
+                    value={tenthBoard}
+                    onChange={(e) => setTenthBoard(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="tenthPassingYear" className="text-xs font-semibold">
+                    Passing Year <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="tenthPassingYear"
+                    type="number"
+                    placeholder="e.g. 2019"
+                    value={tenthPassingYear}
+                    onChange={(e) => {
+                      setTenthPassingYear(e.target.value);
+                      if (fieldErrors.tenthPassingYear) {
+                        setFieldErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy.tenthPassingYear;
+                          return copy;
+                        });
+                      }
+                    }}
+                    className={`text-xs ${
+                      fieldErrors.tenthPassingYear ? "border-destructive focus-visible:ring-destructive" : ""
+                    }`}
+                  />
+                  {fieldErrors.tenthPassingYear && (
+                    <p className="text-[11px] text-destructive font-medium">{fieldErrors.tenthPassingYear}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* SUBSECTION B: 12th / Intermediate Details */}
+            <div className="space-y-3 p-4 rounded-2xl bg-muted/30 border border-border/60">
+              <div className="flex items-center justify-between pb-1 border-b border-border/40">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground uppercase tracking-wider">
+                  <Building className="w-4 h-4 text-primary" /> 12th / Intermediate / Diploma (Higher Secondary)
+                </div>
+                <span className="text-[10px] font-semibold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
+                  Required for Screening
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+                <div className="space-y-1.5">
+                  <Label htmlFor="twelfthPercentage" className="text-xs font-semibold">
+                    12th / Inter Percentage (%) <span className="text-destructive">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="twelfthPercentage"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="e.g. 89.20"
+                      value={twelfthPercentage}
+                      onChange={(e) => {
+                        setTwelfthPercentage(e.target.value);
+                        if (fieldErrors.twelfthPercentage) {
+                          setFieldErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.twelfthPercentage;
+                            return copy;
+                          });
+                        }
+                      }}
+                      className={`text-xs pr-8 font-semibold ${
+                        fieldErrors.twelfthPercentage ? "border-destructive focus-visible:ring-destructive" : ""
+                      }`}
+                    />
+                    <span className="absolute right-3 top-2.5 text-xs text-muted-foreground font-bold">%</span>
+                  </div>
+                  {fieldErrors.twelfthPercentage && (
+                    <p className="text-[11px] text-destructive font-medium">{fieldErrors.twelfthPercentage}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="twelfthCollege" className="text-xs font-semibold">
+                    College / Junior College Name <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="twelfthCollege"
+                    placeholder="e.g. Narayana Junior College"
+                    value={twelfthCollege}
+                    onChange={(e) => setTwelfthCollege(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="twelfthBoard" className="text-xs font-semibold">
+                    Board Name <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="twelfthBoard"
+                    placeholder="e.g. State Board, CBSE, ISC"
+                    value={twelfthBoard}
+                    onChange={(e) => setTwelfthBoard(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="twelfthPassingYear" className="text-xs font-semibold">
+                    Passing Year <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="twelfthPassingYear"
+                    type="number"
+                    placeholder="e.g. 2021"
+                    value={twelfthPassingYear}
+                    onChange={(e) => {
+                      setTwelfthPassingYear(e.target.value);
+                      if (fieldErrors.twelfthPassingYear) {
+                        setFieldErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy.twelfthPassingYear;
+                          return copy;
+                        });
+                      }
+                    }}
+                    className={`text-xs ${
+                      fieldErrors.twelfthPassingYear ? "border-destructive focus-visible:ring-destructive" : ""
+                    }`}
+                  />
+                  {fieldErrors.twelfthPassingYear && (
+                    <p className="text-[11px] text-destructive font-medium">{fieldErrors.twelfthPassingYear}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* SUBSECTION C: B.Tech Details */}
+            <div className="space-y-3 p-4 rounded-2xl bg-muted/30 border border-border/60">
+              <div className="flex items-center justify-between pb-1 border-b border-border/40">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground uppercase tracking-wider">
+                  <BookOpen className="w-4 h-4 text-primary" /> B.Tech Program & Cumulative Score
+                </div>
+                <span className="text-[10px] font-semibold text-muted-foreground">
+                  Managed by University Academic Cell
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+                {/* CGPA Field - Verified / Locked with Request Modal */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="cgpa" className="flex items-center gap-1.5 text-xs font-semibold">
+                      <span>B.Tech CGPA</span>
+                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center gap-1">
+                        <Lock className="w-2.5 h-2.5" /> Locked
+                      </span>
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCgpaMessage(null);
+                        setShowCgpaModal(true);
+                      }}
+                      className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      Request Update
+                    </button>
+                  </div>
+                  <Input
+                    id="cgpa"
+                    type="text"
+                    value={activeStudent.cgpa > 0 ? activeStudent.cgpa.toFixed(2) : "0.00"}
+                    disabled
+                    className="bg-muted font-extrabold text-foreground cursor-not-allowed text-xs"
+                  />
+                  {pendingRequest ? (
+                    <div className="text-[11px] text-amber-500 font-medium flex items-center gap-1 animate-pulse">
+                      <Clock className="w-3 h-3 shrink-0" />
+                      Requested {pendingRequest.requestedCgpa.toFixed(2)} is pending
+                    </div>
+                  ) : lastRequest && lastRequest.status === "APPROVED" ? (
+                    <div className="text-[11px] text-primary font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 shrink-0 text-primary" />
+                      CGPA {lastRequest.requestedCgpa.toFixed(2)} approved
+                    </div>
+                  ) : lastRequest && lastRequest.status === "REJECTED" ? (
+                    <div className="text-[11px] text-rose-500 font-medium flex items-center gap-1">
+                      <XCircle className="w-3 h-3 shrink-0" />
+                      Request rejected: {lastRequest.rejectionReason || "Verification failed"}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="branch" className="text-xs font-semibold">
+                    Branch / Specialization
+                  </Label>
+                  <Input
+                    id="branch"
+                    value={activeStudent.branch}
+                    disabled
+                    className="bg-muted font-bold text-xs cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="batch" className="text-xs font-semibold">
+                    Graduation Year / Batch
+                  </Label>
+                  <Input
+                    id="batch"
+                    value={activeStudent.batch ? `Class of ${activeStudent.batch}` : "Class of 2026"}
+                    disabled
+                    className="bg-muted font-bold text-xs cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="backlogs" className="text-xs font-semibold">
+                    Active Backlogs Count
+                  </Label>
+                  <Input
+                    id="backlogs"
+                    type="number"
+                    min="0"
+                    value={activeBacklogs}
+                    onChange={(e) => setActiveBacklogs(e.target.value)}
+                    required
+                    className="text-xs font-semibold"
+                  />
+                </div>
               </div>
             </div>
           </CardContent>
@@ -589,20 +1050,30 @@ export default function StudentProfilePage() {
                 <FileText className="w-5 h-5 text-primary" />
                 <CardTitle className="text-base">Placement Resumes Library</CardTitle>
               </div>
-              <label className="cursor-pointer">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-all shadow-xs">
-                  <Plus className="w-3.5 h-3.5" /> Upload PDF Resume
-                </span>
-                <input
-                  type="file"
-                  accept=".pdf"
-                  onChange={handleResumeAdd}
-                  className="hidden"
-                />
-              </label>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`/api/students/resume?studentId=${activeStudent.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors shadow-xs"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-primary" /> Test Public Resume Link
+                </a>
+                <label className="cursor-pointer">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-all shadow-xs">
+                    <Plus className="w-3.5 h-3.5" /> Upload PDF Resume
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    onChange={handleResumeAdd}
+                    className="hidden"
+                  />
+                </label>
+              </div>
             </div>
             <CardDescription className="text-xs">
-              Manage tailored resumes. Your marked default resume is automatically attached during 1-click campus applications.
+              Manage tailored resumes. Your default resume is automatically attached to 1-click company applications and exported as a verified public link for TPOs.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -716,12 +1187,24 @@ export default function StudentProfilePage() {
         {/* Save Button */}
         <div className="flex items-center justify-end gap-3 pt-2">
           {isSaved && (
-            <span className="flex items-center gap-1 text-xs font-bold text-primary animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-primary" /> Profile Updated!
+            <span className="flex items-center gap-1.5 text-xs font-bold text-primary animate-in fade-in">
+              <CheckCircle2 className="w-4 h-4 text-primary" /> Profile & Academic Metrics Saved!
             </span>
           )}
-          <Button type="submit" className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
-            <Save className="w-4 h-4" /> Save Profile Changes
+          <Button
+            type="submit"
+            disabled={isSaving}
+            className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Saving Changes...
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" /> Save Profile Changes
+              </>
+            )}
           </Button>
         </div>
       </form>

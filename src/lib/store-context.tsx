@@ -211,11 +211,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (!silent && !tenants.length) setIsLoading(true);
     try {
       // Role-aware data fetching: Students never need the campus-wide student directory
-      const isStudentUser = currentUser?.role === "STUDENT";
       const [tenantsRes, drivesRes, studentsRes, appsRes, notifsRes] = await Promise.all([
         fetch("/api/tenants").catch(() => null),
         fetch("/api/drives").catch(() => null),
-        isStudentUser ? Promise.resolve(null) : fetch("/api/students").catch(() => null),
+        fetch("/api/students").catch(() => null),
         fetch("/api/applications").catch(() => null),
         fetch("/api/notifications").catch(() => null),
       ]);
@@ -250,16 +249,27 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             name: u.name,
             email: u.email,
             rollNo: u.studentProfile?.rollNo || "N/A",
+            phone: u.studentProfile?.phone || null,
             branch: u.studentProfile?.branch || "GENERAL",
             batch: u.studentProfile?.batch || 2025,
             gender: u.studentProfile?.gender || "Any",
             cgpa: u.studentProfile?.cgpa || 0.0,
             activeBacklogs: u.studentProfile?.activeBacklogs || 0,
+            historyOfBacklogs: u.studentProfile?.historyOfBacklogs || 0,
+            tenthPercentage: u.studentProfile?.tenthPercentage ?? null,
+            tenthSchool: u.studentProfile?.tenthSchool ?? null,
+            tenthBoard: u.studentProfile?.tenthBoard ?? null,
+            tenthPassingYear: u.studentProfile?.tenthPassingYear ?? null,
+            twelfthPercentage: u.studentProfile?.twelfthPercentage ?? null,
+            twelfthCollege: u.studentProfile?.twelfthCollege ?? null,
+            twelfthBoard: u.studentProfile?.twelfthBoard ?? null,
+            twelfthPassingYear: u.studentProfile?.twelfthPassingYear ?? null,
             skills: u.studentProfile?.skills || [],
             resumeName: u.studentProfile?.resumeName || null,
             resumeUrl: u.studentProfile?.resumeUrl || null,
             linkedInUrl: u.studentProfile?.linkedInUrl || null,
             githubUrl: u.studentProfile?.githubUrl || null,
+            portfolioUrl: u.studentProfile?.portfolioUrl || null,
             isPlaced: Boolean(u.studentProfile?.isPlaced),
             placedCompany: u.studentProfile?.placedCompany || null,
             placedPackageLpa: u.studentProfile?.placedPackageLpa || null,
@@ -355,16 +365,27 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           name: currentUser.name,
           email: currentUser.email,
           rollNo: currentUser.studentProfile.rollNo || "N/A",
+          phone: currentUser.studentProfile.phone || null,
           branch: currentUser.studentProfile.branch || "CSE",
           batch: currentUser.studentProfile.batch || 2025,
           gender: currentUser.studentProfile.gender || "Any",
           cgpa: currentUser.studentProfile.cgpa || 0.0,
           activeBacklogs: currentUser.studentProfile.activeBacklogs || 0,
+          historyOfBacklogs: currentUser.studentProfile.historyOfBacklogs || 0,
+          tenthPercentage: currentUser.studentProfile.tenthPercentage ?? null,
+          tenthSchool: currentUser.studentProfile.tenthSchool ?? null,
+          tenthBoard: currentUser.studentProfile.tenthBoard ?? null,
+          tenthPassingYear: currentUser.studentProfile.tenthPassingYear ?? null,
+          twelfthPercentage: currentUser.studentProfile.twelfthPercentage ?? null,
+          twelfthCollege: currentUser.studentProfile.twelfthCollege ?? null,
+          twelfthBoard: currentUser.studentProfile.twelfthBoard ?? null,
+          twelfthPassingYear: currentUser.studentProfile.twelfthPassingYear ?? null,
           skills: currentUser.studentProfile.skills || [],
           resumeName: currentUser.studentProfile.resumeName || null,
           resumeUrl: currentUser.studentProfile.resumeUrl || null,
           linkedInUrl: currentUser.studentProfile.linkedInUrl || null,
           githubUrl: currentUser.studentProfile.githubUrl || null,
+          portfolioUrl: currentUser.studentProfile.portfolioUrl || null,
           isPlaced: Boolean(currentUser.studentProfile.isPlaced),
           placedCompany: currentUser.studentProfile.placedCompany || null,
           placedPackageLpa: currentUser.studentProfile.placedPackageLpa || null,
@@ -651,6 +672,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok && previous) {
         setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
       } else {
+        const json = await res.json().catch(() => null);
+        if (json?.profile) {
+          setCurrentUser((prev: any) => {
+            if (!prev || prev.id !== studentId) return prev;
+            return {
+              ...prev,
+              name: updates.name || prev.name,
+              studentProfile: {
+                ...(prev.studentProfile || {}),
+                ...json.profile,
+              },
+            };
+          });
+        }
         refreshNotifications();
       }
     } catch (e) {
