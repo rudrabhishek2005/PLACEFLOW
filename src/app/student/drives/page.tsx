@@ -341,6 +341,12 @@ export default function StudentDrivesPage() {
               <div className="p-4 rounded-2xl bg-card border border-border text-xs text-foreground font-semibold max-w-lg mx-auto shadow-xs text-left space-y-1">
                 <div className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider">Placement Cell Reason:</div>
                 <div className="text-cyan-700 dark:text-cyan-300">{activeStudent.frozenReason}</div>
+                {activeStudent.autoUnfreezeAt && (
+                  <div className="pt-2 border-t border-border/60 flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400 font-mono text-[11px]">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>Auto-Unfreeze Scheduled: {new Date(activeStudent.autoUnfreezeAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

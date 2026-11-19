@@ -101,6 +101,7 @@ export interface StudentData {
   isFrozen?: boolean;
   frozenReason?: string | null;
   frozenAt?: string | null;
+  autoUnfreezeAt?: string | null;
   avatar?: string | null;
 }
 

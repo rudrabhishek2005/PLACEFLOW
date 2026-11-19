@@ -91,10 +91,12 @@ interface AppStateContextType {
   deleteDrive: (driveId: string) => Promise<void>;
   updateStudentProfile: (studentId: string, updates: Partial<StudentData>) => Promise<void>;
   bulkAddStudents: (tenantId: string, newStudents: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
-  freezeStudent: (studentId: string, isFrozen: boolean, reason?: string) => Promise<{ success: boolean; error?: string }>;
-  bulkFreezeStudents: (studentIds: string[], isFrozen: boolean, reason?: string) => Promise<{ success: boolean; count?: number; error?: string }>;
+  freezeStudent: (studentId: string, isFrozen: boolean, reason?: string, autoUnfreezeAt?: string | null) => Promise<{ success: boolean; error?: string }>;
+  bulkFreezeStudents: (studentIds: string[], isFrozen: boolean, reason?: string, autoUnfreezeAt?: string | null) => Promise<{ success: boolean; count?: number; error?: string }>;
   applyToDrive: (driveId: string, studentId: string) => Promise<{ success: boolean; message: string }>;
   updateApplicationStatus: (applicationId: string, status: ApplicationData["status"], currentRound?: number) => Promise<void>;
+  bulkUpdateApplicationStatus: (applicationIds: string[], status: ApplicationData["status"], currentRound?: number) => Promise<{ success: boolean; count?: number; error?: string }>;
+  bulkSelectOffers: (payload: { driveId: string; studentIds?: string[]; selections?: Array<{ studentId?: string; rollNo?: string; ctcLpa?: number; roleTitle?: string }>; defaultCtcLpa?: number; defaultRoleTitle?: string }) => Promise<{ success: boolean; count?: number; unmatchedRolls?: string[]; message?: string; error?: string }>;
   uploadOfferLetter: (applicationId: string, file: File) => Promise<{ success: boolean; offerLetterUrl?: string; error?: string }>;
   markNotificationAsRead: (notificationId: string) => void;
   markAllNotificationsAsRead: () => void;
@@ -276,6 +278,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             isFrozen: Boolean(u.studentProfile?.isFrozen),
             frozenReason: u.studentProfile?.frozenReason || null,
             frozenAt: u.studentProfile?.frozenAt || null,
+            autoUnfreezeAt: u.studentProfile?.autoUnfreezeAt || null,
             avatar: u.avatar || null,
           }));
           setStudents(list);
@@ -392,6 +395,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           isFrozen: Boolean(currentUser.studentProfile.isFrozen),
           frozenReason: currentUser.studentProfile.frozenReason || null,
           frozenAt: currentUser.studentProfile.frozenAt || null,
+          autoUnfreezeAt: currentUser.studentProfile.autoUnfreezeAt || null,
         }
       : null) ||
     (selectedStudentId ? students.find((s) => s.id === selectedStudentId && s.tenantId === activeTenant.id) : null) ||
@@ -715,19 +719,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const freezeStudent = async (studentId: string, isFrozen: boolean, reason?: string) => {
+  const freezeStudent = async (studentId: string, isFrozen: boolean, reason?: string, autoUnfreezeAt?: string | null) => {
     let previous: StudentData | undefined;
     // Optimistically toggle frozen state
     setStudents((prev) => {
       previous = prev.find((s) => s.id === studentId);
-      return prev.map((s) => (s.id === studentId ? { ...s, isFrozen, frozenReason: reason || null } : s));
+      return prev.map((s) => (s.id === studentId ? { ...s, isFrozen, frozenReason: reason || null, autoUnfreezeAt: isFrozen ? (autoUnfreezeAt || null) : null } : s));
     });
 
     try {
       const res = await fetch("/api/students/freeze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, isFrozen, reason }),
+        body: JSON.stringify({ studentId, isFrozen, reason, autoUnfreezeAt }),
       });
       const data = await res.json();
       if (data.success) {
@@ -747,18 +751,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const bulkFreezeStudents = async (studentIds: string[], isFrozen: boolean, reason?: string) => {
+  const bulkFreezeStudents = async (studentIds: string[], isFrozen: boolean, reason?: string, autoUnfreezeAt?: string | null) => {
     const previous = students;
     // Optimistically toggle frozen state for list
     setStudents((prev) =>
-      prev.map((s) => (studentIds.includes(s.id) ? { ...s, isFrozen, frozenReason: reason || null } : s))
+      prev.map((s) => (studentIds.includes(s.id) ? { ...s, isFrozen, frozenReason: reason || null, autoUnfreezeAt: isFrozen ? (autoUnfreezeAt || null) : null } : s))
     );
 
     try {
       const res = await fetch("/api/students/freeze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentIds, isFrozen, reason }),
+        body: JSON.stringify({ studentIds, isFrozen, reason, autoUnfreezeAt }),
       });
       const data = await res.json();
       if (data.success) {
@@ -861,6 +865,74 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const bulkUpdateApplicationStatus = async (
+    applicationIds: string[],
+    status: ApplicationData["status"],
+    currentRound?: number
+  ) => {
+    const previous = applications;
+    setApplications((prev) =>
+      prev.map((a) =>
+        applicationIds.includes(a.id)
+          ? {
+              ...a,
+              status,
+              currentRound: currentRound !== undefined ? currentRound : a.currentRound,
+            }
+          : a
+      )
+    );
+
+    try {
+      const res = await fetch("/api/applications/bulk-update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationIds, status, currentRound }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        refreshNotifications();
+        refreshData(true);
+        return { success: true, count: data.count };
+      }
+      setApplications(previous);
+      return { success: false, error: data.error };
+    } catch (e: any) {
+      setApplications(previous);
+      return { success: false, error: e.message };
+    }
+  };
+
+  const bulkSelectOffers = async (payload: {
+    driveId: string;
+    studentIds?: string[];
+    selections?: Array<{ studentId?: string; rollNo?: string; ctcLpa?: number; roleTitle?: string }>;
+    defaultCtcLpa?: number;
+    defaultRoleTitle?: string;
+  }) => {
+    try {
+      const res = await fetch("/api/applications/bulk-select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        refreshData(true);
+        refreshNotifications();
+        return {
+          success: true,
+          count: data.count,
+          unmatchedRolls: data.unmatchedRolls,
+          message: data.message,
+        };
+      }
+      return { success: false, error: data.error || "Failed to process bulk offers" };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Network error" };
+    }
+  };
+
   const uploadOfferLetter = async (applicationId: string, file: File) => {
     try {
       const formData = new FormData();
@@ -946,6 +1018,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         bulkFreezeStudents,
         applyToDrive,
         updateApplicationStatus,
+        bulkUpdateApplicationStatus,
+        bulkSelectOffers,
         uploadOfferLetter,
         markNotificationAsRead,
         markAllNotificationsAsRead,

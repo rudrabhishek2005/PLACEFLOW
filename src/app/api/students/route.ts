@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { BCRYPT_SALT_ROUNDS } from "@/lib/security";
+import { processAutoUnfreeze } from "@/lib/auto-unfreeze";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,9 @@ async function getCallerSession() {
 // GET /api/students?tenantId=...
 export async function GET(request: Request) {
   try {
+    // Process any expired student freeze schedules automatically
+    await processAutoUnfreeze();
+
     const { searchParams } = new URL(request.url);
     const paramTenantId = searchParams.get("tenantId");
 

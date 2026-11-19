@@ -5,6 +5,7 @@ import { verifyAccessToken, rotateRefreshToken } from "@/lib/jwt";
 import { setAuthCookies, AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
 import { generateCsrfToken } from "@/lib/csrf";
 import { sanitizeUser } from "@/lib/security";
+import { processAutoUnfreeze } from "@/lib/auto-unfreeze";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,9 @@ export async function GET() {
     if (!targetUserId) {
       return NextResponse.json({ success: false, user: null }, { status: 401 });
     }
+
+    // Automatically check and clear any expired student freeze periods
+    await processAutoUnfreeze();
 
     const user = await prisma.user.findUnique({
       where: { id: targetUserId },

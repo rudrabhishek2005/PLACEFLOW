@@ -637,3 +637,158 @@ export async function parsePlatformUsersExcelFile(file: File): Promise<ParsedPla
     };
   }).filter((u) => u.email && u.email.includes("@"));
 }
+
+/**
+ * Downloads pre-formatted Attendance Excel Template
+ */
+export function downloadAttendanceExcelTemplate() {
+  const sampleRows = [
+    {
+      "Roll Number": "CB.EN.U4CSE21088",
+      "Status": "PRESENT",
+      "Student Name": "Vikramaditya S",
+    },
+    {
+      "Roll Number": "CB.EN.U4AIE21055",
+      "Status": "PRESENT",
+      "Student Name": "Devika Nair",
+    },
+    {
+      "Roll Number": "CB.EN.U4ECE21032",
+      "Status": "ABSENT",
+      "Student Name": "Rahul M",
+    },
+  ];
+
+  const ws = XLSX.utils.json_to_sheet(sampleRows);
+  ws["!cols"] = [{ wch: 22 }, { wch: 14 }, { wch: 24 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+  saveWorkbookAsXlsx(wb, "PlaceFlow_Attendance_Template.xlsx");
+}
+
+/**
+ * Downloads pre-formatted Bulk Offers Excel Template
+ */
+export function downloadOffersExcelTemplate(
+  companyName: string = "Visiting Company",
+  defaultCtc: number = 18.0,
+  defaultRole: string = "Software Development Engineer"
+) {
+  const sampleRows = [
+    {
+      "Roll Number": "CB.EN.U4CSE21088",
+      "Offered CTC (LPA)": defaultCtc,
+      "Job Role": defaultRole,
+      "Student Name": "Vikramaditya S",
+    },
+    {
+      "Roll Number": "CB.EN.U4AIE21055",
+      "Offered CTC (LPA)": defaultCtc,
+      "Job Role": defaultRole,
+      "Student Name": "Devika Nair",
+    },
+  ];
+
+  const ws = XLSX.utils.json_to_sheet(sampleRows);
+  ws["!cols"] = [{ wch: 22 }, { wch: 18 }, { wch: 32 }, { wch: 24 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Selected Offers");
+  saveWorkbookAsXlsx(wb, `PlaceFlow_Bulk_Offers_${companyName.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`);
+}
+
+/**
+ * Parses Attendance file (.xlsx, .xls, .csv)
+ */
+export async function parseAttendanceExcelFile(
+  file: File
+): Promise<Array<{ rollNo: string; status: "PRESENT" | "ABSENT"; studentName?: string }>> {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: "array" });
+  const firstSheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[firstSheetName];
+  const rawRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+  const findValue = (row: any, keys: string[]): any => {
+    for (const k of keys) {
+      const matchingKey = Object.keys(row).find(
+        (rk) => rk.trim().toLowerCase() === k.toLowerCase()
+      );
+      if (matchingKey && row[matchingKey] !== undefined && row[matchingKey] !== "") {
+        return row[matchingKey];
+      }
+    }
+    return undefined;
+  };
+
+  const results: Array<{ rollNo: string; status: "PRESENT" | "ABSENT"; studentName?: string }> = [];
+
+  for (const row of rawRows) {
+    const rollNo = findValue(row, ["Roll Number", "RollNo", "Roll No", "Register No", "RegNo", "Registration Number", "Roll_No"]);
+    if (!rollNo) continue;
+
+    const rawStatus = String(findValue(row, ["Status", "Attendance", "Gate Status", "Present", "State"]) || "PRESENT").toUpperCase();
+    const status: "PRESENT" | "ABSENT" = rawStatus.includes("ABS") || rawStatus === "A" || rawStatus === "FALSE" ? "ABSENT" : "PRESENT";
+    const studentName = findValue(row, ["Student Name", "Name", "Student", "Candidate"]);
+
+    results.push({
+      rollNo: String(rollNo).trim().toUpperCase(),
+      status,
+      studentName: studentName ? String(studentName).trim() : undefined,
+    });
+  }
+
+  return results;
+}
+
+/**
+ * Parses Bulk Offers file (.xlsx, .xls, .csv)
+ */
+export async function parseOffersExcelFile(
+  file: File,
+  fallbackCtc: number = 0,
+  fallbackRole: string = "Hired Graduate"
+): Promise<Array<{ rollNo: string; ctcLpa: number; roleTitle: string; studentName?: string }>> {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: "array" });
+  const firstSheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[firstSheetName];
+  const rawRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+  const findValue = (row: any, keys: string[]): any => {
+    for (const k of keys) {
+      const matchingKey = Object.keys(row).find(
+        (rk) => rk.trim().toLowerCase() === k.toLowerCase()
+      );
+      if (matchingKey && row[matchingKey] !== undefined && row[matchingKey] !== "") {
+        return row[matchingKey];
+      }
+    }
+    return undefined;
+  };
+
+  const results: Array<{ rollNo: string; ctcLpa: number; roleTitle: string; studentName?: string }> = [];
+
+  for (const row of rawRows) {
+    const rollNo = findValue(row, ["Roll Number", "RollNo", "Roll No", "Register No", "RegNo", "Registration Number", "Roll_No"]);
+    if (!rollNo) continue;
+
+    const rawCtc = findValue(row, ["Offered CTC (LPA)", "CTC (LPA)", "CTC", "Package", "Offered Package", "Package (LPA)", "Salary", "LPA"]);
+    const parsedCtc = parseFloat(String(rawCtc || fallbackCtc).replace(/[^0-9.]/g, "")) || fallbackCtc;
+
+    const roleTitle = String(
+      findValue(row, ["Job Role", "Role Title", "Designation", "Position", "Role", "Title"]) || fallbackRole
+    ).trim();
+
+    const studentName = findValue(row, ["Student Name", "Name", "Student", "Candidate"]);
+
+    results.push({
+      rollNo: String(rollNo).trim().toUpperCase(),
+      ctcLpa: parsedCtc,
+      roleTitle,
+      studentName: studentName ? String(studentName).trim() : undefined,
+    });
+  }
+
+  return results;
+}

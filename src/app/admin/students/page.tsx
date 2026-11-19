@@ -45,6 +45,7 @@ import {
   Cpu,
   FileText,
   Columns,
+  Clock,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
@@ -63,6 +64,16 @@ const PRESET_FREEZE_REASONS = [
   "CGPA / Document Verification Pending",
   "Fee Clearance Pending",
   "Voluntary Freeze (Opted Out Temporarily)",
+];
+
+const AUTO_UNFREEZE_OPTIONS = [
+  { label: "Manual Unfreeze only (No auto-unfreeze)", value: "NONE", hours: 0 },
+  { label: "Auto-unfreeze after 24 Hours", value: "24h", hours: 24 },
+  { label: "Auto-unfreeze after 48 Hours", value: "48h", hours: 48 },
+  { label: "Auto-unfreeze after 3 Days", value: "3d", hours: 72 },
+  { label: "Auto-unfreeze after 7 Days (1 Week)", value: "7d", hours: 168 },
+  { label: "Auto-unfreeze after 14 Days (2 Weeks)", value: "14d", hours: 336 },
+  { label: "Custom Date & Time...", value: "CUSTOM", hours: 0 },
 ];
 
 function StudentsDirectoryContent() {
@@ -110,6 +121,8 @@ function StudentsDirectoryContent() {
   const [freezeTargetStudent, setFreezeTargetStudent] = useState<StudentData | null>(null);
   const [freezeReasonSelect, setFreezeReasonSelect] = useState(PRESET_FREEZE_REASONS[0]);
   const [customFreezeReason, setCustomFreezeReason] = useState("");
+  const [autoUnfreezeOption, setAutoUnfreezeOption] = useState("NONE");
+  const [customAutoUnfreezeDate, setCustomAutoUnfreezeDate] = useState("");
   const [isSubmittingFreeze, setIsSubmittingFreeze] = useState(false);
 
   // Bulk Freeze Dialog state
@@ -205,10 +218,22 @@ function StudentsDirectoryContent() {
     setIsSubmittingFreeze(true);
     try {
       const reason = customFreezeReason.trim() || freezeReasonSelect;
-      await freezeStudent(freezeTargetStudent.id, true, reason);
-      toast.success(`Froze ${freezeTargetStudent.name}'s account.`);
+      let targetAutoUnfreezeAt: string | null = null;
+      if (autoUnfreezeOption === "CUSTOM" && customAutoUnfreezeDate) {
+        targetAutoUnfreezeAt = new Date(customAutoUnfreezeDate).toISOString();
+      } else if (autoUnfreezeOption !== "NONE") {
+        const opt = AUTO_UNFREEZE_OPTIONS.find((o) => o.value === autoUnfreezeOption);
+        if (opt && opt.hours > 0) {
+          targetAutoUnfreezeAt = new Date(Date.now() + opt.hours * 3600 * 1000).toISOString();
+        }
+      }
+
+      await freezeStudent(freezeTargetStudent.id, true, reason, targetAutoUnfreezeAt);
+      toast.success(`Froze ${freezeTargetStudent.name}'s account.${targetAutoUnfreezeAt ? " Auto-unfreeze scheduled." : ""}`);
       setFreezeTargetStudent(null);
       setCustomFreezeReason("");
+      setAutoUnfreezeOption("NONE");
+      setCustomAutoUnfreezeDate("");
     } catch (e: any) {
       toast.error("Failed to freeze student: " + e.message);
     } finally {
@@ -296,8 +321,18 @@ function StudentsDirectoryContent() {
     try {
       if (bulkFreezeAction === "FREEZE") {
         const reason = customFreezeReason.trim() || freezeReasonSelect;
-        await bulkFreezeStudents(selectedStudentIds, true, reason);
-        toast.success(`Froze ${selectedStudentIds.length} student accounts.`);
+        let targetAutoUnfreezeAt: string | null = null;
+        if (autoUnfreezeOption === "CUSTOM" && customAutoUnfreezeDate) {
+          targetAutoUnfreezeAt = new Date(customAutoUnfreezeDate).toISOString();
+        } else if (autoUnfreezeOption !== "NONE") {
+          const opt = AUTO_UNFREEZE_OPTIONS.find((o) => o.value === autoUnfreezeOption);
+          if (opt && opt.hours > 0) {
+            targetAutoUnfreezeAt = new Date(Date.now() + opt.hours * 3600 * 1000).toISOString();
+          }
+        }
+
+        await bulkFreezeStudents(selectedStudentIds, true, reason, targetAutoUnfreezeAt);
+        toast.success(`Froze ${selectedStudentIds.length} student accounts.${targetAutoUnfreezeAt ? " Auto-unfreeze scheduled." : ""}`);
       } else {
         await bulkFreezeStudents(selectedStudentIds, false);
         toast.success(`Unfroze ${selectedStudentIds.length} student accounts.`);
@@ -305,6 +340,8 @@ function StudentsDirectoryContent() {
       setIsBulkFreezeDialogOpen(false);
       setSelectedStudentIds([]);
       setCustomFreezeReason("");
+      setAutoUnfreezeOption("NONE");
+      setCustomAutoUnfreezeDate("");
     } catch (e: any) {
       toast.error("Failed to bulk update freeze status: " + e.message);
     } finally {
@@ -1011,9 +1048,16 @@ function StudentsDirectoryContent() {
                               <CheckCircle2 className="w-3 h-3" /> Placed ({student.placedPackageLpa || 8} LPA)
                             </span>
                           ) : student.isFrozen ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                              <Snowflake className="w-3 h-3" /> Frozen
-                            </span>
+                            <div className="flex flex-col gap-1 items-start">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
+                                <Snowflake className="w-3 h-3" /> Frozen
+                              </span>
+                              {student.autoUnfreezeAt && (
+                                <span className="inline-flex items-center gap-1 text-[9px] font-mono text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 px-1.5 py-0.5 rounded border border-cyan-500/20" title={`Auto unfreezes: ${new Date(student.autoUnfreezeAt).toLocaleString()}`}>
+                                  <Clock className="w-2.5 h-2.5" /> {new Date(student.autoUnfreezeAt).toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                </span>
+                              )}
+                            </div>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
                               Available
@@ -1144,6 +1188,37 @@ function StudentsDirectoryContent() {
                 </div>
               )}
 
+              {/* Auto Unfreeze Schedule */}
+              <div className="space-y-1.5 pt-1 border-t border-border/60">
+                <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" /> Auto-Unfreeze Schedule:
+                </label>
+                <select
+                  value={autoUnfreezeOption}
+                  onChange={(e) => setAutoUnfreezeOption(e.target.value)}
+                  className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs shadow-xs"
+                >
+                  {AUTO_UNFREEZE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-muted-foreground">
+                  The system will automatically restore drive access once this timer expires without requiring manual intervention.
+                </p>
+              </div>
+
+              {autoUnfreezeOption === "CUSTOM" && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground">Specify Auto-Unfreeze Date & Time:</label>
+                  <Input
+                    type="datetime-local"
+                    value={customAutoUnfreezeDate}
+                    onChange={(e) => setCustomAutoUnfreezeDate(e.target.value)}
+                    className="text-xs h-9"
+                  />
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
                 <Button
                   variant="outline"
@@ -1220,6 +1295,37 @@ function StudentsDirectoryContent() {
                         placeholder="Enter specific administrative reason..."
                         value={customFreezeReason}
                         onChange={(e) => setCustomFreezeReason(e.target.value)}
+                        className="text-xs h-9"
+                      />
+                    </div>
+                  )}
+
+                  {/* Auto Unfreeze Schedule */}
+                  <div className="space-y-1.5 pt-1 border-t border-border/60">
+                    <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" /> Auto-Unfreeze Schedule:
+                    </label>
+                    <select
+                      value={autoUnfreezeOption}
+                      onChange={(e) => setAutoUnfreezeOption(e.target.value)}
+                      className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs shadow-xs"
+                    >
+                      {AUTO_UNFREEZE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                    <p className="text-[11px] text-muted-foreground">
+                      Automatically restores drive visibility for all selected students when the timer finishes.
+                    </p>
+                  </div>
+
+                  {autoUnfreezeOption === "CUSTOM" && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-foreground">Specify Auto-Unfreeze Date & Time:</label>
+                      <Input
+                        type="datetime-local"
+                        value={customAutoUnfreezeDate}
+                        onChange={(e) => setCustomAutoUnfreezeDate(e.target.value)}
                         className="text-xs h-9"
                       />
                     </div>
@@ -1320,6 +1426,23 @@ function StudentsDirectoryContent() {
 
             {/* Modal Body */}
             <CardContent className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 text-xs">
+              {/* Frozen Status Banner */}
+              {infoModalStudent.isFrozen && (
+                <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-800 dark:text-cyan-200 space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-xs">
+                    <Snowflake className="w-4 h-4 text-cyan-600 dark:text-cyan-400" /> Account Frozen by Placement Cell
+                  </div>
+                  <div className="text-[11px]">
+                    Reason: <strong>{infoModalStudent.frozenReason || "Administrative Placement Policy Action"}</strong>
+                  </div>
+                  {infoModalStudent.autoUnfreezeAt && (
+                    <div className="text-[11px] font-mono flex items-center gap-1 text-cyan-700 dark:text-cyan-300 pt-0.5">
+                      <Clock className="w-3.5 h-3.5" /> Auto-unfreezes on: {new Date(infoModalStudent.autoUnfreezeAt).toLocaleString()}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Academic Metrics Grid */}
               <div className="space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
