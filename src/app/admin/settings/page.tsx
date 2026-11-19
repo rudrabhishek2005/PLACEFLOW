@@ -313,7 +313,7 @@ export default function CollegeSettingsPage() {
               <CardTitle className="text-base">Workspace Theme &amp; Visual Appearance</CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Toggle between the official dark theme (#0A0A0A with #A3E635 lime accents) and the clean, high-contrast light theme.
+              Toggle between the professional obsidian dark theme and the crisp slate light theme.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
