@@ -284,20 +284,9 @@ export default function StudentDashboardPage() {
           </CardContent>
         </Card>
       </div>
-      <Sparkles className="w-4.5 h-4.5" />
-    </div>
-          </CardHeader >
-    <CardContent className="p-5 pt-0">
-      <div className="text-3xl font-black tracking-tight text-foreground">{dreamDrivesCount}</div>
-      <p className="text-xs text-muted-foreground mt-2">
-        High CTC (≥ 15 LPA) &amp; Super Dream
-      </p>
-    </CardContent>
-        </Card >
-      </div >
 
-    {/* Quick Access Tools Grid */ }
-    < div className = "space-y-3" >
+      {/* Quick Access Tools Grid */}
+      <div className="space-y-3">
         <div className="flex items-center gap-2 px-0.5">
           <Zap className="w-4 h-4 text-primary" />
           <h2 className="text-sm font-bold tracking-tight text-foreground">Career &amp; Placement Tools</h2>
