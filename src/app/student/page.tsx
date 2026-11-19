@@ -53,10 +53,10 @@ export default function StudentDashboardPage() {
     readinessScore === 100
       ? "Profile Complete • Ready to Apply"
       : readinessScore >= 75
-      ? "Strong Profile • Almost There"
-      : readinessScore >= 50
-      ? "In Progress • Add Resume & Skills"
-      : "Getting Started • Complete Profile";
+        ? "Strong Profile • Almost There"
+        : readinessScore >= 50
+          ? "In Progress • Add Resume & Skills"
+          : "Getting Started • Complete Profile";
 
   const studentTenantId = activeStudent?.tenantId || activeTenant?.id;
 
@@ -284,20 +284,20 @@ export default function StudentDashboardPage() {
           </CardContent>
         </Card>
       </div>
-              <Sparkles className="w-4.5 h-4.5" />
-            </div>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="text-3xl font-black tracking-tight text-foreground">{dreamDrivesCount}</div>
-            <p className="text-xs text-muted-foreground mt-2">
-              High CTC (≥ 15 LPA) &amp; Super Dream
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Sparkles className="w-4.5 h-4.5" />
+    </div>
+          </CardHeader >
+    <CardContent className="p-5 pt-0">
+      <div className="text-3xl font-black tracking-tight text-foreground">{dreamDrivesCount}</div>
+      <p className="text-xs text-muted-foreground mt-2">
+        High CTC (≥ 15 LPA) &amp; Super Dream
+      </p>
+    </CardContent>
+        </Card >
+      </div >
 
-      {/* Quick Access Tools Grid */}
-      <div className="space-y-3">
+    {/* Quick Access Tools Grid */ }
+    < div className = "space-y-3" >
         <div className="flex items-center gap-2 px-0.5">
           <Zap className="w-4 h-4 text-primary" />
           <h2 className="text-sm font-bold tracking-tight text-foreground">Career &amp; Placement Tools</h2>
@@ -352,114 +352,116 @@ export default function StudentDashboardPage() {
             <div className="text-[11px] text-muted-foreground mt-0.5">Ask questions to TPO</div>
           </Link>
         </div>
+      </div >
+
+    {/* Featured Campus Hiring Drives */ }
+    < div className = "space-y-3.5" >
+      <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <h2 className="text-sm font-bold tracking-tight text-foreground">Featured Campus Recruitment Drives</h2>
+        </div>
+        <Link href="/student/drives" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
+          Browse All ({campusDrives.length}) <ChevronRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
-      {/* Featured Campus Hiring Drives */}
-      <div className="space-y-3.5">
-        <div className="flex items-center justify-between px-0.5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-bold tracking-tight text-foreground">Featured Campus Recruitment Drives</h2>
-          </div>
-          <Link href="/student/drives" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
-            Browse All ({campusDrives.length}) <ChevronRight className="w-3.5 h-3.5" />
+  {
+    isStudentFrozen ? (
+      <EmptyState
+        icon={Snowflake}
+        title="Drive Access On Hold"
+        description="Placement drives are hidden while your account is on hold by the placement cell."
+        action={
+          <Link href="/student/drives">
+            <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-semibold">
+              View Hold Details
+            </Button>
           </Link>
-        </div>
+        }
+      />
+    ) : featuredDrives.length === 0 ? (
+      <EmptyState
+        icon={Briefcase}
+        title="No Drives Currently Listed"
+        description="New campus recruitment drives will appear here once posted and approved by your TPO."
+        action={
+          <Link href="/student/drives">
+            <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-semibold">
+              View All Campus Drives
+            </Button>
+          </Link>
+        }
+      />
+    ) : (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {featuredDrives.map((drive) => {
+          const hasApplied = studentApps.some((a) => a.driveId === drive.id);
+          const isDeadlinePassed = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
 
-        {isStudentFrozen ? (
-          <EmptyState
-            icon={Snowflake}
-            title="Drive Access On Hold"
-            description="Placement drives are hidden while your account is on hold by the placement cell."
-            action={
-              <Link href="/student/drives">
-                <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-semibold">
-                  View Hold Details
-                </Button>
-              </Link>
-            }
-          />
-        ) : featuredDrives.length === 0 ? (
-          <EmptyState
-            icon={Briefcase}
-            title="No Drives Currently Listed"
-            description="New campus recruitment drives will appear here once posted and approved by your TPO."
-            action={
-              <Link href="/student/drives">
-                <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-semibold">
-                  View All Campus Drives
-                </Button>
-              </Link>
-            }
-          />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {featuredDrives.map((drive) => {
-              const hasApplied = studentApps.some((a) => a.driveId === drive.id);
-              const isDeadlinePassed = drive.deadline ? new Date(drive.deadline).getTime() < Date.now() : false;
-
-              return (
-                <Card key={drive.id} className="border border-border/80 shadow-xs hover:border-primary/40 flex flex-col justify-between rounded-2xl bg-card transition-all">
-                  <CardHeader className="p-4 pb-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-muted/60 p-2 flex items-center justify-center border border-border/70 shrink-0">
-                          {drive.companyLogo ? (
-                            <img src={drive.companyLogo} alt={drive.companyName} className="w-full h-full object-contain" />
-                          ) : (
-                            <Briefcase className="w-5 h-5 text-muted-foreground" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-sm text-foreground truncate">{drive.companyName}</span>
-                            {drive.isDreamOffer && (
-                              <Badge variant="warning" size="sm">Dream</Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground truncate">{drive.roleTitle}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2 space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-1 text-muted-foreground truncate">
-                        <MapPin className="w-3.5 h-3.5 shrink-0" /> {drive.location}
-                      </span>
-                      <span className="font-bold text-foreground font-mono">
-                        {drive.ctcLpa ? `₹${drive.ctcLpa} LPA` : "Best in Industry"}
-                      </span>
-                    </div>
-
-                    <div className="pt-2.5 border-t border-border/60 flex items-center justify-between">
-                      <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
-                        <Clock className="w-3 h-3 text-muted-foreground" />
-                        {isDeadlinePassed ? "Closed" : "Active"}
-                      </span>
-
-                      {hasApplied ? (
-                        <Badge variant="success" size="sm" className="gap-1">
-                          <CheckCircle2 className="w-3 h-3" /> Applied
-                        </Badge>
+          return (
+            <Card key={drive.id} className="border border-border/80 shadow-xs hover:border-primary/40 flex flex-col justify-between rounded-2xl bg-card transition-all">
+              <CardHeader className="p-4 pb-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-muted/60 p-2 flex items-center justify-center border border-border/70 shrink-0">
+                      {drive.companyLogo ? (
+                        <img src={drive.companyLogo} alt={drive.companyName} className="w-full h-full object-contain" />
                       ) : (
-                        <Link href="/student/drives">
-                          <Button size="sm" className="h-8 px-3 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg">
-                            Apply →
-                          </Button>
-                        </Link>
+                        <Briefcase className="w-5 h-5 text-muted-foreground" />
                       )}
                     </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-sm text-foreground truncate">{drive.companyName}</span>
+                        {drive.isDreamOffer && (
+                          <Badge variant="warning" size="sm">Dream</Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{drive.roleTitle}</p>
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 pt-2 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1 text-muted-foreground truncate">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" /> {drive.location}
+                  </span>
+                  <span className="font-bold text-foreground font-mono">
+                    {drive.ctcLpa ? `₹${drive.ctcLpa} LPA` : "Best in Industry"}
+                  </span>
+                </div>
 
-      {/* Active Applications Pipeline */}
-      <Card className="border border-border/80 shadow-xs rounded-2xl bg-card">
+                <div className="pt-2.5 border-t border-border/60 flex items-center justify-between">
+                  <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
+                    <Clock className="w-3 h-3 text-muted-foreground" />
+                    {isDeadlinePassed ? "Closed" : "Active"}
+                  </span>
+
+                  {hasApplied ? (
+                    <Badge variant="success" size="sm" className="gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> Applied
+                    </Badge>
+                  ) : (
+                    <Link href="/student/drives">
+                      <Button size="sm" className="h-8 px-3 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg">
+                        Apply →
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    )
+  }
+      </div >
+
+    {/* Active Applications Pipeline */ }
+    < Card className = "border border-border/80 shadow-xs rounded-2xl bg-card" >
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 p-5">
           <div>
             <CardTitle className="text-sm font-bold text-foreground">My Active Applications</CardTitle>
@@ -530,15 +532,16 @@ export default function StudentDashboardPage() {
             )}
           </div>
         </CardContent>
-      </Card>
+      </Card >
 
-      {/* Placement Report Modal */}
-      <PlacementReportModal
-        isOpen={isReportModalOpen}
-        onClose={() => setIsReportModalOpen(false)}
-        currentTenantId={activeTenant.id}
-        userRole="STUDENT"
-      />
-    </div>
+    {/* Placement Report Modal */ }
+    < PlacementReportModal
+  isOpen = { isReportModalOpen }
+  onClose = {() => setIsReportModalOpen(false)
+}
+currentTenantId = { activeTenant.id }
+userRole = "STUDENT"
+  />
+    </div >
   );
 }

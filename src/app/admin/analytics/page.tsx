@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { PlacementReportModal } from "@/components/placement-report-modal";
+import { toast } from "@/components/ui/toast";
 import {
   ResponsiveContainer,
   BarChart,
@@ -85,7 +86,7 @@ export default function AnalyticsReportsPage() {
 
   const exportNaacReport = () => {
     if (branchData.length === 0) {
-      alert("No data available to export.");
+      toast.error("No data available to export.");
       return;
     }
     const rows = [

@@ -38,6 +38,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface EnquiryItem {
   id: string;
@@ -87,6 +89,10 @@ export default function AdminEnquiriesPage() {
   const [submittingReply, setSubmittingReply] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
   const [bannerMessage, setBannerMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [deleteConfirmState, setDeleteConfirmState] = useState<{ open: boolean; item: EnquiryItem | null }>({
+    open: false,
+    item: null,
+  });
 
   const fetchEnquiries = useCallback(async () => {
     try {
@@ -154,18 +160,37 @@ export default function AdminEnquiriesPage() {
     }
   };
 
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this enquiry?")) return;
+  const handleDelete = async (item: EnquiryItem) => {
+    const previousEnquiries = enquiries;
+    // Optimistic UI update
+    setEnquiries((prev) => prev.filter((i) => i.id !== item.id));
+    if (replyingItem?.id === item.id) setReplyingItem(null);
+
+    toast.success(`Enquiry "${item.subject}" deleted`, {
+      label: "Undo",
+      onClick: async () => {
+        setEnquiries(previousEnquiries);
+        try {
+          await fetch("/api/enquiries", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          });
+        } catch {
+          // ignore
+        }
+      },
+    });
+
     try {
-      const res = await fetch(`/api/enquiries?id=${id}`, { method: "DELETE" });
-      if (res.ok) {
-        setEnquiries((prev) => prev.filter((item) => item.id !== id));
-        if (replyingItem?.id === id) setReplyingItem(null);
-        setBannerMessage({ text: "Enquiry deleted.", type: "success" });
+      const res = await fetch(`/api/enquiries?id=${item.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        setEnquiries(previousEnquiries);
+        toast.error("Failed to delete enquiry from server. Restored.");
       }
     } catch (err) {
-      console.error("Delete failed:", err);
+      setEnquiries(previousEnquiries);
+      toast.error("Network error deleting enquiry. Restored.");
     }
   };
 
@@ -503,8 +528,12 @@ export default function AdminEnquiriesPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={(e) => handleDelete(item.id, e)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteConfirmState({ open: true, item });
+                        }}
                         className="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl"
+                        aria-label="Delete enquiry"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -627,6 +656,22 @@ export default function AdminEnquiriesPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmDialog
+        open={deleteConfirmState.open}
+        onOpenChange={(open) => setDeleteConfirmState((prev) => ({ ...prev, open }))}
+        title="Delete Student Enquiry"
+        itemName={deleteConfirmState.item?.subject}
+        description={`Are you sure you want to delete this enquiry from ${deleteConfirmState.item?.student?.name || "the student"}? This action cannot be undone.`}
+        confirmText="Delete Enquiry"
+        destructive={true}
+        onConfirm={() => {
+          if (deleteConfirmState.item) {
+            handleDelete(deleteConfirmState.item);
+          }
+        }}
+      />
     </div>
   );
 }

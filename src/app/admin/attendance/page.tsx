@@ -29,6 +29,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface CandidateStage {
   id: string;
@@ -64,6 +66,10 @@ export default function AdminAttendanceDeskPage() {
     candidate?: CandidateStage;
     message: string;
   } | null>(null);
+  const [rejectConfirmState, setRejectConfirmState] = useState<{ open: boolean; candidate: CandidateStage | null }>({
+    open: false,
+    candidate: null,
+  });
 
   // Active candidate stage data derived from real applications
   const [candidates, setCandidates] = useState<CandidateStage[]>([]);
@@ -147,13 +153,18 @@ export default function AdminAttendanceDeskPage() {
     );
   };
 
-  const handleRejectCandidate = (candidateId: string) => {
-    if (!confirm("Are you sure you want to mark this candidate as REJECTED from this drive?")) {
-      return;
-    }
+  const handleRejectCandidate = (candidate: CandidateStage) => {
+    const previousCandidates = candidates;
     setCandidates((prev) =>
-      prev.map((c) => (c.id === candidateId ? { ...c, status: "REJECTED" } : c))
+      prev.map((c) => (c.id === candidate.id ? { ...c, status: "REJECTED" } : c))
     );
+
+    toast.success(`Marked ${candidate.studentName} as REJECTED`, {
+      label: "Undo",
+      onClick: () => {
+        setCandidates(previousCandidates);
+      },
+    });
   };
 
   const toggleAttendance = (candidateId: string) => {
@@ -381,7 +392,7 @@ export default function AdminAttendanceDeskPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleRejectCandidate(c.id)}
+                    onClick={() => setRejectConfirmState({ open: true, candidate: c })}
                     className="text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
                   >
                     Reject
@@ -392,6 +403,22 @@ export default function AdminAttendanceDeskPage() {
           ))
         )}
       </div>
+
+      {/* Reject Candidate Confirmation Modal */}
+      <ConfirmDialog
+        open={rejectConfirmState.open}
+        onOpenChange={(open) => setRejectConfirmState((prev) => ({ ...prev, open }))}
+        title="Mark Candidate as Rejected"
+        itemName={rejectConfirmState.candidate?.studentName}
+        description={`Are you sure you want to mark ${rejectConfirmState.candidate?.studentName} (${rejectConfirmState.candidate?.rollNo}) as REJECTED for ${rejectConfirmState.candidate?.companyName}? They will be eliminated from subsequent interview rounds.`}
+        confirmText="Confirm Rejection"
+        destructive={true}
+        onConfirm={() => {
+          if (rejectConfirmState.candidate) {
+            handleRejectCandidate(rejectConfirmState.candidate);
+          }
+        }}
+      />
     </div>
   );
 }

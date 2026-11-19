@@ -28,6 +28,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 interface CalendarEvent {
   id: string;
@@ -53,6 +55,10 @@ export default function AdminCalendarPage() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [deleteConfirmState, setDeleteConfirmState] = useState<{ open: boolean; event: CalendarEvent | null }>({
+    open: false,
+    event: null,
+  });
   const [formData, setFormData] = useState({
     title: "",
     companyName: "",
@@ -165,21 +171,37 @@ export default function AdminCalendarPage() {
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to remove event:\n"${title}"?`)) {
-      return;
-    }
+  const handleDelete = async (event: CalendarEvent) => {
+    const previousEvents = events;
+    // Optimistic UI update
+    setEvents((prev) => prev.filter((e) => e.id !== event.id));
+
+    toast.success(`Removed "${event.title}" from calendar`, {
+      label: "Undo",
+      onClick: async () => {
+        setEvents(previousEvents);
+        try {
+          await fetch("/api/calendar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(event),
+          });
+        } catch {
+          // ignore
+        }
+      },
+    });
 
     try {
-      const res = await fetch(`/api/calendar?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/calendar?id=${event.id}`, { method: "DELETE" });
       const json = await res.json();
-      if (json.success) {
-        setEvents((prev) => prev.filter((e) => e.id !== id));
-      } else {
-        alert(json.error || "Failed to delete event.");
+      if (!json.success) {
+        setEvents(previousEvents);
+        toast.error(json.error || "Failed to delete event.");
       }
     } catch (e) {
-      alert("Error deleting event.");
+      setEvents(previousEvents);
+      toast.error("Error deleting event. Restored.");
     }
   };
 
@@ -393,7 +415,7 @@ export default function AdminCalendarPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => handleDelete(ev.id, ev.title)}
+                  onClick={() => setDeleteConfirmState({ open: true, event: ev })}
                   className="text-xs gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 border-rose-500/20"
                   title="Cancel / Delete event"
                 >
@@ -534,6 +556,22 @@ export default function AdminCalendarPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Event Confirmation Modal */}
+      <ConfirmDialog
+        open={deleteConfirmState.open}
+        onOpenChange={(open) => setDeleteConfirmState((prev) => ({ ...prev, open }))}
+        title="Remove Calendar Event"
+        itemName={deleteConfirmState.event?.title}
+        description={`Are you sure you want to remove "${deleteConfirmState.event?.title}"? Students will no longer see this scheduled event in their calendar.`}
+        confirmText="Delete Event"
+        destructive={true}
+        onConfirm={() => {
+          if (deleteConfirmState.event) {
+            handleDelete(deleteConfirmState.event);
+          }
+        }}
+      />
     </div>
   );
 }

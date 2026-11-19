@@ -106,12 +106,10 @@ export default function SuperAdminUsersPage() {
   };
 
   const [isBulkSendingEmails, setIsBulkSendingEmails] = useState(false);
+  const [isBulkResendModalOpen, setIsBulkResendModalOpen] = useState(false);
 
   const handleBulkResendUserEmails = async () => {
     if (selectedUserIds.length === 0) return;
-    if (!confirm(`Generate and email fresh login credentials to ${selectedUserIds.length} selected user account(s)?`)) {
-      return;
-    }
     setIsBulkSendingEmails(true);
     try {
       const res = await fetch("/api/auth/resend-credentials", {
@@ -122,14 +120,18 @@ export default function SuperAdminUsersPage() {
       const data = await res.json();
       if (data.success) {
         showFeedback(true, data.message);
+        toast.success(`Dispatched credentials to ${selectedUserIds.length} user(s).`);
         setSelectedUserIds([]);
       } else {
         showFeedback(false, data.error || "Failed to deliver emails.");
+        toast.error(data.error || "Failed to deliver emails.");
       }
     } catch (err: any) {
       showFeedback(false, err.message || "Network error.");
+      toast.error(err.message || "Network error.");
     } finally {
       setIsBulkSendingEmails(false);
+      setIsBulkResendModalOpen(false);
     }
   };
 
@@ -892,6 +894,19 @@ export default function SuperAdminUsersPage() {
         onConfirm={handleConfirmBulkDelete}
       />
 
+      {/* BULK RESEND CREDENTIALS CONFIRMATION DIALOG */}
+      <ConfirmDialog
+        open={isBulkResendModalOpen}
+        onOpenChange={setIsBulkResendModalOpen}
+        title="Email User Login Credentials"
+        itemName={`${selectedUserIds.length} Accounts`}
+        description={`Generate and email fresh login credentials and portal access instructions to ${selectedUserIds.length} selected user account(s)?`}
+        confirmText="Send Login Credentials"
+        destructive={false}
+        isLoading={isBulkSendingEmails}
+        onConfirm={handleBulkResendUserEmails}
+      />
+
       {/* Filters Bar */}
       <Card className="shadow-2xs">
         <CardContent className="p-4">
@@ -931,7 +946,7 @@ export default function SuperAdminUsersPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={handleBulkResendUserEmails}
+              onClick={() => setIsBulkResendModalOpen(true)}
               disabled={isBulkSendingEmails}
               className="text-xs h-7 gap-1.5 bg-white text-primary hover:bg-white/90 font-semibold"
             >

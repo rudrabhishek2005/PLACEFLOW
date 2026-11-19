@@ -38,6 +38,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { downloadFile } from "@/lib/download";
+import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
 
 interface DriveRoundItem {
@@ -466,7 +467,7 @@ export default function StudentTrackerPage() {
                         if (activeStudent?.resumeUrl) {
                           downloadFile(activeStudent.resumeUrl, activeStudent.resumeName || "Resume.pdf");
                         } else {
-                          alert("No PDF file attached to student profile yet.");
+                          toast.info("No PDF file attached to student profile yet. Please upload one in your profile.");
                         }
                       }}
                       className="text-xs gap-1.5 font-bold rounded-xl"

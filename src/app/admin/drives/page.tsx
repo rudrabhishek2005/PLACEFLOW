@@ -385,11 +385,12 @@ function DrivesContent() {
         const uploadedUrl = json.fileUrl || json.url || "";
         setEditAttachmentUrl(uploadedUrl);
         setEditAttachmentName(json.filename || file.name);
+        toast.success("Job description uploaded successfully.");
       } else {
-        alert(json.error || "Failed to upload JD document.");
+        toast.error(json.error || "Failed to upload JD document.");
       }
     } catch (err: any) {
-      alert(err.message || "Failed to upload file.");
+      toast.error(err.message || "Failed to upload file.");
     } finally {
       setIsUploadingEditJd(false);
     }
@@ -407,11 +408,12 @@ function DrivesContent() {
       const json = await res.json();
       if (res.ok && json.success) {
         setCompanyLogo(json.fileUrl || json.url || "");
+        toast.success("Company logo uploaded.");
       } else {
-        alert(json.error || "Failed to upload company photo.");
+        toast.error(json.error || "Failed to upload company photo.");
       }
     } catch (err: any) {
-      alert(err.message || "Failed to upload company photo.");
+      toast.error(err.message || "Failed to upload company photo.");
     } finally {
       setIsUploadingLogo(false);
     }
@@ -429,11 +431,12 @@ function DrivesContent() {
       const json = await res.json();
       if (res.ok && json.success) {
         setEditCompanyLogo(json.fileUrl || json.url || "");
+        toast.success("Company logo updated.");
       } else {
-        alert(json.error || "Failed to upload company photo.");
+        toast.error(json.error || "Failed to upload company photo.");
       }
     } catch (err: any) {
-      alert(err.message || "Failed to upload company photo.");
+      toast.error(err.message || "Failed to upload company photo.");
     } finally {
       setIsUploadingEditLogo(false);
     }
@@ -571,11 +574,12 @@ function DrivesContent() {
         const uploadedUrl = json.fileUrl || json.url || "";
         setAttachmentUrl(uploadedUrl);
         setAttachmentName(json.filename || file.name);
+        toast.success("Job description document uploaded.");
       } else {
-        alert(json.error || "Failed to upload JD document.");
+        toast.error(json.error || "Failed to upload JD document.");
       }
     } catch (err: any) {
-      alert(err.message || "Failed to upload file.");
+      toast.error(err.message || "Failed to upload file.");
     } finally {
       setIsUploadingJd(false);
     }

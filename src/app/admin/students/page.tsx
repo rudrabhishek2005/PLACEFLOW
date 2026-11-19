@@ -53,6 +53,8 @@ import {
   ParsedStudentInput,
 } from "@/lib/excel";
 import { PlacementReportModal } from "@/components/placement-report-modal";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 
 const PRESET_FREEZE_REASONS = [
   "Disciplinary Action by Placement Cell",
@@ -204,10 +206,11 @@ function StudentsDirectoryContent() {
     try {
       const reason = customFreezeReason.trim() || freezeReasonSelect;
       await freezeStudent(freezeTargetStudent.id, true, reason);
+      toast.success(`Froze ${freezeTargetStudent.name}'s account.`);
       setFreezeTargetStudent(null);
       setCustomFreezeReason("");
     } catch (e: any) {
-      alert("Failed to freeze student: " + e.message);
+      toast.error("Failed to freeze student: " + e.message);
     } finally {
       setIsSubmittingFreeze(false);
     }
@@ -226,11 +229,14 @@ function StudentsDirectoryContent() {
       const data = await res.json();
       if (data.success) {
         setEmailFeedback({ success: true, message: data.message });
+        toast.success(`Credentials sent to ${student.email}`);
       } else {
         setEmailFeedback({ success: false, message: data.error || "Failed to deliver email." });
+        toast.error(data.error || "Failed to deliver email.");
       }
     } catch (err: any) {
       setEmailFeedback({ success: false, message: err.message || "Network error." });
+      toast.error(err.message || "Network error.");
     } finally {
       setResendingStudentId(null);
       setTimeout(() => setEmailFeedback(null), 6000);
@@ -239,11 +245,11 @@ function StudentsDirectoryContent() {
 
   // Handle bulk resending welcome/login credentials to all selected students
   const [isBulkSendingCredentials, setIsBulkSendingCredentials] = useState(false);
+  const [isBulkResendDialogOpen, setIsBulkResendDialogOpen] = useState(false);
+  const [unfreezeTargetStudent, setUnfreezeTargetStudent] = useState<StudentData | null>(null);
+
   const handleBulkResendCredentials = async () => {
     if (selectedStudentIds.length === 0) return;
-    if (!confirm(`Generate and email fresh login credentials to ${selectedStudentIds.length} selected student(s)?`)) {
-      return;
-    }
     setIsBulkSendingCredentials(true);
     setEmailFeedback(null);
     try {
@@ -255,24 +261,32 @@ function StudentsDirectoryContent() {
       const data = await res.json();
       if (data.success) {
         setEmailFeedback({ success: true, message: data.message });
+        toast.success(`Dispatched credentials to ${selectedStudentIds.length} students.`);
         setSelectedStudentIds([]);
       } else {
         setEmailFeedback({ success: false, message: data.error || "Failed to deliver emails." });
+        toast.error(data.error || "Failed to deliver emails.");
       }
     } catch (err: any) {
       setEmailFeedback({ success: false, message: err.message || "Network error." });
+      toast.error(err.message || "Network error.");
     } finally {
       setIsBulkSendingCredentials(false);
+      setIsBulkResendDialogOpen(false);
       setTimeout(() => setEmailFeedback(null), 8000);
     }
   };
 
   // Handle single student unfreeze
   const handleUnfreezeStudent = async (student: StudentData) => {
-    if (!confirm(`Unfreeze ${student.name}'s placement portal account? Drives will become visible to this student again.`)) {
-      return;
+    try {
+      await freezeStudent(student.id, false);
+      toast.success(`Unfroze ${student.name}'s account.`);
+    } catch (e: any) {
+      toast.error("Failed to unfreeze student: " + e.message);
+    } finally {
+      setUnfreezeTargetStudent(null);
     }
-    await freezeStudent(student.id, false);
   };
 
   // Handle bulk freeze / unfreeze submit
@@ -283,14 +297,16 @@ function StudentsDirectoryContent() {
       if (bulkFreezeAction === "FREEZE") {
         const reason = customFreezeReason.trim() || freezeReasonSelect;
         await bulkFreezeStudents(selectedStudentIds, true, reason);
+        toast.success(`Froze ${selectedStudentIds.length} student accounts.`);
       } else {
         await bulkFreezeStudents(selectedStudentIds, false);
+        toast.success(`Unfroze ${selectedStudentIds.length} student accounts.`);
       }
       setIsBulkFreezeDialogOpen(false);
       setSelectedStudentIds([]);
       setCustomFreezeReason("");
     } catch (e: any) {
-      alert("Failed to bulk update freeze status: " + e.message);
+      toast.error("Failed to bulk update freeze status: " + e.message);
     } finally {
       setIsSubmittingFreeze(false);
     }
@@ -784,7 +800,7 @@ function StudentsDirectoryContent() {
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               size="sm"
-              onClick={handleBulkResendCredentials}
+              onClick={() => setIsBulkResendDialogOpen(true)}
               disabled={isBulkSendingCredentials}
               className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-xs"
             >
@@ -1047,7 +1063,7 @@ function StudentsDirectoryContent() {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => handleUnfreezeStudent(student)}
+                              onClick={() => setUnfreezeTargetStudent(student)}
                               className="h-7 text-[11px] px-2.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold"
                             >
                               <Unlock className="w-3 h-3" /> Unfreeze
@@ -1618,6 +1634,35 @@ function StudentsDirectoryContent() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Unfreeze Confirmation Modal */}
+      <ConfirmDialog
+        open={!!unfreezeTargetStudent}
+        onOpenChange={(open) => !open && setUnfreezeTargetStudent(null)}
+        title="Unfreeze Placement Account"
+        itemName={unfreezeTargetStudent?.name}
+        description={`Unfreeze ${unfreezeTargetStudent?.name}'s placement portal account? Campus placement drives will become immediately visible to this student again.`}
+        confirmText="Unfreeze Account"
+        destructive={false}
+        onConfirm={() => {
+          if (unfreezeTargetStudent) {
+            handleUnfreezeStudent(unfreezeTargetStudent);
+          }
+        }}
+      />
+
+      {/* Bulk Resend Credentials Confirmation Modal */}
+      <ConfirmDialog
+        open={isBulkResendDialogOpen}
+        onOpenChange={setIsBulkResendDialogOpen}
+        title="Email Login Credentials"
+        itemName={`${selectedStudentIds.length} Student Accounts`}
+        description={`Generate and email fresh login credentials and instructions to ${selectedStudentIds.length} selected student(s)? Each student will receive their official login email.`}
+        confirmText="Send Credentials"
+        destructive={false}
+        isLoading={isBulkSendingCredentials}
+        onConfirm={handleBulkResendCredentials}
+      />
     </div>
   );
 }
