@@ -1,0 +1,79 @@
+name: Deploy to Production (EC2)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to EC2 Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Validate SSH Secrets
+        id: check_secrets
+        run: |
+          if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
+            echo "::warning ::EC2_SSH_KEY secret is not configured in GitHub repository. Please add EC2_SSH_KEY in Settings -> Secrets -> Actions to enable automated deployment."
+            echo "has_secret=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_secret=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Deploy to EC2
+        if: steps.check_secrets.outputs.has_secret == 'true'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST || '51.21.134.35' }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+          echo "Packaging application..."
+          tar --exclude='.git' --exclude='node_modules' --exclude='.next' -czf deploy.tar.gz .
+
+          echo "Transferring package to EC2 ($EC2_HOST)..."
+          scp -i ~/.ssh/id_rsa deploy.tar.gz $EC2_USER@$EC2_HOST:/tmp/deploy.tar.gz
+
+          echo "Extracting, generating Prisma, building Next.js and restarting PM2 on EC2..."
+          ssh -i ~/.ssh/id_rsa $EC2_USER@$EC2_HOST "
+            set -e
+            echo 'Extracting update...'
+            tar -xzf /tmp/deploy.tar.gz -C /var/www/placeflow
+            rm -f /tmp/deploy.tar.gz
+            cd /var/www/placeflow
+            rm -rf .next
+            echo 'Generating Prisma client...'
+            npx prisma generate
+            echo 'Compiling Next.js production build...'
+            npm run build
+            echo 'Restarting PM2 application...'
+            pm2 restart placeflow --update-env
+            echo 'Deployment completed successfully!'
+          "
+
+      - name: Production Health Check
+        if: steps.check_secrets.outputs.has_secret == 'true'
+        run: |
+          echo "Waiting 5 seconds for Next.js to start serving..."
+          sleep 5
+          echo "Checking https://placeflow.in/api/health..."
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://placeflow.in/api/health)
+          echo "Health check HTTP status: $STATUS"
+          if [ "$STATUS" -ne 200 ]; then
+            echo "::error ::Production health check returned HTTP $STATUS"
+            exit 1
+          fi
+          echo "Health check passed! PlaceFlow is live and healthy."

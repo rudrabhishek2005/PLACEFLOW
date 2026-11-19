@@ -1,0 +1,23 @@
+name: Production Health Monitor
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping Production Health Endpoint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check /api/health
+        run: |
+          RESPONSE=$(curl -s https://placeflow.in/api/health)
+          echo "Health Response: $RESPONSE"
+          HEALTHY=$(echo "$RESPONSE" | grep -o '"status":"HEALTHY"' || true)
+          if [ -z "$HEALTHY" ]; then
+            echo "::error ::PlaceFlow health check failed or not HEALTHY"
+            exit 1
+          fi
+          echo "PlaceFlow is healthy and database is connected!"
