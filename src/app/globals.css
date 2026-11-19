@@ -49,76 +49,76 @@
 }
 
 :root {
-  /* LIGHT THEME DESIGN SYSTEM */
-  --background: #FAFAFA;
-  --foreground: #09090B;
+  /* LIGHT THEME DESIGN SYSTEM: Executive Slate & Deep Cobalt Blue */
+  --background: #F8FAFC;
+  --foreground: #0F172A;
   --card: #FFFFFF;
-  --card-foreground: #09090B;
+  --card-foreground: #0F172A;
   --popover: #FFFFFF;
-  --popover-foreground: #09090B;
-  --primary: #4D7C0F;
+  --popover-foreground: #0F172A;
+  --primary: #2563EB;
   --primary-foreground: #FFFFFF;
-  --secondary: #F4F4F5;
-  --secondary-foreground: #18181B;
-  --muted: #F4F4F5;
-  --muted-foreground: #71717A;
-  --accent: #F4F4F5;
-  --accent-foreground: #4D7C0F;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #1E293B;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #EFF6FF;
+  --accent-foreground: #1D4ED8;
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  --border: #E4E4E7;
-  --input: #E4E4E7;
-  --ring: #4D7C0F;
-  --chart-1: #4D7C0F;
-  --chart-2: #71717A;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #2563EB;
+  --chart-1: #2563EB;
+  --chart-2: #0284C7;
   --chart-3: #10B981;
   --chart-4: #F59E0B;
-  --chart-5: #8B5CF6;
+  --chart-5: #6366F1;
   --radius: 0.5rem;
-  --sidebar: #F4F4F5;
-  --sidebar-foreground: #09090B;
-  --sidebar-primary: #4D7C0F;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #2563EB;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E4E4E7;
-  --sidebar-accent-foreground: #4D7C0F;
-  --sidebar-border: #E4E4E7;
-  --sidebar-ring: #4D7C0F;
+  --sidebar-accent: #F1F5F9;
+  --sidebar-accent-foreground: #1D4ED8;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #2563EB;
 }
 
 .dark {
-  /* DARK THEME DESIGN SYSTEM (#0A0A0A + #A3E635 Lime Accent) */
-  --background: #0A0A0A;
-  --foreground: #FFFFFF;
-  --card: #141414;
-  --card-foreground: #FFFFFF;
-  --popover: #141414;
-  --popover-foreground: #FFFFFF;
-  --primary: #A3E635;
-  --primary-foreground: #0A0A0A;
-  --secondary: #1C1917;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1C1917;
-  --muted-foreground: #D6D3D1;
-  --accent: #1C1917;
-  --accent-foreground: #A3E635;
+  /* DARK THEME DESIGN SYSTEM: Obsidian Midnight Slate & Vibrant Cobalt */
+  --background: #0B0F19;
+  --foreground: #F8FAFC;
+  --card: #111827;
+  --card-foreground: #F8FAFC;
+  --popover: #111827;
+  --popover-foreground: #F8FAFC;
+  --primary: #3B82F6;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1F2937;
+  --secondary-foreground: #F8FAFC;
+  --muted: #1F2937;
+  --muted-foreground: #94A3B8;
+  --accent: #172033;
+  --accent-foreground: #93C5FD;
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --border: #44403C;
-  --input: #44403C;
-  --ring: #A3E635;
-  --chart-1: #A3E635;
-  --chart-2: #D6D3D1;
+  --border: #1F293D;
+  --input: #1F293D;
+  --ring: #3B82F6;
+  --chart-1: #3B82F6;
+  --chart-2: #38BDF8;
   --chart-3: #10B981;
-  --chart-4: #F59E0B;
-  --chart-5: #A855F7;
-  --sidebar: #0A0A0A;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #A3E635;
-  --sidebar-primary-foreground: #0A0A0A;
-  --sidebar-accent: #1C1917;
-  --sidebar-accent-foreground: #A3E635;
-  --sidebar-border: #44403C;
-  --sidebar-ring: #A3E635;
+  --chart-4: #FBBF24;
+  --chart-5: #818CF8;
+  --sidebar: #0B0F19;
+  --sidebar-foreground: #F8FAFC;
+  --sidebar-primary: #3B82F6;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #172033;
+  --sidebar-accent-foreground: #93C5FD;
+  --sidebar-border: #1F293D;
+  --sidebar-ring: #3B82F6;
 }
 
 @layer base {
@@ -127,7 +127,7 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased selection:bg-primary/25 selection:text-primary-foreground;
+    @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
   }
 
   html {
@@ -151,16 +151,16 @@
   }
 }
 
-/* Precision Architectural Utilities */
+/* Precision Architectural Enterprise Utilities */
 .card-architectural {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
 }
 
 .dark .card-architectural {
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
 }
 
 .hairline-border {
@@ -180,26 +180,62 @@
   font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-/* Lime & Stone Functional Badges / Pills */
-.pill-lime {
+/* Professional Semantic Status Badges */
+.pill-status-active {
   display: inline-flex;
   align-items: center;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 6px;
-  background: rgba(77, 124, 15, 0.1);
-  color: #4D7C0F;
-  border: 1px solid rgba(77, 124, 15, 0.25);
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-.dark .pill-lime {
-  background: rgba(163, 230, 53, 0.12);
-  color: #A3E635;
-  border: 1px solid rgba(163, 230, 53, 0.3);
+.dark .pill-status-active {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
-.pill-stone {
+.pill-status-pending {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.1);
+  color: #D97706;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.dark .pill-status-pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.pill-status-primary {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563EB;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.dark .pill-status-primary {
+  background: rgba(59, 130, 246, 0.12);
+  color: #60A5FA;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.pill-status-muted {
   display: inline-flex;
   align-items: center;
   font-size: 11px;
@@ -213,8 +249,8 @@
 
 /* Clean, crisp scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -227,5 +263,5 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
+  background: var(--muted-foreground);
 }
