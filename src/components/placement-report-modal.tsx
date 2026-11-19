@@ -461,7 +461,7 @@ export function PlacementReportModal({
                   onChange={(e) => setSelectedCampus(e.target.value)}
                   className="w-full h-9 rounded-xl border border-input bg-background px-3 text-xs shadow-xs focus:ring-1 focus:ring-primary font-medium"
                 >
-                  <option value="ALL">🌐 All University Campuses Combined</option>
+                  <option value="ALL">All University Campuses Combined</option>
                   {tenants.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name} ({t.subdomain}.placeflow.in)

@@ -18,6 +18,7 @@ import {
   MapPin,
   Building2,
   AlertCircle,
+  Zap,
 } from "lucide-react";
 import { formatBroadcastMessage, BroadcastPayload } from "@/lib/broadcast";
 
@@ -155,35 +156,35 @@ export function BroadcastModal({
                 <button
                   type="button"
                   onClick={() => setChannel("BOTH")}
-                  className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                  className={`p-2 rounded-xl text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1.5 ${
                     channel === "BOTH"
-                      ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
                       : "bg-muted text-muted-foreground border-border hover:text-foreground"
                   }`}
                 >
-                  ⚡ WhatsApp & Telegram
+                  <Zap className="w-3.5 h-3.5" /> WhatsApp & Telegram
                 </button>
                 <button
                   type="button"
                   onClick={() => setChannel("WHATSAPP")}
-                  className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                  className={`p-2 rounded-xl text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1.5 ${
                     channel === "WHATSAPP"
-                      ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
                       : "bg-muted text-muted-foreground border-border hover:text-foreground"
                   }`}
                 >
-                  💬 WhatsApp Direct
+                  <MessageSquare className="w-3.5 h-3.5" /> WhatsApp Direct
                 </button>
                 <button
                   type="button"
                   onClick={() => setChannel("TELEGRAM")}
-                  className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                  className={`p-2 rounded-xl text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1.5 ${
                     channel === "TELEGRAM"
-                      ? "bg-sky-600 text-white border-sky-600 shadow-2xs"
+                      ? "bg-sky-600 text-white border-sky-600 shadow-xs"
                       : "bg-muted text-muted-foreground border-border hover:text-foreground"
                   }`}
                 >
-                  ✈️ Telegram Channel
+                  <Send className="w-3.5 h-3.5" /> Telegram Channel
                 </button>
               </div>
             </div>
@@ -196,10 +197,10 @@ export function BroadcastModal({
                 onChange={(e) => setBroadcastType(e.target.value as any)}
                 className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <option value="DRIVE_POSTED">📢 New Drive Announcement (Open for Applications)</option>
-                <option value="ROUND_SHORTLIST">🎉 Round Shortlist & Interview Call</option>
-                <option value="DEADLINE_REMINDER">⏰ Urgent Deadline Reminder</option>
-                <option value="GENERAL_ANNOUNCEMENT">📝 Custom Placement Announcement</option>
+                <option value="DRIVE_POSTED">New Drive Announcement (Open for Applications)</option>
+                <option value="ROUND_SHORTLIST">Round Shortlist & Interview Call</option>
+                <option value="DEADLINE_REMINDER">Urgent Deadline Reminder</option>
+                <option value="GENERAL_ANNOUNCEMENT">Custom Placement Announcement</option>
               </select>
             </div>
 

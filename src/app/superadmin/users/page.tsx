@@ -28,13 +28,13 @@ import {
   Mail,
   Clock,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import {
   saveWorkbookAsXlsx,
   downloadPlatformUsersExcelTemplate,
   parsePlatformUsersExcelFile,
+  exportPlatformUsersToExcel,
   ParsedPlatformUserInput,
 } from "@/lib/excel";
 
@@ -394,43 +394,15 @@ export default function SuperAdminUsersPage() {
     }
   };
 
-  const handleExportUsersToExcel = () => {
-    const exportData = (filteredUsers.length > 0 ? filteredUsers : users).map((u, idx) => ({
-      "S.No": idx + 1,
-      "Name": u.name,
-      "Email": u.email,
-      "Role": u.role,
-      "College / Workspace": u.tenantName || "Global Platform",
-      "Roll Number": u.studentProfile?.rollNo || "N/A",
-      "Branch": u.studentProfile?.branch || "N/A",
-      "Batch": u.studentProfile?.batch || "N/A",
-      "CGPA": u.studentProfile?.cgpa ?? "N/A",
-      "Active Backlogs": u.studentProfile?.activeBacklogs ?? "N/A",
-      "Skills": Array.isArray(u.studentProfile?.skills)
-        ? u.studentProfile.skills.join(", ")
-        : u.studentProfile?.skills || "N/A",
-      "Created Date": new Date(u.createdAt).toLocaleDateString(),
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    worksheet["!cols"] = [
-      { wch: 6 },
-      { wch: 22 },
-      { wch: 28 },
-      { wch: 16 },
-      { wch: 30 },
-      { wch: 18 },
-      { wch: 12 },
-      { wch: 10 },
-      { wch: 10 },
-      { wch: 15 },
-      { wch: 35 },
-      { wch: 14 },
-    ];
-
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "PlaceFlow Users");
-    saveWorkbookAsXlsx(workbook, `PlaceFlow_Platform_Users_${new Date().toISOString().split("T")[0]}.xlsx`);
+  const handleExportUsersToExcel = async () => {
+    try {
+      const usersToExport = filteredUsers.length > 0 ? filteredUsers : users;
+      await exportPlatformUsersToExcel(usersToExport);
+      toast.success("Users exported successfully");
+    } catch (err) {
+      console.error("Export users failed:", err);
+      toast.error("Failed to export users");
+    }
   };
 
   return (

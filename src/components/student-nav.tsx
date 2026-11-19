@@ -27,6 +27,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ShieldAlert,
+  GraduationCap,
 } from "lucide-react";
 import { TenantLogo } from "@/components/tenant-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -288,8 +289,8 @@ export function StudentNav({ children }: StudentNavProps) {
         {currentUser?.role === "SUPER_ADMIN" && (
           <div className="bg-purple-950 text-purple-200 border-b border-purple-800/80 px-3 sm:px-6 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-md shadow-xs z-20 shrink-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-extrabold uppercase tracking-wider text-[10px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-md shadow-xs shrink-0">
-                👑 Super Admin Mode
+              <span className="font-semibold uppercase tracking-wider text-[10px] bg-purple-500/20 text-purple-200 border border-purple-500/30 px-2 py-0.5 rounded-md inline-flex items-center gap-1 shrink-0">
+                <ShieldAlert className="w-3.5 h-3.5" /> Super Admin Mode
               </span>
 
               {/* Campus Switcher */}
@@ -353,8 +354,8 @@ export function StudentNav({ children }: StudentNavProps) {
         {currentUser?.role === "COLLEGE_ADMIN" && (
           <div className="bg-slate-900 text-slate-100 border-b border-indigo-500/40 px-3 sm:px-6 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-md shadow-xs z-20 shrink-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold uppercase tracking-wider text-[10px] bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-md shadow-xs flex items-center gap-1 shrink-0">
-                🎓 TPO Student Preview
+              <span className="font-semibold uppercase tracking-wider text-[10px] bg-indigo-500/20 text-indigo-200 border border-indigo-500/30 px-2 py-0.5 rounded-md inline-flex items-center gap-1 shrink-0">
+                <GraduationCap className="w-3.5 h-3.5" /> TPO Student Preview
               </span>
 
               {/* Student Candidate Switcher */}

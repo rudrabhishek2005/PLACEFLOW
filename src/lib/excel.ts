@@ -1,5 +1,7 @@
-import * as XLSX from "xlsx";
 import { StudentData } from "@/lib/mock-data";
+
+// Lazy-load XLSX only when an export or import action is executed
+const getXLSX = async () => await import("xlsx");
 
 export interface ParsedStudentInput {
   name: string;
@@ -44,7 +46,8 @@ export interface ParsedPlatformUserInput {
 /**
  * Bulletproof helper to trigger a clean .xlsx file download in all browsers
  */
-export function saveWorkbookAsXlsx(workbook: XLSX.WorkBook, filename: string) {
+export async function saveWorkbookAsXlsx(workbook: any, filename: string) {
+  const XLSX = await getXLSX();
   // Ensure extension is .xlsx
   const safeFilename = filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`;
 
@@ -84,7 +87,7 @@ export function saveWorkbookAsXlsx(workbook: XLSX.WorkBook, filename: string) {
 /**
  * Downloads a pre-formatted Excel (.xlsx) template for bulk student onboarding
  */
-export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") {
+export async function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") {
   try {
     const anchor = document.createElement("a");
     anchor.href = "/api/templates/download?type=students&format=xlsx";
@@ -101,6 +104,7 @@ export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") 
     console.warn("Static template download failed, generating dynamically:", e);
   }
 
+  const XLSX = await getXLSX();
   const sampleRows = [
     {
       "Name": "Devika Nair",
@@ -156,13 +160,13 @@ export function downloadSampleExcelTemplate(tenantSubdomain: string = "amrita") 
 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Student Template");
-  saveWorkbookAsXlsx(workbook, "PlaceFlow_Student_Upload_Template.xlsx");
+  await saveWorkbookAsXlsx(workbook, "PlaceFlow_Student_Upload_Template.xlsx");
 }
 
 /**
  * Downloads a pre-formatted Excel (.xlsx) template for bulk college onboarding (Super Admin)
  */
-export function downloadCollegesExcelTemplate() {
+export async function downloadCollegesExcelTemplate() {
   try {
     const anchor = document.createElement("a");
     anchor.href = "/templates/PlaceFlow_Colleges_Bulk_Template.xlsx";
@@ -179,6 +183,7 @@ export function downloadCollegesExcelTemplate() {
     console.warn("Static template download failed, generating dynamically:", e);
   }
 
+  const XLSX = await getXLSX();
   const sampleRows = [
     {
       "Name": "Indian Institute of Technology Madras",
@@ -218,13 +223,13 @@ export function downloadCollegesExcelTemplate() {
 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Colleges");
-  saveWorkbookAsXlsx(workbook, "PlaceFlow_Colleges_Bulk_Template.xlsx");
+  await saveWorkbookAsXlsx(workbook, "PlaceFlow_Colleges_Bulk_Template.xlsx");
 }
 
 /**
  * Downloads a pre-formatted Excel (.xlsx) template for bulk platform user onboarding (Super Admin)
  */
-export function downloadPlatformUsersExcelTemplate() {
+export async function downloadPlatformUsersExcelTemplate() {
   try {
     const anchor = document.createElement("a");
     anchor.href = "/templates/PlaceFlow_Users_Bulk_Template.xlsx";
@@ -240,6 +245,8 @@ export function downloadPlatformUsersExcelTemplate() {
   } catch (e) {
     console.warn("Static template download failed, generating dynamically:", e);
   }
+
+  const XLSX = await getXLSX();
   const sampleRows = [
     {
       "Name": "Dr. Ramesh Nair",
@@ -295,16 +302,17 @@ export function downloadPlatformUsersExcelTemplate() {
 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Platform Users");
-  saveWorkbookAsXlsx(workbook, "PlaceFlow_Users_Bulk_Template.xlsx");
+  await saveWorkbookAsXlsx(workbook, "PlaceFlow_Users_Bulk_Template.xlsx");
 }
 
 /**
  * Exports real student data into a comprehensive Excel (.xlsx) file
  */
-export function exportStudentsToExcel(
+export async function exportStudentsToExcel(
   students: StudentData[],
   tenantName: string = "PlaceFlow"
 ) {
+  const XLSX = await getXLSX();
   const exportRows = students.map((s, idx) => ({
     "S.No": idx + 1,
     "Full Name": s.name || "",
@@ -354,7 +362,7 @@ export function exportStudentsToExcel(
 
   const sanitizedTenant = tenantName.replace(/[^a-zA-Z0-9_-]/g, "_");
   const timestamp = new Date().toISOString().split("T")[0];
-  saveWorkbookAsXlsx(workbook, `${sanitizedTenant}_Students_Export_${timestamp}.xlsx`);
+  await saveWorkbookAsXlsx(workbook, `${sanitizedTenant}_Students_Export_${timestamp}.xlsx`);
 }
 
 /**
@@ -371,11 +379,12 @@ export function exportStudentsToExcel(
  * 9. B.Tech CGPA
  * 10. Resume Public Link (Clickable hyperlink)
  */
-export function exportDriveApplicantsToExcel(
+export async function exportDriveApplicantsToExcel(
   drive: { id: string; companyName: string; roleTitle?: string },
   driveApplications: { studentId: string; status?: string }[],
   students: StudentData[]
 ) {
+  const XLSX = await getXLSX();
   const origin = typeof window !== "undefined" ? window.location.origin : "https://www.placeflow.in";
   const rows: any[] = [];
   const resumeLinks: { row: number; url: string }[] = [];
@@ -438,13 +447,14 @@ export function exportDriveApplicantsToExcel(
 
   const sanitizedCompany = (drive.companyName || "Company").replace(/[^a-zA-Z0-9_-]/g, "_");
   const dateStamp = new Date().toISOString().split("T")[0];
-  saveWorkbookAsXlsx(workbook, `${sanitizedCompany}_Applicants_${dateStamp}.xlsx`);
+  await saveWorkbookAsXlsx(workbook, `${sanitizedCompany}_Applicants_${dateStamp}.xlsx`);
 }
 
 /**
  * Parses an uploaded Excel (.xlsx, .xls) or CSV file into clean Student input objects
  */
 export async function parseExcelOrCsvFile(file: File): Promise<ParsedStudentInput[]> {
+  const XLSX = await getXLSX();
   const dataBuffer = await file.arrayBuffer();
   const workbook = XLSX.read(dataBuffer, { type: "array" });
   
@@ -510,6 +520,7 @@ export async function parseExcelOrCsvFile(file: File): Promise<ParsedStudentInpu
  * Parses an uploaded Excel (.xlsx, .xls) or CSV file into clean College Tenant input objects
  */
 export async function parseCollegesExcelFile(file: File): Promise<ParsedCollegeInput[]> {
+  const XLSX = await getXLSX();
   const dataBuffer = await file.arrayBuffer();
   const workbook = XLSX.read(dataBuffer, { type: "array" });
   
@@ -567,6 +578,7 @@ export async function parseCollegesExcelFile(file: File): Promise<ParsedCollegeI
  * Parses an uploaded Excel (.xlsx, .xls) or CSV file into clean Platform User input objects
  */
 export async function parsePlatformUsersExcelFile(file: File): Promise<ParsedPlatformUserInput[]> {
+  const XLSX = await getXLSX();
   const dataBuffer = await file.arrayBuffer();
   const workbook = XLSX.read(dataBuffer, { type: "array" });
   
@@ -641,7 +653,8 @@ export async function parsePlatformUsersExcelFile(file: File): Promise<ParsedPla
 /**
  * Downloads pre-formatted Attendance Excel Template
  */
-export function downloadAttendanceExcelTemplate() {
+export async function downloadAttendanceExcelTemplate() {
+  const XLSX = await getXLSX();
   const sampleRows = [
     {
       "Roll Number": "CB.EN.U4CSE21088",
@@ -664,17 +677,18 @@ export function downloadAttendanceExcelTemplate() {
   ws["!cols"] = [{ wch: 22 }, { wch: 14 }, { wch: 24 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Attendance");
-  saveWorkbookAsXlsx(wb, "PlaceFlow_Attendance_Template.xlsx");
+  await saveWorkbookAsXlsx(wb, "PlaceFlow_Attendance_Template.xlsx");
 }
 
 /**
  * Downloads pre-formatted Bulk Offers Excel Template
  */
-export function downloadOffersExcelTemplate(
+export async function downloadOffersExcelTemplate(
   companyName: string = "Visiting Company",
   defaultCtc: number = 18.0,
   defaultRole: string = "Software Development Engineer"
 ) {
+  const XLSX = await getXLSX();
   const sampleRows = [
     {
       "Roll Number": "CB.EN.U4CSE21088",
@@ -694,7 +708,7 @@ export function downloadOffersExcelTemplate(
   ws["!cols"] = [{ wch: 22 }, { wch: 18 }, { wch: 32 }, { wch: 24 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Selected Offers");
-  saveWorkbookAsXlsx(wb, `PlaceFlow_Bulk_Offers_${companyName.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`);
+  await saveWorkbookAsXlsx(wb, `PlaceFlow_Bulk_Offers_${companyName.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`);
 }
 
 /**
@@ -703,6 +717,7 @@ export function downloadOffersExcelTemplate(
 export async function parseAttendanceExcelFile(
   file: File
 ): Promise<Array<{ rollNo: string; status: "PRESENT" | "ABSENT"; studentName?: string }>> {
+  const XLSX = await getXLSX();
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: "array" });
   const firstSheetName = workbook.SheetNames[0];
@@ -749,6 +764,7 @@ export async function parseOffersExcelFile(
   fallbackCtc: number = 0,
   fallbackRole: string = "Hired Graduate"
 ): Promise<Array<{ rollNo: string; ctcLpa: number; roleTitle: string; studentName?: string }>> {
+  const XLSX = await getXLSX();
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: "array" });
   const firstSheetName = workbook.SheetNames[0];
@@ -791,4 +807,47 @@ export async function parseOffersExcelFile(
   }
 
   return results;
+}
+
+/**
+ * Exports platform users to Excel using dynamic SheetJS
+ */
+export async function exportPlatformUsersToExcel(users: any[]) {
+  const XLSX = await getXLSX();
+  const exportData = users.map((u, idx) => ({
+    "S.No": idx + 1,
+    "Name": u.name,
+    "Email": u.email,
+    "Role": u.role,
+    "College / Workspace": u.tenantName || "Global Platform",
+    "Roll Number": u.studentProfile?.rollNo || "N/A",
+    "Branch": u.studentProfile?.branch || "N/A",
+    "Batch": u.studentProfile?.batch || "N/A",
+    "CGPA": u.studentProfile?.cgpa ?? "N/A",
+    "Active Backlogs": u.studentProfile?.activeBacklogs ?? "N/A",
+    "Skills": Array.isArray(u.studentProfile?.skills)
+      ? u.studentProfile.skills.join(", ")
+      : u.studentProfile?.skills || "N/A",
+    "Created Date": new Date(u.createdAt).toLocaleDateString(),
+  }));
+
+  const worksheet = XLSX.utils.json_to_sheet(exportData);
+  worksheet["!cols"] = [
+    { wch: 6 },
+    { wch: 22 },
+    { wch: 28 },
+    { wch: 16 },
+    { wch: 30 },
+    { wch: 18 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 15 },
+    { wch: 35 },
+    { wch: 14 },
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "PlaceFlow Users");
+  await saveWorkbookAsXlsx(workbook, `PlaceFlow_Platform_Users_${new Date().toISOString().split("T")[0]}.xlsx`);
 }

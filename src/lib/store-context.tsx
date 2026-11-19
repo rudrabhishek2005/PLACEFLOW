@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import {
   TenantData,
   DriveData,
@@ -213,10 +214,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (!silent && !tenants.length) setIsLoading(true);
     try {
       // Role-aware data fetching: Students never need the campus-wide student directory
+      const isStudent = currentUser?.role === "STUDENT";
       const [tenantsRes, drivesRes, studentsRes, appsRes, notifsRes] = await Promise.all([
         fetch("/api/tenants").catch(() => null),
         fetch("/api/drives").catch(() => null),
-        fetch("/api/students").catch(() => null),
+        !isStudent ? fetch("/api/students").catch(() => null) : Promise.resolve(null),
         fetch("/api/applications").catch(() => null),
         fetch("/api/notifications").catch(() => null),
       ]);
@@ -307,9 +309,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [tenants.length]);
+  }, [tenants.length, currentUser?.role]);
+
+  const pathname = usePathname();
+  const isPublicPage = pathname === "/" || pathname === "/login" || pathname === "/reset-password";
 
   const refreshNotifications = useCallback(async () => {
+    if (isPublicPage || !currentUser) return;
     try {
       const res = await fetch("/api/notifications");
       if (res.ok) {
@@ -330,22 +336,27 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {}
-  }, []);
+  }, [isPublicPage, currentUser]);
 
   useEffect(() => {
-    // Instant silent sync on mount
-    fetchSession();
-    refreshData(true);
-  }, [fetchSession, refreshData]);
+    // Session check
+    fetchSession().then((user) => {
+      // Only trigger full campus data sync if not on public landing page or if user is authenticated
+      if (!isPublicPage || user) {
+        refreshData(true);
+      }
+    });
+  }, [fetchSession, refreshData, isPublicPage]);
 
   useEffect(() => {
-    // Gentle background polling for notifications every 10 seconds (preserves referential equality)
+    if (isPublicPage || !currentUser) return;
+    // Gentle background polling for notifications every 15 seconds for active users
     const interval = setInterval(() => {
       refreshNotifications();
-    }, 10000);
+    }, 15000);
 
     return () => clearInterval(interval);
-  }, [refreshNotifications]);
+  }, [refreshNotifications, isPublicPage, currentUser]);
 
   const currentRole = currentUser?.role || null;
   const currentTenantId = selectedTenantId || currentUser?.tenantId || tenants[0]?.id || null;

@@ -332,8 +332,8 @@ export function AdminNav({ children }: AdminNavProps) {
         {currentUser?.role === "SUPER_ADMIN" && (
           <div className="bg-card/95 text-foreground border-b border-primary/20 px-3 sm:px-6 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-md shadow-xs z-20 shrink-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-extrabold uppercase tracking-wider text-[10px] bg-primary/15 text-primary border border-primary/30 px-2 py-0.5 rounded-md shadow-xs">
-                👑 Super Admin Mode
+              <span className="font-semibold uppercase tracking-wider text-[10px] bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" /> Super Admin Mode
               </span>
               <span className="text-muted-foreground font-medium">Campus:</span>
               <select

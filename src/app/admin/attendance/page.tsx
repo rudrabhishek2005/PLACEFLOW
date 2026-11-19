@@ -263,11 +263,11 @@ export default function AdminAttendanceDeskPage() {
       prev.map((c) =>
         c.id === candidateId
           ? {
-              ...c,
-              currentRound: nextRound,
-              roundName: ROUND_NAMES[nextRound - 1],
-              status: nextStatus,
-            }
+            ...c,
+            currentRound: nextRound,
+            roundName: ROUND_NAMES[nextRound - 1],
+            status: nextStatus,
+          }
           : c
       )
     );
@@ -609,14 +609,14 @@ export default function AdminAttendanceDeskPage() {
           prev.map((c) =>
             selectedCandidateIds.includes(c.id)
               ? {
-                  ...c,
-                  status: "SELECTED",
-                  currentRound: 5,
-                  roundName: ROUND_NAMES[4],
-                  isPlaced: true,
-                  placedCompany: activeDrive.companyName,
-                  placedPackageLpa: manualOfferCtc,
-                }
+                ...c,
+                status: "SELECTED",
+                currentRound: 5,
+                roundName: ROUND_NAMES[4],
+                isPlaced: true,
+                placedCompany: activeDrive.companyName,
+                placedPackageLpa: manualOfferCtc,
+              }
               : c
           )
         );
@@ -684,11 +684,10 @@ export default function AdminAttendanceDeskPage() {
               setActiveTab("ATTENDANCE");
               setSelectedCandidateIds([]);
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeTab === "ATTENDANCE"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeTab === "ATTENDANCE"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <UserCheck className="w-4 h-4" /> Attendance & Gate Terminal
           </button>
@@ -697,11 +696,10 @@ export default function AdminAttendanceDeskPage() {
               setActiveTab("COMPANY_OFFERS");
               setSelectedCandidateIds([]);
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeTab === "COMPANY_OFFERS"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeTab === "COMPANY_OFFERS"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <Award className="w-4 h-4" /> Company Offers & Selection Desk
           </button>
@@ -750,11 +748,10 @@ export default function AdminAttendanceDeskPage() {
 
               {qrScanResult && (
                 <div
-                  className={`p-4 rounded-2xl border text-xs font-medium flex items-center justify-between ${
-                    qrScanResult.success
-                      ? "bg-primary/10 border-primary/30 text-primary"
-                      : "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400"
-                  }`}
+                  className={`p-4 rounded-2xl border text-xs font-medium flex items-center justify-between ${qrScanResult.success
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400"
+                    }`}
                 >
                   <div className="flex items-center gap-2.5">
                     {qrScanResult.success ? (
@@ -878,11 +875,10 @@ export default function AdminAttendanceDeskPage() {
                 return (
                   <div
                     key={c.id}
-                    className={`p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                      isSelected
-                        ? "bg-primary/5 border-primary shadow-xs"
-                        : "bg-card border-border hover:border-primary/40 hover:shadow-2xs"
-                    }`}
+                    className={`p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${isSelected
+                      ? "bg-primary/5 border-primary shadow-xs"
+                      : "bg-card border-border hover:border-primary/40 hover:shadow-2xs"
+                      }`}
                   >
                     <div className="flex items-start gap-3.5 flex-1">
                       {/* Checkbox */}
@@ -931,13 +927,12 @@ export default function AdminAttendanceDeskPage() {
                           </div>
                           <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                             <div
-                              className={`h-full transition-all ${
-                                c.status === "SELECTED"
-                                  ? "bg-primary"
-                                  : c.status === "REJECTED"
+                              className={`h-full transition-all ${c.status === "SELECTED"
+                                ? "bg-primary"
+                                : c.status === "REJECTED"
                                   ? "bg-rose-500"
                                   : "bg-primary/70"
-                              }`}
+                                }`}
                               style={{ width: `${(c.currentRound / 5) * 100}%` }}
                             />
                           </div>
@@ -1176,9 +1171,8 @@ export default function AdminAttendanceDeskPage() {
                       return (
                         <tr
                           key={c.id}
-                          className={`hover:bg-muted/30 transition-colors ${
-                            isSelected ? "bg-primary/5" : ""
-                          }`}
+                          className={`hover:bg-muted/30 transition-colors ${isSelected ? "bg-primary/5" : ""
+                            }`}
                         >
                           {/* Checkbox */}
                           <td className="p-3.5 text-center">
@@ -1432,22 +1426,20 @@ export default function AdminAttendanceDeskPage() {
               <button
                 type="button"
                 onClick={() => setAttendanceInputMode("FILE")}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  attendanceInputMode === "FILE"
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${attendanceInputMode === "FILE"
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Upload Excel / CSV File
               </button>
               <button
                 type="button"
                 onClick={() => setAttendanceInputMode("PASTE")}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  attendanceInputMode === "PASTE"
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${attendanceInputMode === "PASTE"
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Paste Roll Numbers
               </button>
@@ -1516,9 +1508,8 @@ export default function AdminAttendanceDeskPage() {
                   size="sm"
                   variant={attendanceActionType === "PRESENT" ? "default" : "outline"}
                   onClick={() => setAttendanceActionType("PRESENT")}
-                  className={`flex-1 text-xs font-bold gap-1 ${
-                    attendanceActionType === "PRESENT" ? "bg-primary text-primary-foreground" : ""
-                  }`}
+                  className={`flex-1 text-xs font-bold gap-1 ${attendanceActionType === "PRESENT" ? "bg-primary text-primary-foreground" : ""
+                    }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" /> PRESENT / Verified
                 </Button>
@@ -1527,9 +1518,8 @@ export default function AdminAttendanceDeskPage() {
                   size="sm"
                   variant={attendanceActionType === "ABSENT" ? "default" : "outline"}
                   onClick={() => setAttendanceActionType("ABSENT")}
-                  className={`flex-1 text-xs font-bold gap-1 ${
-                    attendanceActionType === "ABSENT" ? "bg-rose-600 text-white" : ""
-                  }`}
+                  className={`flex-1 text-xs font-bold gap-1 ${attendanceActionType === "ABSENT" ? "bg-rose-600 text-white" : ""
+                    }`}
                 >
                   <XCircle className="w-3.5 h-3.5" /> ABSENT / Not Attended
                 </Button>
@@ -1678,22 +1668,20 @@ export default function AdminAttendanceDeskPage() {
               <button
                 type="button"
                 onClick={() => setOfferInputMode("FILE")}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  offerInputMode === "FILE"
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${offerInputMode === "FILE"
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Upload Excel / CSV File
               </button>
               <button
                 type="button"
                 onClick={() => setOfferInputMode("PASTE")}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  offerInputMode === "PASTE"
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${offerInputMode === "PASTE"
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Paste Roll Numbers & CTC
               </button>
