@@ -272,9 +272,9 @@ export function AdminNav({ children }: AdminNavProps) {
                     key={item.href}
                     href={item.href}
                     title={isCollapsed ? item.label : undefined}
-                    className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
                       isActive
-                        ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                        ? "bg-primary text-primary-foreground font-bold shadow-xs shadow-primary/25"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                     } ${isCollapsed ? "justify-center px-0 py-2.5" : ""}`}
                   >

@@ -257,12 +257,12 @@ export default function ResumeBuilderPage() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
+    <div className="space-y-6 max-w-7xl mx-auto pb-16 animate-in fade-in-50 duration-300">
       {/* Top Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl p-5 sm:p-7 bg-card border border-border shadow-xs print:hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20 shadow-xs">
+      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-card border border-border/80 shadow-sm print:hidden">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20 shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-primary" /> Harvard-Standard ATS Resume Builder &amp; Tailor
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -278,7 +278,7 @@ export default function ResumeBuilderPage() {
               onClick={handleSaveToProfile}
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs font-bold rounded-xl border-primary/40 text-primary hover:bg-primary/10 shadow-xs"
+              className="gap-1.5 text-xs font-bold rounded-xl border-primary/40 text-primary hover:bg-primary/10 shadow-2xs"
             >
               <Save className="w-4 h-4 text-primary" /> Save to Profile
             </Button>

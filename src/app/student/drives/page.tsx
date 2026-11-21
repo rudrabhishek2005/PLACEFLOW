@@ -363,33 +363,39 @@ export default function StudentDrivesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto pb-16 animate-in fade-in-50 duration-300">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-primary" /> Campus Placement Drives
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Explore live company job descriptions, verify eligibility criteria, and submit applications.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link href="/student/salary-calculator">
-            <Button variant="outline" size="sm" className="text-xs font-bold gap-1.5 rounded-xl border-primary/40 text-primary hover:bg-primary/10 shadow-xs">
-              <Calculator className="w-3.5 h-3.5" />
-              <span>CTC &amp; In-Hand Calculator</span>
-            </Button>
-          </Link>
-
-          {/* Global Policy Warning Badge */}
-          {isOfferLimitReached && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">
-              <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Offer Limit Reached ({studentSelectedCount}/{maxOffers}). Regular drives locked.</span>
+      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-card border border-border/80 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>Campus Recruiter Marketplace</span>
             </div>
-          )}
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              Campus Placement Drives &amp; Opportunities
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground font-medium max-w-2xl leading-relaxed">
+              Explore live hiring opportunities from premier recruiters, inspect verified eligibility criteria, analyze match scores, and apply with 1-click.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Link href="/student/salary-calculator">
+              <Button variant="outline" size="sm" className="text-xs font-bold gap-1.5 rounded-xl border-primary/40 text-primary hover:bg-primary/10 shadow-xs">
+                <Calculator className="w-3.5 h-3.5" />
+                <span>CTC &amp; In-Hand Calculator</span>
+              </Button>
+            </Link>
+
+            {/* Global Policy Warning Badge */}
+            {isOfferLimitReached && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Offer Limit Reached ({studentSelectedCount}/{maxOffers}). Regular drives locked.</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

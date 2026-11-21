@@ -27,6 +27,9 @@ import {
   Layers,
   Award,
   Zap,
+  PartyPopper,
+  Video,
+  Laptop,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -150,18 +153,19 @@ export default function StudentTrackerPage() {
 
   const handleConfirmAttendance = (appId: string) => {
     setAttendanceConfirmed((prev) => ({ ...prev, [appId]: true }));
+    toast.success("Interview slot attendance confirmed successfully!");
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "SELECTED":
-        return "bg-primary/15 text-primary border-primary/30 font-mono";
+        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-mono";
       case "SHORTLISTED":
-        return "bg-primary/10 text-primary border-primary/20 font-mono";
+        return "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30 font-mono";
       case "IN_PROGRESS":
-        return "bg-amber-500/15 text-amber-500 border-amber-500/30 font-mono";
+        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-mono";
       case "REJECTED":
-        return "bg-rose-500/15 text-rose-500 border-rose-500/30 font-mono";
+        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 font-mono";
       default:
         return "bg-primary/10 text-primary border-primary/20 font-mono";
     }
@@ -170,39 +174,38 @@ export default function StudentTrackerPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16 animate-in fade-in-50 duration-300">
       {/* Top Hero Banner & Summary Metrics */}
-      <div className="relative overflow-hidden rounded-2xl p-6 sm:p-7 bg-card border border-border shadow-xs">
+      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-card border border-border/80 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <span className="p-2.5 rounded-xl bg-primary text-primary-foreground shadow-xs">
-                <ListChecks className="w-5 h-5" />
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
-                Application Pipeline &amp; Stages
-              </h1>
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+              <ListChecks className="w-3.5 h-3.5" />
+              <span>Real-Time Hiring Journey</span>
             </div>
-            <p className="text-xs text-muted-foreground font-medium">
-              Live recruitment progress, interview slot confirmations, and offer release tracking.
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              Application Pipeline &amp; Stage Tracker
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground font-medium max-w-2xl leading-relaxed">
+              Track your recruitment milestones in real time, confirm interview slots, download entry passes, and view offer letters as they get released.
             </p>
           </div>
 
           {/* Quick Metrics */}
           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap font-mono">
-            <div className="px-4 py-2.5 rounded-xl bg-muted/40 border border-border shadow-xs text-center min-w-[90px]">
-              <div className="text-xl sm:text-2xl font-black text-foreground">{appliedDrives.length}</div>
-              <div className="text-[10px] uppercase font-bold text-muted-foreground">Applied</div>
+            <div className="px-4 py-3 rounded-2xl bg-muted/40 border border-border/80 shadow-2xs text-center min-w-[95px]">
+              <div className="text-2xl sm:text-3xl font-black text-foreground">{appliedDrives.length}</div>
+              <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Applied</div>
             </div>
-            <div className="px-4 py-2.5 rounded-xl bg-muted/40 border border-border shadow-xs text-center min-w-[90px]">
-              <div className="text-xl sm:text-2xl font-black text-amber-500">
+            <div className="px-4 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 shadow-2xs text-center min-w-[95px]">
+              <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">
                 {appliedDrives.filter((a) => a.status === "IN_PROGRESS" || a.status === "SHORTLISTED").length}
               </div>
-              <div className="text-[10px] uppercase font-bold text-muted-foreground">Active</div>
+              <div className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 tracking-wider">Active</div>
             </div>
-            <div className="px-4 py-2.5 rounded-xl bg-muted/40 border border-border shadow-xs text-center min-w-[90px]">
-              <div className="text-xl sm:text-2xl font-black text-primary">
+            <div className="px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 shadow-2xs text-center min-w-[95px]">
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">
                 {appliedDrives.filter((a) => a.status === "SELECTED").length}
               </div>
-              <div className="text-[10px] uppercase font-bold text-muted-foreground">Offers</div>
+              <div className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider">Offers</div>
             </div>
           </div>
         </div>
@@ -230,25 +233,32 @@ export default function StudentTrackerPage() {
           <div className="lg:col-span-5 space-y-3">
             <div className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground px-2 flex items-center justify-between">
               <span>Applied Companies ({appliedDrives.length})</span>
-              <span className="text-[11px] font-semibold lowercase text-primary">Click to inspect</span>
+              <span className="text-[11px] font-semibold text-primary">Click to view pipeline</span>
             </div>
 
             <div className="space-y-2.5">
               {appliedDrives.map((app) => {
                 const isSelected = app.applicationId === selectedApp?.applicationId;
+                const isSelectedOffer = app.status === "SELECTED";
                 return (
                   <div
                     key={app.applicationId}
                     onClick={() => setSelectedAppId(app.applicationId)}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-2.5 ${
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-2.5 relative overflow-hidden ${
                       isSelected
-                        ? "bg-primary/10 border-primary shadow-md ring-2 ring-primary/20 scale-[1.01]"
-                        : "bg-card border-border hover:border-primary/40 hover:bg-muted/40"
+                        ? "bg-card border-primary shadow-md ring-2 ring-primary/20 scale-[1.01]"
+                        : "bg-card/70 border-border hover:border-primary/40 hover:bg-muted/40"
                     }`}
                   >
+                    {isSelectedOffer && (
+                      <div className="absolute top-0 right-0 bg-emerald-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-bl-lg uppercase tracking-wider flex items-center gap-1 shadow-2xs">
+                        <Award className="w-2.5 h-2.5" /> Offered
+                      </div>
+                    )}
+
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-xl bg-card border border-border p-1.5 flex items-center justify-center shrink-0 shadow-xs">
+                        <div className="w-12 h-12 rounded-xl bg-card border border-border/80 p-2 flex items-center justify-center shrink-0 shadow-xs">
                           {app.companyLogo ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -257,7 +267,7 @@ export default function StudentTrackerPage() {
                               className="w-full h-full object-contain"
                             />
                           ) : (
-                            <Building2 className="w-5 h-5 text-primary" />
+                            <Building2 className="w-6 h-6 text-primary" />
                           )}
                         </div>
                         <div className="min-w-0">
@@ -275,7 +285,7 @@ export default function StudentTrackerPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 border-t border-border/40">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/60">
                       <span className="font-mono font-bold text-primary">
                         {app.ctcLpa ? `₹${app.ctcLpa} LPA` : "Stipend Only"}
                       </span>
@@ -292,12 +302,47 @@ export default function StudentTrackerPage() {
           {/* Right Column: Detailed Master-Detail Round Stepper (7 Cols) */}
           {selectedApp && (
             <div className="lg:col-span-7 space-y-5">
+              {/* Special Celebratory Card if Candidate is Selected */}
+              {selectedApp.status === "SELECTED" && (
+                <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-500/15 via-emerald-500/10 to-transparent border border-emerald-500/40 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/30">
+                        <PartyPopper className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs uppercase font-mono font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                            Offer Confirmed
+                          </span>
+                        </div>
+                        <h2 className="text-lg font-black tracking-tight text-foreground mt-1">
+                          Congratulations! You are selected at {selectedApp.companyName}
+                        </h2>
+                        <p className="text-xs text-muted-foreground font-medium">
+                          Package: <strong className="text-emerald-600 dark:text-emerald-400 font-mono text-sm">₹{selectedApp.ctcLpa} LPA</strong> • Verified by Campus Placement Office
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedApp.offerLetterUrl && (
+                      <Button
+                        onClick={() => downloadFile(selectedApp.offerLetterUrl!, `${selectedApp.companyName}_Offer_Letter.pdf`)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 rounded-xl shadow-md shrink-0"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Download Offer Letter
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Selected Drive Hero Card */}
               <Card className="rounded-3xl border-border/80 shadow-md bg-card/95 backdrop-blur-md overflow-hidden">
                 <CardHeader className="p-5 pb-4 border-b border-border/60 bg-gradient-to-r from-primary/5 via-card to-transparent">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-13 h-13 rounded-2xl bg-card border border-border p-2 flex items-center justify-center shrink-0 shadow-xs">
+                      <div className="w-14 h-14 rounded-2xl bg-card border border-border/80 p-2.5 flex items-center justify-center shrink-0 shadow-xs">
                         {selectedApp.companyLogo ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -310,11 +355,14 @@ export default function StudentTrackerPage() {
                         )}
                       </div>
                       <div>
-                        <CardTitle className="text-lg font-black tracking-tight text-foreground">
+                        <CardTitle className="text-lg font-black tracking-tight text-foreground flex items-center gap-2">
                           {selectedApp.companyName}
+                          <span className={`text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full border ${getStatusBadge(selectedApp.status)}`}>
+                            {selectedApp.status}
+                          </span>
                         </CardTitle>
-                        <CardDescription className="text-xs font-semibold text-muted-foreground">
-                          {selectedApp.roleTitle} • {selectedApp.location}
+                        <CardDescription className="text-xs font-semibold text-muted-foreground mt-0.5">
+                          {selectedApp.roleTitle} • {selectedApp.location} • Applied {new Date(selectedApp.appliedAt).toLocaleDateString()}
                         </CardDescription>
                       </div>
                     </div>
@@ -324,13 +372,13 @@ export default function StudentTrackerPage() {
                         size="sm"
                         variant="outline"
                         onClick={() => setShowQrModal(true)}
-                        className="gap-1.5 text-xs font-bold rounded-xl"
+                        className="gap-1.5 text-xs font-bold rounded-xl shadow-2xs"
                       >
-                        <QrCode className="w-3.5 h-3.5 text-primary" /> QR Hall Ticket
+                        <QrCode className="w-3.5 h-3.5 text-primary" /> QR Hall Pass
                       </Button>
                       <Link href={`/student/drives`}>
                         <Button size="sm" variant="ghost" className="gap-1 text-xs text-primary font-bold rounded-xl">
-                          View Drive <ExternalLink className="w-3 h-3" />
+                          Drive Details <ExternalLink className="w-3 h-3" />
                         </Button>
                       </Link>
                     </div>
@@ -340,13 +388,13 @@ export default function StudentTrackerPage() {
                 <CardContent className="p-5 sm:p-6 space-y-6">
                   {/* Attendance Confirmation Alert Banner if Pending */}
                   {!attendanceConfirmed[selectedApp.applicationId] && (
-                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-700 dark:text-amber-300">
-                          <UserCheck className="w-4 h-4 text-amber-500" /> Round Attendance Confirmation Required
+                          <UserCheck className="w-4 h-4 text-amber-500" /> Interview Slot Confirmation Required
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Please confirm your availability for the active interview round to ensure your slot with the recruitment team.
+                          Please confirm your availability for the active round to lock in your interview time with the technical panel.
                         </p>
                       </div>
                       <Button
@@ -354,15 +402,15 @@ export default function StudentTrackerPage() {
                         onClick={() => handleConfirmAttendance(selectedApp.applicationId)}
                         className="bg-amber-600 hover:bg-amber-700 text-white shrink-0 text-xs font-bold gap-1.5 rounded-xl shadow-xs"
                       >
-                        <Check className="w-3.5 h-3.5" /> Confirm Slot
+                        <Check className="w-3.5 h-3.5" /> Confirm My Slot
                       </Button>
                     </div>
                   )}
 
                   {attendanceConfirmed[selectedApp.applicationId] && (
-                    <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/25 flex items-center gap-2 text-xs font-bold text-primary shadow-2xs">
-                      <CheckCircle2 className="w-4.5 h-4.5 text-primary" />
-                      Attendance Confirmed! Your slot is verified with the recruiting coordinator.
+                    <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs">
+                      <CheckCircle2 className="w-4.5 h-4.5 text-emerald-500" />
+                      Slot Confirmed! Your attendance is verified with the recruiting coordinator.
                     </div>
                   )}
 
@@ -372,7 +420,7 @@ export default function StudentTrackerPage() {
                       <Layers className="w-4 h-4 text-primary" /> Hiring Pipeline &amp; Stage Progression
                     </h4>
 
-                    <div className="relative pl-7 space-y-6 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border/80">
+                    <div className="relative pl-7 space-y-5 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border/80">
                       {rounds.map((round) => {
                         const isCompleted = round.status === "COMPLETED";
                         const isCurrent = round.status === "CURRENT";
@@ -382,7 +430,7 @@ export default function StudentTrackerPage() {
                             <span
                               className={`absolute -left-7 top-1 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ring-4 ring-card transition-colors ${
                                 isCompleted
-                                  ? "bg-primary text-primary-foreground shadow-xs"
+                                  ? "bg-emerald-500 text-white shadow-xs"
                                   : isCurrent
                                   ? "bg-primary text-primary-foreground shadow-md shadow-primary/30 animate-pulse"
                                   : "bg-muted text-muted-foreground border border-border"
@@ -393,11 +441,11 @@ export default function StudentTrackerPage() {
 
                             {/* Round Content Card */}
                             <div
-                              className={`p-4 rounded-2xl border transition-all space-y-2 ${
+                              className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
                                 isCurrent
                                   ? "bg-primary/5 border-primary/40 shadow-xs"
                                   : isCompleted
-                                  ? "bg-primary/5 border-primary/20"
+                                  ? "bg-emerald-500/5 border-emerald-500/20"
                                   : "bg-card border-border/70"
                               }`}
                             >
@@ -409,11 +457,16 @@ export default function StudentTrackerPage() {
                                       Active Round
                                     </span>
                                   )}
+                                  {isCompleted && (
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                                      Cleared
+                                    </span>
+                                  )}
                                 </div>
                                 <span
                                   className={`text-[10px] uppercase font-mono font-bold tracking-wider px-2.5 py-0.5 rounded-full border ${
                                     isCompleted
-                                      ? "text-primary bg-primary/10 border-primary/20"
+                                      ? "text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
                                       : isCurrent
                                       ? "text-primary bg-primary/10 border-primary/20"
                                       : "text-muted-foreground bg-muted border-border"
@@ -423,7 +476,17 @@ export default function StudentTrackerPage() {
                                 </span>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground font-medium">
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground font-medium">
+                                <span className="flex items-center gap-1">
+                                  {round.mode === "ONLINE" ? (
+                                    <Laptop className="w-3.5 h-3.5 text-primary" />
+                                  ) : round.mode === "VIDEO_CALL" ? (
+                                    <Video className="w-3.5 h-3.5 text-primary" />
+                                  ) : (
+                                    <Building2 className="w-3.5 h-3.5 text-primary" />
+                                  )}
+                                  <span>{round.type}</span>
+                                </span>
                                 {round.date && (
                                   <span className="flex items-center gap-1">
                                     <Calendar className="w-3.5 h-3.5 text-primary" /> {round.date}
@@ -437,7 +500,7 @@ export default function StudentTrackerPage() {
                               </div>
 
                               {round.feedback && (
-                                <p className="text-xs text-foreground bg-muted/40 p-2.5 rounded-xl border border-border/50 italic leading-relaxed">
+                                <p className="text-xs text-foreground bg-muted/40 p-3 rounded-xl border border-border/50 italic leading-relaxed">
                                   "{round.feedback}"
                                 </p>
                               )}
@@ -455,7 +518,7 @@ export default function StudentTrackerPage() {
                         <FileText className="w-4 h-4 text-primary" />
                         Submitted Resume for this Drive
                       </div>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground font-mono">
                         {activeStudent?.resumeName || `${activeStudent?.name || "Candidate"}_Resume.pdf`} (Linked)
                       </p>
                     </div>
@@ -470,7 +533,7 @@ export default function StudentTrackerPage() {
                           toast.info("No PDF file attached to student profile yet. Please upload one in your profile.");
                         }
                       }}
-                      className="text-xs gap-1.5 font-bold rounded-xl"
+                      className="text-xs gap-1.5 font-bold rounded-xl shadow-2xs"
                     >
                       <Download className="w-3.5 h-3.5" /> Download Attached Resume
                     </Button>

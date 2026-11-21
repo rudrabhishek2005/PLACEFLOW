@@ -570,13 +570,21 @@ export default function StudentProfilePage() {
   };
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6 pb-16 animate-in fade-in-50 duration-300">
       {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Placement Profile & Academic Credentials</h1>
-        <p className="text-sm text-muted-foreground">
-          Maintain your academic metrics, contact details, and resumes. These details are directly synchronized with company drives and TPO recruitment exports.
-        </p>
+      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-card border border-border/80 shadow-sm">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-bold shadow-2xs">
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Academic Identity &amp; Placement Record</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+            Placement Profile &amp; Academic Credentials
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground font-medium max-w-2xl leading-relaxed">
+            Maintain your verified 10th %, 12th %, B.Tech CGPA, contact details, and resumes. These details are directly synchronized with company drives and TPO recruitment exports.
+          </p>
+        </div>
       </div>
 
       <form onSubmit={handleSaveProfile} className="space-y-6">

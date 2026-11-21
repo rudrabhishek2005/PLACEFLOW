@@ -208,9 +208,9 @@ export function StudentNav({ children }: StudentNavProps) {
                     key={item.href}
                     href={item.href}
                     title={isCollapsed ? item.label : undefined}
-                    className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
                       isActive
-                        ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                        ? "bg-primary text-primary-foreground font-bold shadow-xs shadow-primary/25"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                     } ${isCollapsed ? "justify-center px-0 py-2.5" : ""}`}
                   >
@@ -241,18 +241,25 @@ export function StudentNav({ children }: StudentNavProps) {
 
           <Link
             href="/student/profile"
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-foreground hover:bg-muted/70 transition-colors ${
-              isCollapsed ? "justify-center px-0" : ""
+            className={`flex items-center gap-2.5 p-2 rounded-2xl border border-border/60 bg-muted/30 hover:bg-muted/70 transition-all ${
+              isCollapsed ? "justify-center p-1.5" : ""
             }`}
-            title="My Profile"
+            title="My Profile & Academic Details"
           >
-            <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-[10px] shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
               {activeStudent?.name?.charAt(0) || "S"}
             </div>
             {!isCollapsed && (
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold truncate leading-tight">{activeStudent?.name || "Student"}</div>
-                <div className="text-[10px] text-muted-foreground font-mono truncate">{activeStudent?.rollNo}</div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-foreground truncate leading-tight">{activeStudent?.name || "Student"}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Active & Ready" />
+                </div>
+                <div className="text-[10px] text-muted-foreground font-mono truncate flex items-center gap-1 mt-0.5">
+                  <span>{activeStudent?.rollNo || "Roll No"}</span>
+                  <span>•</span>
+                  <span className="font-semibold text-primary">{activeStudent?.branch || "B.Tech"}</span>
+                </div>
               </div>
             )}
           </Link>
