@@ -187,7 +187,7 @@ function verifyToken<T = any>(
 }
 
 /**
- * Signs a short-lived Access Token (15 minutes).
+ * Signs a persistent Access Token (24 hours).
  */
 export function signAccessToken(payload: {
   sub: string;
@@ -204,12 +204,12 @@ export function signAccessToken(payload: {
       type: "access",
     },
     JWT_ACCESS_SECRET,
-    15 * 60 // 15 minutes
+    24 * 60 * 60 // 24 hours
   );
 }
 
 /**
- * Signs a long-lived Refresh Token (7 days) with unique jti and tokenVersion.
+ * Signs a long-lived Refresh Token (30 days) with unique jti and tokenVersion.
  */
 export function signRefreshToken(payload: {
   sub: string;
@@ -224,7 +224,7 @@ export function signRefreshToken(payload: {
       type: "refresh",
     },
     JWT_REFRESH_SECRET,
-    7 * 24 * 60 * 60 // 7 days
+    30 * 24 * 60 * 60 // 30 days
   );
 }
 
@@ -308,7 +308,7 @@ export async function issueAuthTokens(user: {
   });
 
   const tokenHashValue = hashToken(refreshToken);
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
   // Store in database for server-side rotation validation & reuse tracking
   try {
@@ -376,7 +376,31 @@ export async function rotateRefreshToken(rawRefreshToken: string): Promise<{
   }
 
   // 4. Token Reuse Detection (Replay attack defense)
-  // If the record exists and is already marked revoked, or was revoked in-memory, an attacker or compromised client is reusing it!
+  // Check if token was revoked within a 30-second grace window to handle concurrent requests on page reload
+  const isRecentlyRevoked =
+    existingTokenRecord &&
+    existingTokenRecord.isRevoked &&
+    existingTokenRecord.updatedAt &&
+    Date.now() - new Date(existingTokenRecord.updatedAt).getTime() < 30000;
+
+  if (isRecentlyRevoked) {
+    // Normal browser concurrency: issue fresh tokens without tearing down active sessions
+    const newTokens = await issueAuthTokens({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId: user.tenantId,
+      tokenVersion: user.tokenVersion,
+    });
+    return {
+      success: true,
+      user,
+      accessToken: newTokens.accessToken,
+      refreshToken: newTokens.refreshToken,
+    };
+  }
+
+  // If the record exists and is marked revoked outside the grace window, an attacker is replaying it
   const isAlreadyRevoked =
     (existingTokenRecord && existingTokenRecord.isRevoked) ||
     inMemoryRevokedTokens.has(rawRefreshToken);

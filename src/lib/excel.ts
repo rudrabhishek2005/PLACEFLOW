@@ -310,7 +310,9 @@ export async function downloadPlatformUsersExcelTemplate() {
  */
 export async function exportStudentsToExcel(
   students: StudentData[],
-  tenantName: string = "PlaceFlow"
+  tenantName: string = "PlaceFlow",
+  customSheetName: string = "Student Directory",
+  customFilename?: string
 ) {
   const XLSX = await getXLSX();
   const exportRows = students.map((s, idx) => ({
@@ -321,8 +323,8 @@ export async function exportStudentsToExcel(
     "Branch / Dept": s.branch || "",
     "Batch Year": s.batch || 2025,
     "Current CGPA": s.cgpa || 0,
-    "10th %": s.tenthPercentage || "",
-    "12th %": s.twelfthPercentage || "",
+    "10th %": s.tenthPercentage ? `${s.tenthPercentage}%` : "N/A",
+    "12th %": s.twelfthPercentage ? `${s.twelfthPercentage}%` : "N/A",
     "Active Backlogs": s.activeBacklogs || 0,
     "Backlog History": s.historyOfBacklogs || 0,
     "Technical Skills": Array.isArray(s.skills) ? s.skills.join(", ") : (s.skills || ""),
@@ -341,7 +343,7 @@ export async function exportStudentsToExcel(
     { wch: 24 }, // Full Name
     { wch: 32 }, // Email Address
     { wch: 22 }, // Roll Number
-    { wch: 15 }, // Branch
+    { wch: 18 }, // Branch
     { wch: 12 }, // Batch
     { wch: 14 }, // CGPA
     { wch: 10 }, // 10th %
@@ -358,11 +360,97 @@ export async function exportStudentsToExcel(
   ];
 
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Student Directory");
+  const safeSheet = customSheetName.slice(0, 31);
+  XLSX.utils.book_append_sheet(workbook, worksheet, safeSheet);
 
   const sanitizedTenant = tenantName.replace(/[^a-zA-Z0-9_-]/g, "_");
   const timestamp = new Date().toISOString().split("T")[0];
-  await saveWorkbookAsXlsx(workbook, `${sanitizedTenant}_Students_Export_${timestamp}.xlsx`);
+  const filename = customFilename || `${sanitizedTenant}_Students_Export_${timestamp}.xlsx`;
+  await saveWorkbookAsXlsx(workbook, filename);
+}
+
+/**
+ * Generates a comprehensive multi-sheet Excel workbook where each branch
+ * has its own dedicated worksheet tab, preceded by a Master Sheet.
+ */
+export async function exportStudentsBranchWiseToExcel(
+  students: StudentData[],
+  tenantName: string = "PlaceFlow"
+) {
+  const XLSX = await getXLSX();
+  const workbook = XLSX.utils.book_new();
+
+  const createStudentRows = (list: StudentData[]) =>
+    list.map((s, idx) => ({
+      "S.No": idx + 1,
+      "Full Name": s.name || "",
+      "Email Address": s.email || "",
+      "Roll Number": s.rollNo || "",
+      "Branch / Dept": s.branch || "",
+      "Batch Year": s.batch || 2025,
+      "Current CGPA": s.cgpa || 0,
+      "10th %": s.tenthPercentage ? `${s.tenthPercentage}%` : "N/A",
+      "12th %": s.twelfthPercentage ? `${s.twelfthPercentage}%` : "N/A",
+      "Active Backlogs": s.activeBacklogs || 0,
+      "Backlog History": s.historyOfBacklogs || 0,
+      "Technical Skills": Array.isArray(s.skills) ? s.skills.join(", ") : (s.skills || ""),
+      "Placement Status": s.isPlaced ? "PLACED" : "UNPLACED",
+      "Placed Company": s.placedCompany || "N/A",
+      "Package (LPA)": s.placedPackageLpa ? `₹${s.placedPackageLpa} LPA` : "N/A",
+      "Resume Uploaded": s.resumeName ? "Yes" : "No",
+      "LinkedIn Profile": s.linkedInUrl || "",
+      "GitHub Profile": s.githubUrl || "",
+    }));
+
+  const colWidths = [
+    { wch: 6 },  // S.No
+    { wch: 24 }, // Full Name
+    { wch: 32 }, // Email Address
+    { wch: 22 }, // Roll Number
+    { wch: 18 }, // Branch
+    { wch: 12 }, // Batch
+    { wch: 14 }, // CGPA
+    { wch: 10 }, // 10th %
+    { wch: 10 }, // 12th %
+    { wch: 15 }, // Active Backlogs
+    { wch: 16 }, // Backlog History
+    { wch: 38 }, // Skills
+    { wch: 18 }, // Placement Status
+    { wch: 20 }, // Placed Company
+    { wch: 16 }, // Package (LPA)
+    { wch: 16 }, // Resume Uploaded
+    { wch: 35 }, // LinkedIn
+    { wch: 35 }, // GitHub
+  ];
+
+  // 1. Master Tab: All Students Combined
+  const masterWs = XLSX.utils.json_to_sheet(createStudentRows(students));
+  masterWs["!cols"] = colWidths;
+  XLSX.utils.book_append_sheet(workbook, masterWs, "All Branches Combined");
+
+  // 2. Group students by branch
+  const branchMap: Record<string, StudentData[]> = {};
+  students.forEach((s) => {
+    const b = (s.branch || "General").trim();
+    if (!branchMap[b]) branchMap[b] = [];
+    branchMap[b].push(s);
+  });
+
+  // Sort branches alphabetically
+  const sortedBranches = Object.keys(branchMap).sort();
+
+  sortedBranches.forEach((branchName) => {
+    const branchStudents = branchMap[branchName];
+    const ws = XLSX.utils.json_to_sheet(createStudentRows(branchStudents));
+    ws["!cols"] = colWidths;
+    // Excel sheet name max length is 31 chars and cannot contain: \ / ? * [ ] :
+    const cleanSheetName = branchName.replace(/[\\/?*[\]:]/g, "_").slice(0, 31);
+    XLSX.utils.book_append_sheet(workbook, ws, cleanSheetName);
+  });
+
+  const sanitizedTenant = tenantName.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const timestamp = new Date().toISOString().split("T")[0];
+  await saveWorkbookAsXlsx(workbook, `${sanitizedTenant}_BranchWise_Students_${timestamp}.xlsx`);
 }
 
 /**
@@ -382,14 +470,24 @@ export async function exportStudentsToExcel(
 export async function exportDriveApplicantsToExcel(
   drive: { id: string; companyName: string; roleTitle?: string },
   driveApplications: { studentId: string; status?: string }[],
-  students: StudentData[]
+  students: StudentData[],
+  filterBranch?: string
 ) {
   const XLSX = await getXLSX();
   const origin = typeof window !== "undefined" ? window.location.origin : "https://www.placeflow.in";
   const rows: any[] = [];
   const resumeLinks: { row: number; url: string }[] = [];
 
-  driveApplications.forEach((app, idx) => {
+  const filteredApps = driveApplications.filter((app) => {
+    if (!filterBranch || filterBranch === "ALL") return true;
+    const s = students.find((st) => st.id === app.studentId);
+    if (!s) return false;
+    const sBranch = (s.branch || "").trim().toUpperCase();
+    const fBranch = filterBranch.trim().toUpperCase();
+    return sBranch === fBranch || sBranch.replace(/[^A-Z0-9]/g, "") === fBranch.replace(/[^A-Z0-9]/g, "");
+  });
+
+  filteredApps.forEach((app, idx) => {
     const s = students.find((st) => st.id === app.studentId);
     const rowIdx = idx + 1; // 1-based data row (header is 0)
 
@@ -442,12 +540,103 @@ export async function exportDriveApplicantsToExcel(
   ];
 
   const workbook = XLSX.utils.book_new();
-  const safeSheet = `${(drive.companyName || "Drive").slice(0, 20)} Applicants`;
+  const branchLabel = filterBranch && filterBranch !== "ALL" ? ` - ${filterBranch}` : "";
+  const safeSheet = `${(drive.companyName || "Drive").slice(0, 18)}${branchLabel} Apps`.slice(0, 31);
   XLSX.utils.book_append_sheet(workbook, worksheet, safeSheet);
 
   const sanitizedCompany = (drive.companyName || "Company").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const branchSuffix = filterBranch && filterBranch !== "ALL" ? `_${filterBranch.replace(/[^a-zA-Z0-9_-]/g, "_")}` : "";
   const dateStamp = new Date().toISOString().split("T")[0];
-  await saveWorkbookAsXlsx(workbook, `${sanitizedCompany}_Applicants_${dateStamp}.xlsx`);
+  await saveWorkbookAsXlsx(workbook, `${sanitizedCompany}${branchSuffix}_Applicants_${dateStamp}.xlsx`);
+}
+
+/**
+ * Exports Drive applicants grouped into separate sheets per branch
+ */
+export async function exportDriveApplicantsBranchWiseToExcel(
+  drive: { id: string; companyName: string; roleTitle?: string },
+  driveApplications: { studentId: string; status?: string }[],
+  students: StudentData[]
+) {
+  const XLSX = await getXLSX();
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://www.placeflow.in";
+  const workbook = XLSX.utils.book_new();
+
+  const cols = [
+    { wch: 8 },  // S. No.
+    { wch: 26 }, // Student Name
+    { wch: 22 }, // Roll Number
+    { wch: 32 }, // Email ID
+    { wch: 18 }, // Mobile Number
+    { wch: 22 }, // Department / Branch
+    { wch: 16 }, // 10th Percentage
+    { wch: 16 }, // 12th Percentage
+    { wch: 14 }, // B.Tech CGPA
+    { wch: 55 }, // Resume Public Link
+  ];
+
+  const buildSheetForApps = (apps: typeof driveApplications) => {
+    const rows: any[] = [];
+    const links: { row: number; url: string }[] = [];
+
+    apps.forEach((app, idx) => {
+      const s = students.find((st) => st.id === app.studentId);
+      const rowIdx = idx + 1;
+      const hasResume = Boolean(s?.resumeUrl || s?.resumeName);
+      let resumeUrlStr = "Resume Not Uploaded";
+
+      if (hasResume) {
+        resumeUrlStr = `${origin}/api/students/resume?studentId=${s?.id || app.studentId}`;
+        links.push({ row: rowIdx, url: resumeUrlStr });
+      }
+
+      rows.push({
+        "S. No.": rowIdx,
+        "Student Name": s?.name || "N/A",
+        "Roll Number": s?.rollNo || "N/A",
+        "Email ID": s?.email || "N/A",
+        "Mobile Number": s?.phone || "N/A",
+        "Department / Branch": s?.branch || "CSE",
+        "10th Percentage": s?.tenthPercentage !== null && s?.tenthPercentage !== undefined ? `${s.tenthPercentage}%` : "N/A",
+        "12th Percentage": s?.twelfthPercentage !== null && s?.twelfthPercentage !== undefined ? `${s.twelfthPercentage}%` : "N/A",
+        "B.Tech CGPA": s?.cgpa !== null && s?.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : "0.00",
+        "Resume Public Link": resumeUrlStr,
+      });
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    links.forEach((item) => {
+      const cellRef = XLSX.utils.encode_cell({ c: 9, r: item.row });
+      if (ws[cellRef]) {
+        ws[cellRef].l = { Target: item.url, Tooltip: "Click to open candidate resume" };
+      }
+    });
+    ws["!cols"] = cols;
+    return ws;
+  };
+
+  // 1. All Applicants Tab
+  const masterSheet = buildSheetForApps(driveApplications);
+  XLSX.utils.book_append_sheet(workbook, masterSheet, "All Applicants");
+
+  // 2. Branch-specific tabs
+  const branchMap: Record<string, typeof driveApplications> = {};
+  driveApplications.forEach((app) => {
+    const s = students.find((st) => st.id === app.studentId);
+    const b = (s?.branch || "General").trim();
+    if (!branchMap[b]) branchMap[b] = [];
+    branchMap[b].push(app);
+  });
+
+  Object.keys(branchMap).sort().forEach((bName) => {
+    const ws = buildSheetForApps(branchMap[bName]);
+    const cleanSheet = bName.replace(/[\\/?*[\]:]/g, "_").slice(0, 31);
+    XLSX.utils.book_append_sheet(workbook, ws, cleanSheet);
+  });
+
+  const sanitizedCompany = (drive.companyName || "Company").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const dateStamp = new Date().toISOString().split("T")[0];
+  await saveWorkbookAsXlsx(workbook, `${sanitizedCompany}_BranchWise_Applicants_${dateStamp}.xlsx`);
 }
 
 /**

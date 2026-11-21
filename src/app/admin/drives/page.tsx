@@ -23,6 +23,8 @@ import {
   Trash2,
   Sparkles,
   ChevronRight,
+  ChevronDown,
+  FileSpreadsheet,
   Filter,
   Bell,
   Mail,
@@ -55,7 +57,15 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
-import { exportDriveApplicantsToExcel } from "@/lib/excel";
+import {
+  exportDriveApplicantsToExcel,
+  exportDriveApplicantsBranchWiseToExcel,
+} from "@/lib/excel";
+import {
+  BTECH_BRANCHES,
+  MTECH_BRANCHES,
+  matchesBranchFilter,
+} from "@/lib/branches";
 
 interface RegisteredCompany {
   id: string;
@@ -88,6 +98,8 @@ function DrivesContent() {
   const [isCreatingDrive, setIsCreatingDrive] = useState<boolean>(action === "new");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterBranch, setFilterBranch] = useState("ALL");
+  const [applicantBranchFilter, setApplicantBranchFilter] = useState("ALL");
+  const [isDriveExportMenuOpen, setIsDriveExportMenuOpen] = useState(false);
   const [broadcastModalDrive, setBroadcastModalDrive] = useState<DriveData | null>(null);
   const [driveToDelete, setDriveToDelete] = useState<DriveData | null>(null);
   const [isDeletingDrive, setIsDeletingDrive] = useState(false);
@@ -615,6 +627,17 @@ function DrivesContent() {
   const eligibleNotApplied = eligibleStudents.filter((s) => !appliedStudentIds.includes(s.id));
   const totalNotApplied = eligibleNotApplied.length;
 
+  const filteredDriveApplications = driveApplications.filter((app) => {
+    if (applicantBranchFilter === "ALL") return true;
+    const student = students.find((s) => s.id === app.studentId);
+    return student ? matchesBranchFilter(student.branch, applicantBranchFilter) : false;
+  });
+
+  const filteredEligibleNotApplied = eligibleNotApplied.filter((s) => {
+    if (applicantBranchFilter === "ALL") return true;
+    return matchesBranchFilter(s.branch, applicantBranchFilter);
+  });
+
   const handleSendReminder = async (studentIds?: string[]) => {
     if (!selectedDrive || reminderSending) return;
     setReminderSending(true);
@@ -757,20 +780,26 @@ function DrivesContent() {
 
   const [isExportingApplicants, setIsExportingApplicants] = useState(false);
 
-  const downloadApplicantsExcel = async () => {
+  const downloadApplicantsExcel = async (branch: string = "ALL", multiSheet: boolean = false) => {
     if (!selectedDrive) return;
     setIsExportingApplicants(true);
+    setIsDriveExportMenuOpen(false);
     try {
       // 1. Primary: Fetch server-generated Excel workbook from PostgreSQL with 10 mandatory columns
-      const res = await fetch(`/api/drives/export?driveId=${selectedDrive.id}`);
+      const queryParams = new URLSearchParams({ driveId: selectedDrive.id });
+      if (branch && branch !== "ALL") queryParams.append("branch", branch);
+      if (multiSheet) queryParams.append("multiSheet", "true");
+
+      const res = await fetch(`/api/drives/export?${queryParams.toString()}`);
       if (res.ok) {
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
         const sanitizedCompany = selectedDrive.companyName.replace(/[^a-zA-Z0-9_-]/g, "_");
+        const branchSuffix = branch !== "ALL" ? `_${branch.replace(/[^a-zA-Z0-9_-]/g, "_")}` : multiSheet ? "_BranchWise" : "";
         const dateStamp = new Date().toISOString().split("T")[0];
-        a.download = `${sanitizedCompany}_Applicants_${dateStamp}.xlsx`;
+        a.download = `${sanitizedCompany}${branchSuffix}_Applicants_${dateStamp}.xlsx`;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => {
@@ -786,7 +815,11 @@ function DrivesContent() {
     } catch (err) {
       console.warn("Server-side export fallback, generating client Excel:", err);
       // 2. Fallback: Client-side Excel workbook generation
-      exportDriveApplicantsToExcel(selectedDrive, driveApplications, students);
+      if (multiSheet) {
+        await exportDriveApplicantsBranchWiseToExcel(selectedDrive, driveApplications, students);
+      } else {
+        await exportDriveApplicantsToExcel(selectedDrive, driveApplications, students, branch);
+      }
       toast.success(`Exported applicants for ${selectedDrive.companyName}`);
     } finally {
       setIsExportingApplicants(false);
@@ -2534,20 +2567,72 @@ function DrivesContent() {
                   >
                     <Radio className="w-3.5 h-3.5 text-primary" /> Broadcast Alert
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={downloadApplicantsExcel}
-                    disabled={isExportingApplicants}
-                    className="gap-1.5 text-xs shadow-xs text-foreground border-border hover:border-primary hover:text-primary font-semibold cursor-pointer"
-                  >
-                    {isExportingApplicants ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                    ) : (
-                      <Download className="w-3.5 h-3.5 text-primary" />
+                  {/* Download Applicants Dropdown */}
+                  <div className="relative">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsDriveExportMenuOpen(!isDriveExportMenuOpen)}
+                      disabled={isExportingApplicants}
+                      className="gap-1.5 text-xs shadow-xs text-foreground border-border hover:border-primary hover:text-primary font-semibold cursor-pointer"
+                    >
+                      {isExportingApplicants ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5 text-primary" />
+                      )}
+                      <span>Download Applicants (.xlsx)</span>
+                      <ChevronDown className={`w-3 h-3 text-muted-foreground transition-transform ${isDriveExportMenuOpen ? "rotate-180" : ""}`} />
+                    </Button>
+
+                    {isDriveExportMenuOpen && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-40"
+                          onClick={() => setIsDriveExportMenuOpen(false)}
+                        />
+                        <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-card border border-border shadow-xl p-2 z-50 text-xs space-y-1 animate-in fade-in zoom-in-95 duration-100">
+                          <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                            Applicants Export ({driveApplications.length} applied)
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => downloadApplicantsExcel(applicantBranchFilter, false)}
+                            className="w-full text-left p-2 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors flex items-start gap-2.5 group cursor-pointer"
+                          >
+                            <FileSpreadsheet className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                            <div>
+                              <div className="font-semibold text-foreground group-hover:text-primary">
+                                {applicantBranchFilter !== "ALL"
+                                  ? `Download ${applicantBranchFilter} Applicants`
+                                  : `Download All Applicants (.xlsx)`}
+                              </div>
+                              <div className="text-[10px] text-muted-foreground">
+                                Standard 10-column Excel with clickable resumes
+                              </div>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => downloadApplicantsExcel("ALL", true)}
+                            className="w-full text-left p-2 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors flex items-start gap-2.5 group cursor-pointer"
+                          >
+                            <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <div>
+                              <div className="font-semibold text-foreground group-hover:text-primary">
+                                Branch-Wise Multi-Sheet Workbook
+                              </div>
+                              <div className="text-[10px] text-muted-foreground">
+                                Separate sheet tab per B.Tech &amp; M.Tech branch
+                              </div>
+                            </div>
+                          </button>
+                        </div>
+                      </>
                     )}
-                    Download Applicants (.xlsx)
-                  </Button>
+                  </div>
                   <Button
                     variant="outline"
                     size="sm"
@@ -2721,7 +2806,8 @@ function DrivesContent() {
                           : "text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >
-                      Applied Candidates ({totalApplied})
+                      Applied Candidates ({filteredDriveApplications.length}
+                      {applicantBranchFilter !== "ALL" ? ` of ${totalApplied}` : ""})
                     </button>
                     <button
                       type="button"
@@ -2732,15 +2818,16 @@ function DrivesContent() {
                           : "text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >
-                      Eligible (Not Applied) ({totalNotApplied})
+                      Eligible (Not Applied) ({filteredEligibleNotApplied.length}
+                      {applicantBranchFilter !== "ALL" ? ` of ${totalNotApplied}` : ""})
                     </button>
                   </div>
 
-                  {activePipelineTab === "ELIGIBLE_NOT_APPLIED" && totalNotApplied > 0 && (
+                  {activePipelineTab === "ELIGIBLE_NOT_APPLIED" && filteredEligibleNotApplied.length > 0 && (
                     <Button
                       size="sm"
                       disabled={reminderSending}
-                      onClick={() => handleSendReminder()}
+                      onClick={() => handleSendReminder(filteredEligibleNotApplied.map((s) => s.id))}
                       className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs gap-1.5 h-8 shadow-xs"
                     >
                       {reminderSending ? (
@@ -2748,13 +2835,13 @@ function DrivesContent() {
                       ) : (
                         <Send className="w-3.5 h-3.5" />
                       )}
-                      Send Reminder to All ({totalNotApplied})
+                      Send Reminder to {applicantBranchFilter !== "ALL" ? applicantBranchFilter : "All"} ({filteredEligibleNotApplied.length})
                     </Button>
                   )}
                 </div>
 
-                {/* Search & Filter */}
-                <div className="flex items-center gap-2">
+                {/* Search & Branch Filter */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
                     <Input
@@ -2768,17 +2855,86 @@ function DrivesContent() {
                       className="pl-9 h-9 text-xs"
                     />
                   </div>
+
+                  <div className="flex items-center gap-2">
+                    <Filter className="w-3.5 h-3.5 text-muted-foreground shrink-0 hidden sm:block" />
+                    <select
+                      value={applicantBranchFilter}
+                      onChange={(e) => setApplicantBranchFilter(e.target.value)}
+                      className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs text-foreground shadow-2xs font-medium focus:ring-1 focus:ring-primary focus:outline-hidden min-w-[170px]"
+                    >
+                      <option value="ALL">All Branches</option>
+                      <optgroup label="Degree Level">
+                        <option value="DEGREE:BTECH">All B.Tech Branches</option>
+                        <option value="DEGREE:MTECH">All M.Tech Branches</option>
+                      </optgroup>
+                      <optgroup label="B.Tech Branches (Undergraduate)">
+                        {BTECH_BRANCHES.map((b) => (
+                          <option key={`drive-btech-${b.code}`} value={b.code}>
+                            {b.code} - {b.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="M.Tech Branches (Postgraduate)">
+                        {MTECH_BRANCHES.map((m) => (
+                          <option key={`drive-mtech-${m.code}`} value={m.code}>
+                            {m.code} - {m.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {activeTenant.branches && activeTenant.branches.length > 0 && (
+                        <optgroup label="Campus Registered Branches">
+                          {activeTenant.branches.map((b) => (
+                            <option key={`drive-campus-${b}`} value={b}>
+                              {b}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+
+                    {applicantBranchFilter !== "ALL" && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setApplicantBranchFilter("ALL")}
+                        className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        title="Clear branch filter"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
+
+                {/* Active Branch Download Pill */}
+                {applicantBranchFilter !== "ALL" && (
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-primary/10 border border-primary/20 text-xs">
+                    <span className="text-primary font-medium">
+                      Showing <strong>{filteredDriveApplications.length}</strong> applicants in <strong>{applicantBranchFilter}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => downloadApplicantsExcel(applicantBranchFilter, false)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-primary-foreground font-semibold text-[11px] hover:bg-primary/90 transition-colors cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-3 h-3" />
+                      <span>Download {applicantBranchFilter} (.xlsx)</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* TAB 1: Applied Candidates List */}
                 {activePipelineTab === "APPLIED" && (
                   <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-                    {driveApplications.length === 0 ? (
+                    {filteredDriveApplications.length === 0 ? (
                       <div className="text-center py-12 text-muted-foreground text-sm">
-                        No applications submitted yet for this drive.
+                        {driveApplications.length === 0
+                          ? "No applications submitted yet for this drive."
+                          : `No applicants found matching branch "${applicantBranchFilter}".`}
                       </div>
                     ) : (
-                      driveApplications.map((app) => {
+                      filteredDriveApplications.map((app) => {
                         const student = students.find((s) => s.id === app.studentId);
                         if (!student) return null;
 
@@ -2889,14 +3045,22 @@ function DrivesContent() {
                 {/* TAB 2: Eligible Candidates Who Have NOT Applied Yet */}
                 {activePipelineTab === "ELIGIBLE_NOT_APPLIED" && (
                   <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-                    {eligibleNotApplied.length === 0 ? (
+                    {filteredEligibleNotApplied.length === 0 ? (
                       <div className="text-center py-12 text-muted-foreground text-sm space-y-2">
                         <CheckCircle2 className="w-8 h-8 text-primary mx-auto" />
-                        <div className="font-semibold text-foreground">100% Application Conversion!</div>
-                        <p className="text-xs">All {totalEligible} eligible students have applied to this placement drive.</p>
+                        <div className="font-semibold text-foreground">
+                          {applicantBranchFilter !== "ALL"
+                            ? `All eligible ${applicantBranchFilter} candidates have applied!`
+                            : "100% Application Conversion!"}
+                        </div>
+                        <p className="text-xs">
+                          {applicantBranchFilter !== "ALL"
+                            ? `No unapplied eligible students in ${applicantBranchFilter}.`
+                            : `All ${totalEligible} eligible students have applied to this placement drive.`}
+                        </p>
                       </div>
                     ) : (
-                      eligibleNotApplied
+                      filteredEligibleNotApplied
                         .filter((student) => {
                           if (!searchTerm) return true;
                           return (

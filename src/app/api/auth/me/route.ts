@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * Returns current authenticated user profile.
  * If access token is expired, attempts seamless rotation via refresh token.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
@@ -44,7 +44,13 @@ export async function GET() {
     // 3. Fallback to user cookie if available during transition
     if (!targetUserId && legacyUserCookie) {
       try {
-        const u = JSON.parse(legacyUserCookie);
+        let val = legacyUserCookie;
+        if (val.startsWith("%") || val.includes("%22") || val.includes("%7B")) {
+          try {
+            val = decodeURIComponent(val);
+          } catch {}
+        }
+        const u = JSON.parse(val);
         targetUserId = u.id;
       } catch {}
     }
@@ -77,21 +83,55 @@ export async function GET() {
     // If tokens were rotated during this request, update the client cookies
     if (rotationData) {
       const csrfToken = generateCsrfToken();
-      setAuthCookies(response, {
-        accessToken: rotationData.accessToken,
-        refreshToken: rotationData.refreshToken,
-        csrfToken,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          status: user.status,
-          mustChangePassword: user.mustChangePassword,
-          tenantId: user.tenantId,
-          twoFactorEnabled: user.twoFactorEnabled,
+      setAuthCookies(
+        response,
+        {
+          accessToken: rotationData.accessToken,
+          refreshToken: rotationData.refreshToken,
+          csrfToken,
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            status: user.status,
+            mustChangePassword: user.mustChangePassword,
+            tenantId: user.tenantId,
+            twoFactorEnabled: user.twoFactorEnabled,
+          },
         },
+        request
+      );
+    } else if (!accessToken) {
+      // Re-issue active tokens so cookies are fresh
+      const { issueAuthTokens } = await import("@/lib/jwt");
+      const newTokens = await issueAuthTokens({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+        tokenVersion: user.tokenVersion ?? 0,
       });
+      const csrfToken = generateCsrfToken();
+      setAuthCookies(
+        response,
+        {
+          accessToken: newTokens.accessToken,
+          refreshToken: newTokens.refreshToken,
+          csrfToken,
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            status: user.status,
+            mustChangePassword: user.mustChangePassword,
+            tenantId: user.tenantId,
+            twoFactorEnabled: user.twoFactorEnabled,
+          },
+        },
+        request
+      );
     }
 
     return response;

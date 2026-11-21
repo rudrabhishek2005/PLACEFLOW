@@ -103,21 +103,25 @@ export async function POST(request: Request) {
         redirectUrl,
       });
 
-      setAuthCookies(response, {
-        accessToken,
-        refreshToken,
-        csrfToken,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          status: user.status,
-          mustChangePassword: user.mustChangePassword,
-          tenantId: user.tenantId,
-          twoFactorEnabled: true,
+      setAuthCookies(
+        response,
+        {
+          accessToken,
+          refreshToken,
+          csrfToken,
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            status: user.status,
+            mustChangePassword: user.mustChangePassword,
+            tenantId: user.tenantId,
+            twoFactorEnabled: true,
+          },
         },
-      });
+        request
+      );
 
       return response;
     }

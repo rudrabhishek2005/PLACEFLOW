@@ -73,21 +73,25 @@ export async function POST(request: Request) {
     });
 
     // Set rotated access and refresh cookies
-    setAuthCookies(response, {
-      accessToken: accessToken!,
-      refreshToken: newRefreshToken!,
-      csrfToken,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        mustChangePassword: user.mustChangePassword,
-        tenantId: user.tenantId,
-        twoFactorEnabled: user.twoFactorEnabled,
+    setAuthCookies(
+      response,
+      {
+        accessToken: accessToken!,
+        refreshToken: newRefreshToken!,
+        csrfToken,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          mustChangePassword: user.mustChangePassword,
+          tenantId: user.tenantId,
+          twoFactorEnabled: user.twoFactorEnabled,
+        },
       },
-    });
+      request
+    );
 
     return response;
   } catch (error: any) {

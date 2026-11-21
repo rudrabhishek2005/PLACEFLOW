@@ -435,22 +435,26 @@ export async function POST(request: Request) {
       redirectUrl,
     });
 
-    // 10. Set Secure, HttpOnly, SameSite=Strict Cookies
-    setAuthCookies(response, {
-      accessToken,
-      refreshToken,
-      csrfToken,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        mustChangePassword: user.mustChangePassword,
-        tenantId: user.tenantId,
-        twoFactorEnabled: user.twoFactorEnabled,
+    // 10. Set Secure, HttpOnly, SameSite=Lax Cookies
+    setAuthCookies(
+      response,
+      {
+        accessToken,
+        refreshToken,
+        csrfToken,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          mustChangePassword: user.mustChangePassword,
+          tenantId: user.tenantId,
+          twoFactorEnabled: user.twoFactorEnabled,
+        },
       },
-    });
+      request
+    );
 
     return response;
   } catch (error: any) {

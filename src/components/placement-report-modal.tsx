@@ -24,6 +24,11 @@ import {
 } from "lucide-react";
 import { TenantData, StudentData, DriveData, ApplicationData } from "@/lib/mock-data";
 import { useAppState } from "@/lib/store-context";
+import {
+  BTECH_BRANCHES,
+  MTECH_BRANCHES,
+  matchesBranchFilter,
+} from "@/lib/branches";
 
 interface PlacementReportModalProps {
   isOpen: boolean;
@@ -66,7 +71,7 @@ export function PlacementReportModal({
     return students.filter((s) => {
       const matchesCampus =
         selectedCampus === "ALL" || !selectedCampus || s.tenantId === selectedCampus;
-      const matchesBranch = selectedBranch === "ALL" || s.branch === selectedBranch;
+      const matchesBranch = selectedBranch === "ALL" || matchesBranchFilter(s.branch, selectedBranch);
       const matchesBatch = selectedBatch === "ALL" || s.batch?.toString() === selectedBatch;
       const matchesStatus =
         selectedStatus === "ALL" ||
@@ -570,11 +575,33 @@ export function PlacementReportModal({
                     className="w-full h-8 rounded-lg border border-input bg-background px-2.5 text-xs shadow-xs"
                   >
                     <option value="ALL">All Branches</option>
-                    {branches.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
+                    <optgroup label="Degree Level">
+                      <option value="DEGREE:BTECH">All B.Tech Programs</option>
+                      <option value="DEGREE:MTECH">All M.Tech Programs</option>
+                    </optgroup>
+                    <optgroup label="B.Tech Branches (UG)">
+                      {BTECH_BRANCHES.map((b) => (
+                        <option key={`rep-btech-${b.code}`} value={b.code}>
+                          {b.code} - {b.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="M.Tech Branches (PG)">
+                      {MTECH_BRANCHES.map((m) => (
+                        <option key={`rep-mtech-${m.code}`} value={m.code}>
+                          {m.code} - {m.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    {branches && branches.length > 0 && (
+                      <optgroup label="Campus Configured Branches">
+                        {branches.map((b) => (
+                          <option key={`rep-campus-${b}`} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </div>
 

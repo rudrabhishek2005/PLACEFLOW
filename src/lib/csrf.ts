@@ -143,18 +143,33 @@ export function validateCsrfRequest(request: Request): { valid: boolean; error?:
   return { valid: true };
 }
 
+function isCsrfCookieSecure(request?: Request): boolean {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  if (process.env.ENFORCE_HTTPS === "true") return true;
+  if (request) {
+    const proto = request.headers.get("x-forwarded-proto");
+    if (proto === "https") return true;
+    if (proto === "http") return false;
+    const url = request.url || "";
+    if (url.startsWith("https://")) return true;
+    if (url.startsWith("http://")) return false;
+  }
+  return false;
+}
+
 /**
  * Attaches the CSRF token cookie to an outgoing response.
  * Note: httpOnly is set to `false` specifically so client-side JavaScript
  * can read the token and attach it to outgoing fetch/XHR 'x-csrf-token' request headers.
  */
-export function setCsrfCookie(response: NextResponse, csrfToken: string) {
-  const isProduction = process.env.NODE_ENV === "production";
+export function setCsrfCookie(response: NextResponse, csrfToken: string, request?: Request) {
+  const isSecure = isCsrfCookieSecure(request);
   response.cookies.set(CSRF_COOKIE_NAME, csrfToken, {
     path: "/",
-    maxAge: 7 * 24 * 60 * 60, // 7 days (matches refresh session lifetime)
+    maxAge: 30 * 24 * 60 * 60, // 30 days (matches refresh session lifetime)
     httpOnly: false, // Must be readable by client JS for double-submit header attachment
-    secure: isProduction, // HTTPS only in production
-    sameSite: "strict", // Strict cross-site boundary protection
+    secure: isSecure,
+    sameSite: "lax",
   });
 }

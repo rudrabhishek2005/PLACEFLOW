@@ -121,7 +121,9 @@ export async function secureFetch(
 
         if (typeof window !== "undefined") {
           const currentPath = window.location.pathname;
-          if (!currentPath.startsWith("/login")) {
+          const hasLocalSession = Boolean(localStorage.getItem("placeflow_user"));
+          // Only redirect if explicitly rejected (401/403) and no local session is active
+          if (!currentPath.startsWith("/login") && !hasLocalSession && [401, 403].includes(refreshRes.status)) {
             window.location.href = `/login?from=${encodeURIComponent(currentPath)}`;
           }
         }

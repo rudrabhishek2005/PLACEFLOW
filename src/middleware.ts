@@ -38,7 +38,13 @@ export function middleware(request: NextRequest) {
     // Role-based route guard
     if (userCookie?.value) {
       try {
-        const userData = JSON.parse(userCookie.value);
+        let rawVal = userCookie.value;
+        if (rawVal.startsWith("%") || rawVal.includes("%22") || rawVal.includes("%7B")) {
+          try {
+            rawVal = decodeURIComponent(rawVal);
+          } catch {}
+        }
+        const userData = JSON.parse(rawVal);
 
         if (isSuperAdminRoute && userData.role !== "SUPER_ADMIN") {
           return NextResponse.redirect(new URL("/login", request.url));
@@ -48,9 +54,11 @@ export function middleware(request: NextRequest) {
           return NextResponse.redirect(new URL("/login", request.url));
         }
       } catch {
-        // Corrupted cookie, force re-login
-        const loginUrl = new URL("/login", request.url);
-        return NextResponse.redirect(loginUrl);
+        // If cookie parsing failed but access token is present, let request proceed to /api/auth/me
+        if (!accessToken?.value) {
+          const loginUrl = new URL("/login", request.url);
+          return NextResponse.redirect(loginUrl);
+        }
       }
     }
   }

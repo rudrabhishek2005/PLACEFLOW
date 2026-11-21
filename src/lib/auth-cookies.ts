@@ -26,8 +26,8 @@ export const AUTH_COOKIE_NAMES = {
 } as const;
 
 export const TOKEN_EXPIRY = {
-  ACCESS_TOKEN_SECONDS: 15 * 60, // 15 minutes (short-lived)
-  REFRESH_TOKEN_SECONDS: 7 * 24 * 60 * 60, // 7 days (long-lived)
+  ACCESS_TOKEN_SECONDS: 24 * 60 * 60, // 24 hours (prevents premature session drop on refresh)
+  REFRESH_TOKEN_SECONDS: 30 * 24 * 60 * 60, // 30 days (long-lived persistent session)
 } as const;
 
 export interface SetAuthCookiesParams {
@@ -47,48 +47,80 @@ export interface SetAuthCookiesParams {
 }
 
 /**
+ * Determines whether cookies should have the Secure flag.
+ *
+ * CRITICAL FIX FOR REFRESH LOGOUT BUG:
+ * Modern browsers (Chrome, Edge, Firefox, Safari) strictly reject and block any cookie
+ * carrying the 'Secure' attribute if it is received over an unencrypted HTTP connection.
+ * When running in production on an IP (e.g. EC2 51.21.134.35) or local network without SSL,
+ * setting 'secure: true' causes the browser to instantly drop all auth cookies.
+ * Consequently, on page refresh, no cookies are sent and the user gets logged out.
+ *
+ * We therefore dynamically check whether the connection is truly HTTPS before setting 'secure: true'.
+ */
+export function isCookieSecure(request?: Request): boolean {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  if (process.env.ENFORCE_HTTPS === "true") return true;
+
+  if (request) {
+    const proto = request.headers.get("x-forwarded-proto");
+    if (proto === "https") return true;
+    if (proto === "http") return false;
+    const url = request.url || "";
+    if (url.startsWith("https://")) return true;
+    if (url.startsWith("http://")) return false;
+  }
+
+  return false;
+}
+
+/**
  * Sets secure authentication cookies on the outgoing HTTP response.
  */
-export function setAuthCookies(response: NextResponse, params: SetAuthCookiesParams) {
-  const isProduction = process.env.NODE_ENV === "production";
+export function setAuthCookies(
+  response: NextResponse,
+  params: SetAuthCookiesParams,
+  request?: Request
+) {
+  const isSecure = isCookieSecure(request);
 
-  // 1. Short-Lived Access Token Cookie
-  // - httpOnly: Prevents JavaScript access (XSS mitigation)
-  // - path: '/' needed across all protected API requests
+  // 1. Primary Access Token Cookie
+  // - path: '/' so it is automatically included in authenticated API calls and page renders
   response.cookies.set(AUTH_COOKIE_NAMES.ACCESS_TOKEN, params.accessToken, {
     path: "/",
     maxAge: TOKEN_EXPIRY.ACCESS_TOKEN_SECONDS,
     httpOnly: true,
-    secure: isProduction,
+    secure: isSecure,
     sameSite: "lax",
   });
 
   // 2. Long-Lived Refresh Token Cookie
-  // - httpOnly: Prevents JavaScript access
-  // - path: Scoped specifically to '/api/auth/refresh' so it is never sent on arbitrary API requests
+  // - path: '/' so that /api/auth/me and /api/auth/refresh can both seamlessly rotate tokens
   response.cookies.set(AUTH_COOKIE_NAMES.REFRESH_TOKEN, params.refreshToken, {
-    path: "/api/auth/refresh",
+    path: "/",
     maxAge: TOKEN_EXPIRY.REFRESH_TOKEN_SECONDS,
     httpOnly: true,
-    secure: isProduction,
+    secure: isSecure,
     sameSite: "lax",
   });
 
   // 3. CSRF Token Cookie (Double Submit Pattern)
   if (params.csrfToken) {
-    setCsrfCookie(response, params.csrfToken);
+    setCsrfCookie(response, params.csrfToken, request);
   }
 
-  // 4. Non-sensitive User Session Cookie for Frontend UI State
+  // 4. User Session Cookie for Frontend & Middleware State
   if (params.user) {
+    const serializedUser = encodeURIComponent(JSON.stringify(params.user));
     response.cookies.set(
       AUTH_COOKIE_NAMES.USER_SESSION,
-      JSON.stringify(params.user),
+      serializedUser,
       {
         path: "/",
         maxAge: TOKEN_EXPIRY.REFRESH_TOKEN_SECONDS,
-        httpOnly: false, // Accessible to client-side UI components for rendering name/role/avatar
-        secure: isProduction,
+        httpOnly: false, // Accessible to client-side UI components
+        secure: isSecure,
         sameSite: "lax",
       }
     );
@@ -99,55 +131,42 @@ export function setAuthCookies(response: NextResponse, params: SetAuthCookiesPar
  * Clears all authentication and session cookies on logout or session revocation.
  */
 export function clearAuthCookies(response: NextResponse) {
-  const isProduction = process.env.NODE_ENV === "production";
+  const cookieOptions = {
+    expires: new Date(0),
+    maxAge: 0,
+    sameSite: "lax" as const,
+  };
 
   // Expire Access Token
   response.cookies.set(AUTH_COOKIE_NAMES.ACCESS_TOKEN, "", {
+    ...cookieOptions,
     path: "/",
-    expires: new Date(0),
-    maxAge: 0,
     httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
   });
 
-  // Expire Refresh Token (must match exact scoped path '/api/auth/refresh')
+  // Expire Refresh Token at root and scoped paths
   response.cookies.set(AUTH_COOKIE_NAMES.REFRESH_TOKEN, "", {
+    ...cookieOptions,
+    path: "/",
+    httpOnly: true,
+  });
+  response.cookies.set(AUTH_COOKIE_NAMES.REFRESH_TOKEN, "", {
+    ...cookieOptions,
     path: "/api/auth/refresh",
-    expires: new Date(0),
-    maxAge: 0,
     httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-  });
-
-  // Also clear root path refresh token if any legacy cookie existed
-  response.cookies.set(AUTH_COOKIE_NAMES.REFRESH_TOKEN, "", {
-    path: "/",
-    expires: new Date(0),
-    maxAge: 0,
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
   });
 
   // Expire User Session Cookie
   response.cookies.set(AUTH_COOKIE_NAMES.USER_SESSION, "", {
+    ...cookieOptions,
     path: "/",
-    expires: new Date(0),
-    maxAge: 0,
     httpOnly: false,
-    secure: isProduction,
-    sameSite: "lax",
   });
 
   // Expire CSRF Cookie
   response.cookies.set(AUTH_COOKIE_NAMES.CSRF_TOKEN, "", {
+    ...cookieOptions,
     path: "/",
-    expires: new Date(0),
-    maxAge: 0,
     httpOnly: false,
-    secure: isProduction,
-    sameSite: "lax",
   });
 }

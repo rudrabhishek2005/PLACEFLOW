@@ -46,13 +46,20 @@ import {
   FileText,
   Columns,
   Clock,
+  ChevronDown,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
+  exportStudentsBranchWiseToExcel,
   downloadSampleExcelTemplate,
   parseExcelOrCsvFile,
   ParsedStudentInput,
 } from "@/lib/excel";
+import {
+  BTECH_BRANCHES,
+  MTECH_BRANCHES,
+  matchesBranchFilter,
+} from "@/lib/branches";
 import { PlacementReportModal } from "@/components/placement-report-modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
@@ -97,6 +104,8 @@ function StudentsDirectoryContent() {
   const [sortOption, setSortOption] = useState("rollNo_asc");
   const [searchField, setSearchField] = useState<"all" | "rollNo" | "name">("all");
   const [isColumnsModalOpen, setIsColumnsModalOpen] = useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Column Visibility matching Haveloc Table
   const [visibleCols, setVisibleCols] = useState({
@@ -165,7 +174,7 @@ function StudentsDirectoryContent() {
         }
       }
 
-      const matchesBranch = selectedBranch === "ALL" || student.branch === selectedBranch;
+      const matchesBranch = matchesBranchFilter(student.branch, selectedBranch);
       const matchesPlaced =
         placedFilter === "ALL" ||
         (placedFilter === "PLACED" && student.isPlaced) ||
@@ -211,6 +220,59 @@ function StudentsDirectoryContent() {
   const placedStudentsCount = campusStudents.filter((s) => s.isPlaced).length;
   const unplacedStudentsCount = totalStudentsCount - placedStudentsCount;
   const frozenStudentsCount = campusStudents.filter((s) => s.isFrozen).length;
+
+  const registeredBranches = activeTenant.branches || [];
+  const otherCampusBranches = registeredBranches.filter(
+    (b) => !BTECH_BRANCHES.some((x) => x.code === b) && !MTECH_BRANCHES.some((x) => x.code === b)
+  );
+
+  const handleDownloadFiltered = async (format: "xlsx" | "csv" = "xlsx") => {
+    setIsExporting(true);
+    setIsExportMenuOpen(false);
+    try {
+      if (format === "csv") {
+        window.location.href = `/api/students/export?tenantId=${activeTenant.id}&branch=${encodeURIComponent(selectedBranch)}&batch=${encodeURIComponent(batchYearFilter)}&status=${encodeURIComponent(placedFilter)}&cgpa=${encodeURIComponent(cgpaFilter !== "ALL" ? cgpaFilter.replace("+", "") : "")}&format=csv`;
+        toast.success(`Exporting ${filteredStudents.length} candidates as CSV...`);
+        return;
+      }
+      const branchTitle = selectedBranch !== "ALL" ? `${selectedBranch} Candidates` : "Filtered Students";
+      const sanitizedBranch = selectedBranch !== "ALL" ? `_${selectedBranch.replace(/[^a-zA-Z0-9_-]/g, "_")}` : "";
+      const dateStamp = new Date().toISOString().split("T")[0];
+      await exportStudentsToExcel(
+        filteredStudents,
+        activeTenant.name,
+        branchTitle,
+        `${activeTenant.name.replace(/[^a-zA-Z0-9_-]/g, "_")}${sanitizedBranch}_Students_${dateStamp}.xlsx`
+      );
+      toast.success(`Successfully exported ${filteredStudents.length} student records!`);
+    } catch (err: any) {
+      console.error("Export error:", err);
+      toast.error("Failed to export students: " + err.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDownloadBranchWiseMultiSheet = async () => {
+    setIsExporting(true);
+    setIsExportMenuOpen(false);
+    try {
+      const cohort = selectedBranch === "ALL" ? campusStudents : filteredStudents;
+      await exportStudentsBranchWiseToExcel(cohort, activeTenant.name);
+      toast.success(`Exported branch-wise workbook across all branches!`);
+    } catch (err: any) {
+      console.error("Branch-wise export error:", err);
+      toast.error("Failed to generate branch-wise workbook: " + err.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDownloadMasterRoster = () => {
+    setIsExportMenuOpen(false);
+    window.location.href = `/api/students/export?tenantId=${activeTenant.id}&format=xlsx`;
+    toast.success(`Downloading master university roster...`);
+  };
 
   // Handle single student freeze submit
   const handleConfirmSingleFreeze = async () => {
@@ -488,17 +550,106 @@ function StudentsDirectoryContent() {
             <Columns className="w-3.5 h-3.5 mr-1" /> Columns
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              window.location.href = `/api/students/export?tenantId=${activeTenant.id}&format=xlsx`;
-            }}
-            className="p-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs"
-            title="Download Excel Roster"
-          >
-            <Download className="w-4 h-4" />
-          </Button>
+          {/* Export Dropdown Menu with Branch-Wise & Multi-Sheet Options */}
+          <div className="relative">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isExporting}
+              onClick={() => setIsExportMenuOpen((prev) => !prev)}
+              className="text-xs rounded-xl border-border hover:bg-muted font-semibold gap-1.5 shadow-2xs"
+              title="Download Data / Branch-Wise Excel"
+            >
+              {isExporting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-primary" />
+              )}
+              <span>Export</span>
+              <ChevronDown className={`w-3 h-3 text-muted-foreground transition-transform ${isExportMenuOpen ? "rotate-180" : ""}`} />
+            </Button>
+
+            {isExportMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsExportMenuOpen(false)}
+                />
+                <div className="absolute right-0 mt-1.5 w-72 rounded-2xl bg-card border border-border shadow-xl p-2 z-50 text-xs space-y-1 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                    Export Options ({filteredStudents.length} of {campusStudents.length})
+                  </div>
+
+                  {/* Option 1: Current Filtered View */}
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadFiltered("xlsx")}
+                    className="w-full text-left p-2 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors flex items-start gap-2.5 group cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-foreground group-hover:text-primary">
+                        {selectedBranch !== "ALL"
+                          ? `Download ${selectedBranch} Students (.xlsx)`
+                          : `Download Filtered Roster (.xlsx)`}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Exports {filteredStudents.length} student records matching active filters
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Option 2: Branch-Wise Multi-Sheet Workbook */}
+                  <button
+                    type="button"
+                    onClick={handleDownloadBranchWiseMultiSheet}
+                    className="w-full text-left p-2 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors flex items-start gap-2.5 group cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-foreground group-hover:text-primary">
+                        Branch-Wise Workbook (.xlsx)
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Generates separate worksheet tab for each B.Tech &amp; M.Tech branch
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Option 3: Master Roster */}
+                  <button
+                    type="button"
+                    onClick={handleDownloadMasterRoster}
+                    className="w-full text-left p-2 rounded-xl hover:bg-muted transition-colors flex items-start gap-2.5 group cursor-pointer"
+                  >
+                    <Users className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-foreground">
+                        All Campus Students ({campusStudents.length})
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Unfiltered university-wide student database (.xlsx)
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Option 4: CSV Export */}
+                  <div className="pt-1 border-t border-border mt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadFiltered("csv")}
+                      className="w-full text-left p-2 rounded-xl hover:bg-muted transition-colors flex items-center justify-between text-muted-foreground hover:text-foreground text-[11px] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <FileText className="w-3.5 h-3.5" /> Export Filtered as CSV
+                      </span>
+                      <span className="font-mono text-[10px]">.csv</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
 
           <Button
             onClick={() => setIsImportModalOpen(true)}
@@ -528,11 +679,51 @@ function StudentsDirectoryContent() {
           onChange={(e) => setSelectedBranch(e.target.value)}
           className="px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground outline-hidden font-semibold shrink-0 cursor-pointer"
         >
-          <option value="ALL">Branch: All</option>
-          {activeTenant.branches.map((b) => (
-            <option key={b} value={b}>{b}</option>
-          ))}
+          <option value="ALL">Branch: All ({campusStudents.length})</option>
+          <optgroup label="Degree Level Filters">
+            <option value="DEGREE:BTECH">All B.Tech Programs</option>
+            <option value="DEGREE:MTECH">All M.Tech Programs</option>
+          </optgroup>
+          <optgroup label="B.Tech Branches (Undergraduate)">
+            {BTECH_BRANCHES.map((b) => (
+              <option key={b.code} value={b.code}>
+                {b.code} - {b.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="M.Tech Branches (Postgraduate)">
+            {MTECH_BRANCHES.map((b) => (
+              <option key={b.code} value={b.code}>
+                {b.code} - {b.name}
+              </option>
+            ))}
+          </optgroup>
+          {otherCampusBranches.length > 0 && (
+            <optgroup label="Campus Registered Branches">
+              {otherCampusBranches.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
+
+        {/* Quick Branch-Wise Download Pill when a branch or degree filter is active */}
+        {selectedBranch !== "ALL" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isExporting}
+            onClick={() => handleDownloadFiltered("xlsx")}
+            className="h-7 px-3 rounded-full text-xs font-semibold gap-1.5 text-primary border-primary/40 bg-primary/10 hover:bg-primary/20 shrink-0 shadow-2xs cursor-pointer"
+            title={`Download ${selectedBranch} candidates`}
+          >
+            <Download className="w-3 h-3" />
+            <span>Download {selectedBranch} ({filteredStudents.length})</span>
+          </Button>
+        )}
 
         <select
           value={cgpaFilter}

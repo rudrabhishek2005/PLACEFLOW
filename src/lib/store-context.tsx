@@ -61,7 +61,7 @@ const DEFAULT_STUDENT: StudentData = {
 
 interface AppStateContextType {
   currentUser: AuthenticatedUser | null;
-  setCurrentUser: (user: AuthenticatedUser | null) => void;
+  setCurrentUser: React.Dispatch<React.SetStateAction<AuthenticatedUser | null>>;
   currentRole: CurrentUserRole | null;
   currentTenantId: string | null;
   setCurrentTenantId: (tenantId: string) => void;
@@ -106,7 +106,56 @@ interface AppStateContextType {
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(null);
+  // Synchronously initialize currentUser from localStorage / cookie to prevent unauthenticated flicker on refresh
+  const [currentUser, setCurrentUserState] = useState<AuthenticatedUser | null>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("placeflow_user");
+        if (stored) {
+          return JSON.parse(stored);
+        }
+      } catch {}
+      try {
+        const match = document.cookie.match(/(^|;\s*)placeflow_user=([^;]+)/);
+        if (match) {
+          let val = match[2];
+          if (val.startsWith("%") || val.includes("%22") || val.includes("%7B")) {
+            try {
+              val = decodeURIComponent(val);
+            } catch {}
+          }
+          return JSON.parse(val);
+        }
+      } catch {}
+    }
+    return null;
+  });
+
+  const setCurrentUser: React.Dispatch<React.SetStateAction<AuthenticatedUser | null>> = useCallback(
+    (userOrUpdater) => {
+      setCurrentUserState((prev) => {
+        const nextUser = typeof userOrUpdater === "function" ? (userOrUpdater as any)(prev) : userOrUpdater;
+        if (typeof window !== "undefined") {
+          if (nextUser) {
+            try {
+              const serialized = JSON.stringify(nextUser);
+              localStorage.setItem("placeflow_user", serialized);
+              const cookieVal = encodeURIComponent(serialized);
+              document.cookie = `placeflow_user=${cookieVal}; path=/; max-age=2592000; SameSite=Lax`;
+            } catch {}
+          } else {
+            try {
+              localStorage.removeItem("placeflow_user");
+              document.cookie = "placeflow_user=; path=/; max-age=0; SameSite=Lax";
+              document.cookie = "placeflow_access_token=; path=/; max-age=0; SameSite=Lax";
+            } catch {}
+          }
+        }
+        return nextUser;
+      });
+    },
+    []
+  );
   const [selectedTenantId, setSelectedTenantIdState] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("placeflow_active_tenant_id") || null;
@@ -432,8 +481,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     };
 
   const logout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {}
     setCurrentUser(null);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("placeflow_user");
+        localStorage.removeItem("placeflow_cache_tenants");
+        localStorage.removeItem("placeflow_cache_drives");
+        localStorage.removeItem("placeflow_cache_students");
+        localStorage.removeItem("placeflow_cache_applications");
+        localStorage.removeItem("placeflow_cache_notifs");
+        document.cookie = "placeflow_user=; path=/; max-age=0; SameSite=Lax";
+        document.cookie = "placeflow_access_token=; path=/; max-age=0; SameSite=Lax";
+      } catch {}
+    }
     window.location.href = "/login";
   };
 

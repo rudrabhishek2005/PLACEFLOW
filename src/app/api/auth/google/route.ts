@@ -120,21 +120,25 @@ export async function POST(request: Request) {
       redirectUrl: "/admin",
     });
 
-    setAuthCookies(response, {
-      accessToken,
-      refreshToken,
-      csrfToken,
-      user: {
-        id: activeUser.id,
-        name: activeUser.name,
-        email: activeUser.email,
-        role: activeUser.role,
-        status: activeUser.status,
-        mustChangePassword: activeUser.mustChangePassword,
-        tenantId: activeUser.tenantId,
-        twoFactorEnabled: activeUser.twoFactorEnabled,
+    setAuthCookies(
+      response,
+      {
+        accessToken,
+        refreshToken,
+        csrfToken,
+        user: {
+          id: activeUser.id,
+          name: activeUser.name,
+          email: activeUser.email,
+          role: activeUser.role,
+          status: activeUser.status,
+          mustChangePassword: activeUser.mustChangePassword,
+          tenantId: activeUser.tenantId,
+          twoFactorEnabled: activeUser.twoFactorEnabled,
+        },
       },
-    });
+      request
+    );
 
     return response;
   } catch (error: any) {

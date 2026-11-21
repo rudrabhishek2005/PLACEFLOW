@@ -176,21 +176,25 @@ export async function POST(request: Request) {
     });
 
     // Set updated cookies with strict security flags
-    setAuthCookies(response, {
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      csrfToken,
-      user: {
-        id: updatedUser.id,
-        name: updatedUser.name,
-        email: updatedUser.email,
-        role: updatedUser.role,
-        status: updatedUser.status,
-        mustChangePassword: false,
-        tenantId: updatedUser.tenantId,
-        twoFactorEnabled: updatedUser.twoFactorEnabled,
+    setAuthCookies(
+      response,
+      {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        csrfToken,
+        user: {
+          id: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          role: updatedUser.role,
+          status: updatedUser.status,
+          mustChangePassword: false,
+          tenantId: updatedUser.tenantId,
+          twoFactorEnabled: updatedUser.twoFactorEnabled,
+        },
       },
-    });
+      request
+    );
 
     return response;
   } catch (error: any) {

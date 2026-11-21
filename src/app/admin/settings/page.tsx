@@ -27,6 +27,7 @@ import {
   Moon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BTECH_BRANCHES, MTECH_BRANCHES } from "@/lib/branches";
 
 export default function CollegeSettingsPage() {
   const { activeTenant, updateTenantSettings } = useAppState();
@@ -109,6 +110,24 @@ export default function CollegeSettingsPage() {
 
   const handleRemoveBranch = (br: string) => {
     setBranches(branches.filter((b) => b !== br));
+  };
+
+  const handleAddAllBTech = () => {
+    const codes = BTECH_BRANCHES.map((b) => b.code);
+    const combined = Array.from(new Set([...branches, ...codes]));
+    setBranches(combined);
+  };
+
+  const handleAddAllMTech = () => {
+    const codes = MTECH_BRANCHES.map((b) => b.code);
+    const combined = Array.from(new Set([...branches, ...codes]));
+    setBranches(combined);
+  };
+
+  const handleAddAllEngineering = () => {
+    const codes = [...BTECH_BRANCHES.map((b) => b.code), ...MTECH_BRANCHES.map((b) => b.code)];
+    const combined = Array.from(new Set([...branches, ...codes]));
+    setBranches(combined);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -394,6 +413,38 @@ export default function CollegeSettingsPage() {
               />
               <Button type="button" variant="outline" onClick={handleAddBranch} className="text-xs gap-1">
                 <Plus className="w-3.5 h-3.5" /> Add Branch
+              </Button>
+            </div>
+
+            {/* Quick-add Engineering presets */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] font-semibold text-muted-foreground mr-1">Quick Presets:</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddAllBTech}
+                className="h-7 text-[11px] px-2.5 rounded-lg border-primary/20 text-primary hover:bg-primary/10 cursor-pointer"
+              >
+                + All B.Tech ({BTECH_BRANCHES.length})
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddAllMTech}
+                className="h-7 text-[11px] px-2.5 rounded-lg border-primary/20 text-primary hover:bg-primary/10 cursor-pointer"
+              >
+                + All M.Tech ({MTECH_BRANCHES.length})
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddAllEngineering}
+                className="h-7 text-[11px] px-2.5 rounded-lg bg-primary/10 text-primary border-primary/30 hover:bg-primary/20 font-semibold cursor-pointer"
+              >
+                + All Engineering ({BTECH_BRANCHES.length + MTECH_BRANCHES.length})
               </Button>
             </div>
 

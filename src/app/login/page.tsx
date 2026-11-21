@@ -111,6 +111,14 @@ export default function LoginPage() {
       }
 
       setCurrentUser(data.user);
+      if (typeof window !== "undefined") {
+        try {
+          const serialized = JSON.stringify(data.user);
+          localStorage.setItem("placeflow_user", serialized);
+          const cookieVal = encodeURIComponent(serialized);
+          document.cookie = `placeflow_user=${cookieVal}; path=/; max-age=2592000; SameSite=Lax`;
+        } catch {}
+      }
       refreshData().catch((refreshErr) => {
         console.warn("Background data refresh deferred:", refreshErr);
       });
@@ -146,6 +154,14 @@ export default function LoginPage() {
       }
 
       setCurrentUser(data.user);
+      if (typeof window !== "undefined") {
+        try {
+          const serialized = JSON.stringify(data.user);
+          localStorage.setItem("placeflow_user", serialized);
+          const cookieVal = encodeURIComponent(serialized);
+          document.cookie = `placeflow_user=${cookieVal}; path=/; max-age=2592000; SameSite=Lax`;
+        } catch {}
+      }
       refreshData().catch((refreshErr) => {
         console.warn("Background data refresh deferred:", refreshErr);
       });
