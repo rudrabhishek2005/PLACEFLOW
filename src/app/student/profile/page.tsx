@@ -44,12 +44,14 @@ import { secureFetch } from "@/lib/api-client";
 import { downloadFile } from "@/lib/download";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
+import { BTECH_BRANCHES, MTECH_BRANCHES } from "@/lib/branches";
 
 export default function StudentProfilePage() {
   const { activeStudent, updateStudentProfile, refreshData } = useAppState();
 
   const [name, setName] = useState(activeStudent.name);
   const [phone, setPhone] = useState(activeStudent.phone || "");
+  const [branch, setBranch] = useState(activeStudent.branch || "CSE");
   const [activeBacklogs, setActiveBacklogs] = useState(activeStudent.activeBacklogs.toString());
   
   // 10th Standard Academic Details
@@ -92,6 +94,7 @@ export default function StudentProfilePage() {
     if (activeStudent) {
       setName(activeStudent.name || "");
       setPhone(activeStudent.phone || "");
+      setBranch(activeStudent.branch || "CSE");
       setActiveBacklogs(activeStudent.activeBacklogs !== undefined ? activeStudent.activeBacklogs.toString() : "0");
       setTenthPercentage(
         activeStudent.tenthPercentage !== null && activeStudent.tenthPercentage !== undefined
@@ -129,6 +132,7 @@ export default function StudentProfilePage() {
     activeStudent.id,
     activeStudent.name,
     activeStudent.phone,
+    activeStudent.branch,
     activeStudent.tenthPercentage,
     activeStudent.tenthSchool,
     activeStudent.tenthBoard,
@@ -372,6 +376,7 @@ export default function StudentProfilePage() {
     try {
       await updateStudentProfile(activeStudent.id, {
         name: name.trim(),
+        branch: branch.trim(),
         phone: phone.trim() || null,
         activeBacklogs: parseInt(activeBacklogs) || 0,
         tenthPercentage: tenthPercentage.trim() !== "" ? parseFloat(tenthPercentage) : null,
@@ -956,15 +961,38 @@ export default function StudentProfilePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="branch" className="text-xs font-semibold">
-                    Branch / Specialization
+                  <Label htmlFor="branch" className="text-xs font-semibold flex items-center justify-between">
+                    <span>Branch / Specialization</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">Select your engineering program</span>
                   </Label>
-                  <Input
+                  <select
                     id="branch"
-                    value={activeStudent.branch}
-                    disabled
-                    className="bg-muted font-bold text-xs cursor-not-allowed"
-                  />
+                    value={branch}
+                    onChange={(e) => setBranch(e.target.value)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs focus:outline-none focus:ring-1 focus:ring-ring font-medium"
+                  >
+                    <optgroup label="B.Tech Branches (Undergraduate)">
+                      {BTECH_BRANCHES.map((b) => (
+                        <option key={b.code} value={b.code}>
+                          {b.code} — {b.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="M.Tech Branches (Postgraduate)">
+                      {MTECH_BRANCHES.map((b) => (
+                        <option key={b.code} value={b.code}>
+                          {b.code} — {b.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    {branch &&
+                      !BTECH_BRANCHES.some((b) => b.code === branch) &&
+                      !MTECH_BRANCHES.some((b) => b.code === branch) && (
+                        <optgroup label="Other / Custom Branch">
+                          <option value={branch}>{branch}</option>
+                        </optgroup>
+                      )}
+                  </select>
                 </div>
 
                 <div className="space-y-1.5">

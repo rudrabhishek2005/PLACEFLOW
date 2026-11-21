@@ -747,16 +747,34 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studentId, ...updates }),
       });
-      if (!res.ok && previous) {
-        setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        if (previous) {
+          setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
+        }
+        throw new Error(errJson?.error || "Failed to update student profile.");
       } else {
         const json = await res.json().catch(() => null);
         if (json?.profile) {
+          setStudents((prev) =>
+            prev.map((s) =>
+              s.id === studentId
+                ? {
+                    ...s,
+                    ...updates,
+                    ...json.profile,
+                    name: updates.name !== undefined ? updates.name : (json.user?.name || s.name),
+                    email: updates.email !== undefined ? updates.email : (json.user?.email || s.email),
+                  }
+                : s
+            )
+          );
           setCurrentUser((prev: any) => {
             if (!prev || prev.id !== studentId) return prev;
             return {
               ...prev,
-              name: updates.name || prev.name,
+              name: updates.name || json.user?.name || prev.name,
+              email: updates.email || json.user?.email || prev.email,
               studentProfile: {
                 ...(prev.studentProfile || {}),
                 ...json.profile,
@@ -771,6 +789,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (previous) {
         setStudents((prev) => prev.map((s) => (s.id === studentId ? previous! : s)));
       }
+      throw e;
     }
   };
 

@@ -328,6 +328,7 @@ export async function PATCH(request: Request) {
     const {
       studentId,
       name,
+      email,
       rollNo,
       phone,
       branch,
@@ -350,6 +351,9 @@ export async function PATCH(request: Request) {
       linkedInUrl,
       githubUrl,
       portfolioUrl,
+      isPlaced,
+      placedCompany,
+      placedPackageLpa,
     } = body;
 
     if (!studentId) {
@@ -406,10 +410,27 @@ export async function PATCH(request: Request) {
       }
     }
 
-    if (name) {
+    // Check email uniqueness if email is changed
+    if (email && email.trim() !== "") {
+      const trimmedEmail = email.toLowerCase().trim();
+      const existingUser = await prisma.user.findFirst({
+        where: { email: trimmedEmail, NOT: { id: studentId } },
+      });
+      if (existingUser) {
+        return NextResponse.json(
+          { success: false, error: `Email ${trimmedEmail} is already registered to another user.` },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (name || email) {
+      const userDataToUpdate: any = {};
+      if (name) userDataToUpdate.name = name.trim();
+      if (email && email.trim() !== "") userDataToUpdate.email = email.toLowerCase().trim();
       await prisma.user.update({
         where: { id: studentId },
-        data: { name },
+        data: userDataToUpdate,
       });
     }
 
@@ -452,6 +473,9 @@ export async function PATCH(request: Request) {
         linkedInUrl: linkedInUrl !== undefined ? linkedInUrl : undefined,
         githubUrl: githubUrl !== undefined ? githubUrl : undefined,
         portfolioUrl: portfolioUrl !== undefined ? portfolioUrl : undefined,
+        isPlaced: isPlaced !== undefined ? Boolean(isPlaced) : undefined,
+        placedCompany: placedCompany !== undefined ? (placedCompany ? String(placedCompany).trim() : null) : undefined,
+        placedPackageLpa: parseNumOrNull(placedPackageLpa),
       },
       create: {
         userId: studentId,
@@ -476,10 +500,18 @@ export async function PATCH(request: Request) {
         linkedInUrl,
         githubUrl,
         portfolioUrl,
+        isPlaced: isPlaced !== undefined ? Boolean(isPlaced) : false,
+        placedCompany: placedCompany ? String(placedCompany).trim() : null,
+        placedPackageLpa: parseNumOrNull(placedPackageLpa),
       },
     });
 
-    return NextResponse.json({ success: true, profile: updatedProfile });
+    const updatedUser = await prisma.user.findUnique({
+      where: { id: studentId },
+      select: { id: true, name: true, email: true, role: true },
+    });
+
+    return NextResponse.json({ success: true, profile: updatedProfile, user: updatedUser });
   } catch (error: any) {
     console.error("Update Student Profile Error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

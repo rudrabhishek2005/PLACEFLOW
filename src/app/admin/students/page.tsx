@@ -47,6 +47,9 @@ import {
   Columns,
   Clock,
   ChevronDown,
+  Edit3,
+  Save,
+  BookOpen,
 } from "lucide-react";
 import {
   exportStudentsToExcel,
@@ -87,7 +90,17 @@ function StudentsDirectoryContent() {
   const searchParams = useSearchParams();
   const action = searchParams.get("action");
 
-  const { activeTenant, students, applications, bulkAddStudents, freezeStudent, bulkFreezeStudents, setSelectedStudentId } = useAppState();
+  const {
+    activeTenant,
+    students,
+    applications,
+    bulkAddStudents,
+    freezeStudent,
+    bulkFreezeStudents,
+    setSelectedStudentId,
+    updateStudentProfile,
+    refreshData,
+  } = useAppState();
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(action === "import");
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -122,6 +135,40 @@ function StudentsDirectoryContent() {
 
   // Student Info Modal state
   const [infoModalStudent, setInfoModalStudent] = useState<StudentData | null>(null);
+
+  // Edit Student Modal state (Direct TPO Edit)
+  const [editingStudent, setEditingStudent] = useState<StudentData | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    rollNo: "",
+    phone: "",
+    branch: "CSE",
+    batch: "2026",
+    gender: "Male",
+    cgpa: "0.00",
+    activeBacklogs: "0",
+    historyOfBacklogs: "0",
+    tenthPercentage: "",
+    tenthSchool: "",
+    tenthBoard: "",
+    tenthPassingYear: "",
+    twelfthPercentage: "",
+    twelfthCollege: "",
+    twelfthBoard: "",
+    twelfthPassingYear: "",
+    isPlaced: false,
+    placedCompany: "",
+    placedPackageLpa: "",
+    skills: "",
+    resumeUrl: "",
+    resumeName: "",
+    linkedInUrl: "",
+    githubUrl: "",
+    portfolioUrl: "",
+  });
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editFeedback, setEditFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Selection for bulk freeze / unfreeze
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
@@ -361,6 +408,134 @@ function StudentsDirectoryContent() {
       setIsBulkSendingCredentials(false);
       setIsBulkResendDialogOpen(false);
       setTimeout(() => setEmailFeedback(null), 8000);
+    }
+  };
+
+  // Direct TPO Edit student handlers
+  const handleOpenEditModal = (student: StudentData) => {
+    setEditingStudent(student);
+    setEditFeedback(null);
+    setEditForm({
+      name: student.name || "",
+      email: student.email || "",
+      rollNo: student.rollNo || "",
+      phone: student.phone || "",
+      branch: student.branch || "CSE",
+      batch: student.batch ? student.batch.toString() : "2026",
+      gender: student.gender || "Male",
+      cgpa: student.cgpa !== undefined ? student.cgpa.toFixed(2) : "0.00",
+      activeBacklogs: student.activeBacklogs !== undefined ? student.activeBacklogs.toString() : "0",
+      historyOfBacklogs: student.historyOfBacklogs !== undefined ? student.historyOfBacklogs.toString() : "0",
+      tenthPercentage:
+        student.tenthPercentage !== null && student.tenthPercentage !== undefined
+          ? student.tenthPercentage.toString()
+          : "",
+      tenthSchool: student.tenthSchool || "",
+      tenthBoard: student.tenthBoard || "",
+      tenthPassingYear: student.tenthPassingYear ? student.tenthPassingYear.toString() : "",
+      twelfthPercentage:
+        student.twelfthPercentage !== null && student.twelfthPercentage !== undefined
+          ? student.twelfthPercentage.toString()
+          : "",
+      twelfthCollege: student.twelfthCollege || "",
+      twelfthBoard: student.twelfthBoard || "",
+      twelfthPassingYear: student.twelfthPassingYear ? student.twelfthPassingYear.toString() : "",
+      isPlaced: Boolean(student.isPlaced),
+      placedCompany: student.placedCompany || "",
+      placedPackageLpa:
+        student.placedPackageLpa !== null && student.placedPackageLpa !== undefined
+          ? student.placedPackageLpa.toString()
+          : "",
+      skills: (student.skills || []).join(", "),
+      resumeUrl: student.resumeUrl || "",
+      resumeName: student.resumeName || "",
+      linkedInUrl: student.linkedInUrl || "",
+      githubUrl: student.githubUrl || "",
+      portfolioUrl: student.portfolioUrl || "",
+    });
+  };
+
+  const handleSaveStudentEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStudent) return;
+    setEditFeedback(null);
+
+    if (!editForm.name.trim()) {
+      setEditFeedback({ type: "error", text: "Student full name is required." });
+      return;
+    }
+    if (!editForm.email.trim()) {
+      setEditFeedback({ type: "error", text: "Student email is required." });
+      return;
+    }
+    if (!editForm.rollNo.trim()) {
+      setEditFeedback({ type: "error", text: "Roll number is required." });
+      return;
+    }
+
+    const parsedCgpa = parseFloat(editForm.cgpa);
+    if (isNaN(parsedCgpa) || parsedCgpa < 0 || parsedCgpa > 10) {
+      setEditFeedback({ type: "error", text: "CGPA must be a valid number between 0.00 and 10.00." });
+      return;
+    }
+
+    if (editForm.tenthPercentage.trim() !== "") {
+      const p10 = parseFloat(editForm.tenthPercentage);
+      if (isNaN(p10) || p10 < 0 || p10 > 100) {
+        setEditFeedback({ type: "error", text: "10th Percentage must be between 0.00% and 100.00%." });
+        return;
+      }
+    }
+    if (editForm.twelfthPercentage.trim() !== "") {
+      const p12 = parseFloat(editForm.twelfthPercentage);
+      if (isNaN(p12) || p12 < 0 || p12 > 100) {
+        setEditFeedback({ type: "error", text: "12th Percentage must be between 0.00% and 100.00%." });
+        return;
+      }
+    }
+
+    setIsSavingEdit(true);
+    try {
+      await updateStudentProfile(editingStudent.id, {
+        name: editForm.name.trim(),
+        email: editForm.email.toLowerCase().trim(),
+        rollNo: editForm.rollNo.trim(),
+        phone: editForm.phone.trim() || null,
+        branch: editForm.branch.trim(),
+        batch: parseInt(editForm.batch, 10) || 2026,
+        gender: editForm.gender,
+        cgpa: parsedCgpa,
+        activeBacklogs: parseInt(editForm.activeBacklogs, 10) || 0,
+        historyOfBacklogs: parseInt(editForm.historyOfBacklogs, 10) || 0,
+        tenthPercentage: editForm.tenthPercentage.trim() !== "" ? parseFloat(editForm.tenthPercentage) : null,
+        tenthSchool: editForm.tenthSchool.trim() || null,
+        tenthBoard: editForm.tenthBoard.trim() || null,
+        tenthPassingYear: editForm.tenthPassingYear.trim() !== "" ? parseInt(editForm.tenthPassingYear, 10) : null,
+        twelfthPercentage: editForm.twelfthPercentage.trim() !== "" ? parseFloat(editForm.twelfthPercentage) : null,
+        twelfthCollege: editForm.twelfthCollege.trim() || null,
+        twelfthBoard: editForm.twelfthBoard.trim() || null,
+        twelfthPassingYear: editForm.twelfthPassingYear.trim() !== "" ? parseInt(editForm.twelfthPassingYear, 10) : null,
+        isPlaced: editForm.isPlaced,
+        placedCompany: editForm.isPlaced ? (editForm.placedCompany.trim() || null) : null,
+        placedPackageLpa: editForm.isPlaced && editForm.placedPackageLpa.trim() !== "" ? parseFloat(editForm.placedPackageLpa) : null,
+        skills: editForm.skills
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        resumeUrl: editForm.resumeUrl.trim() || null,
+        resumeName: editForm.resumeName.trim() || null,
+        linkedInUrl: editForm.linkedInUrl.trim() || null,
+        githubUrl: editForm.githubUrl.trim() || null,
+        portfolioUrl: editForm.portfolioUrl.trim() || null,
+      });
+
+      toast.success(`Successfully updated profile for ${editForm.name}`);
+      setEditingStudent(null);
+    } catch (err: any) {
+      setEditFeedback({ type: "error", text: err.message || "Failed to save student details." });
+      toast.error(err.message || "Failed to save student details.");
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -1261,6 +1436,15 @@ function StudentsDirectoryContent() {
                           <Button
                             size="sm"
                             variant="outline"
+                            onClick={() => handleOpenEditModal(student)}
+                            title={`Directly edit profile details for ${student.name}`}
+                            className="h-7 text-[11px] px-2.5 gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold cursor-pointer"
+                          >
+                            <Edit3 className="w-3 h-3" /> Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
                             onClick={() => setInfoModalStudent(student)}
                             title="View student personal info, academic scores & resume"
                             className="h-7 text-[11px] px-2.5 gap-1 border-border text-foreground hover:border-primary hover:text-primary font-bold"
@@ -1843,6 +2027,18 @@ function StudentsDirectoryContent() {
                 <Button
                   size="sm"
                   variant="outline"
+                  onClick={() => {
+                    const target = infoModalStudent;
+                    setInfoModalStudent(null);
+                    handleOpenEditModal(target);
+                  }}
+                  className="h-8 text-xs font-semibold gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+                >
+                  <Edit3 className="w-3.5 h-3.5" /> Edit Details
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={() => handleResendCredentials(infoModalStudent)}
                   disabled={resendingStudentId === infoModalStudent.id}
                   className="h-8 text-xs font-semibold gap-1.5"
@@ -1977,6 +2173,458 @@ function StudentsDirectoryContent() {
         isLoading={isBulkSendingCredentials}
         onConfirm={handleBulkResendCredentials}
       />
+
+      {/* DIRECT STUDENT EDIT MODAL (TPO / ADMIN) */}
+      {editingStudent && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="w-full max-w-3xl border-border shadow-2xl animate-in zoom-in-95 bg-card max-h-[92vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <CardHeader className="p-5 border-b border-border bg-muted/30 shrink-0 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-bold flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                    <Edit3 className="w-4 h-4" />
+                  </div>
+                  <span>Edit Student Record</span>
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
+                    {editingStudent.rollNo}
+                  </span>
+                </CardTitle>
+                <CardDescription className="text-xs mt-1">
+                  Direct TPO editing for {editingStudent.name} ({editingStudent.email}). All modifications are persisted directly to PostgreSQL.
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setEditingStudent(null)}
+                className="h-8 w-8 p-0"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </CardHeader>
+
+            {/* Modal Scrollable Form */}
+            <form onSubmit={handleSaveStudentEdit} className="flex-1 flex flex-col overflow-hidden">
+              <CardContent className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+                {/* Feedback Banner */}
+                {editFeedback && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                      editFeedback.type === "success"
+                        ? "bg-primary/10 border-primary/20 text-primary font-medium"
+                        : "bg-destructive/10 border-destructive/20 text-destructive font-medium"
+                    }`}
+                  >
+                    {editFeedback.type === "success" ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{editFeedback.text}</span>
+                  </div>
+                )}
+
+                {/* 1. Basic & Contact Details */}
+                <div className="space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
+                    <Users className="w-3.5 h-3.5 text-primary" /> Personal &amp; Contact Details
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">
+                        Full Name <span className="text-destructive">*</span>
+                      </label>
+                      <Input
+                        value={editForm.name}
+                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        required
+                        className="h-8 text-xs font-medium"
+                        placeholder="e.g. John Doe"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">
+                        University Email <span className="text-destructive">*</span>
+                      </label>
+                      <Input
+                        type="email"
+                        value={editForm.email}
+                        onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                        required
+                        className="h-8 text-xs font-medium"
+                        placeholder="student@college.edu"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">
+                        Roll Number / ID <span className="text-destructive">*</span>
+                      </label>
+                      <Input
+                        value={editForm.rollNo}
+                        onChange={(e) => setEditForm({ ...editForm, rollNo: e.target.value })}
+                        required
+                        className="h-8 text-xs font-mono font-medium"
+                        placeholder="e.g. 21BCE1001"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Mobile Phone</label>
+                      <Input
+                        value={editForm.phone}
+                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                        className="h-8 text-xs font-mono"
+                        placeholder="+91 9876543210"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Gender</label>
+                      <select
+                        value={editForm.gender}
+                        onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+                        className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:outline-none focus:ring-1 focus:ring-ring font-medium"
+                      >
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                        <option value="Any">Prefer Not to Say</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. College Academics & Degree */}
+                <div className="space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
+                    <GraduationCap className="w-3.5 h-3.5 text-primary" /> Engineering Degree &amp; Scores
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="text-[11px] font-semibold text-foreground flex items-center justify-between">
+                        <span>Branch / Specialization</span>
+                        <span className="text-[10px] text-muted-foreground font-normal">All B.Tech &amp; M.Tech Programs</span>
+                      </label>
+                      <select
+                        value={editForm.branch}
+                        onChange={(e) => setEditForm({ ...editForm, branch: e.target.value })}
+                        className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:outline-none focus:ring-1 focus:ring-ring font-medium"
+                      >
+                        <optgroup label="B.Tech Branches (Undergraduate)">
+                          {BTECH_BRANCHES.map((b) => (
+                            <option key={b.code} value={b.code}>
+                              {b.code} — {b.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="M.Tech Branches (Postgraduate)">
+                          {MTECH_BRANCHES.map((b) => (
+                            <option key={b.code} value={b.code}>
+                              {b.code} — {b.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                        {editForm.branch &&
+                          !BTECH_BRANCHES.some((b) => b.code === editForm.branch) &&
+                          !MTECH_BRANCHES.some((b) => b.code === editForm.branch) && (
+                            <optgroup label="Other / Custom Branch">
+                              <option value={editForm.branch}>{editForm.branch}</option>
+                            </optgroup>
+                          )}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Graduation Batch Year</label>
+                      <select
+                        value={editForm.batch}
+                        onChange={(e) => setEditForm({ ...editForm, batch: e.target.value })}
+                        className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:outline-none focus:ring-1 focus:ring-ring font-medium"
+                      >
+                        {[2023, 2024, 2025, 2026, 2027, 2028, 2029].map((yr) => (
+                          <option key={yr} value={yr}>
+                            Class of {yr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground flex items-center justify-between">
+                        <span>Cumulative CGPA</span>
+                        <span className="text-[10px] text-primary font-bold">TPO Override</span>
+                      </label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="10"
+                        value={editForm.cgpa}
+                        onChange={(e) => setEditForm({ ...editForm, cgpa: e.target.value })}
+                        className="h-8 text-xs font-mono font-bold"
+                        placeholder="8.50"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Active Backlogs</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={editForm.activeBacklogs}
+                        onChange={(e) => setEditForm({ ...editForm, activeBacklogs: e.target.value })}
+                        className="h-8 text-xs font-mono"
+                        placeholder="0"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">History of Backlogs</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={editForm.historyOfBacklogs}
+                        onChange={(e) => setEditForm({ ...editForm, historyOfBacklogs: e.target.value })}
+                        className="h-8 text-xs font-mono"
+                        placeholder="0"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Pre-University (10th & 12th) Details */}
+                <div className="space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-primary" /> Pre-University &amp; Schooling Scores
+                  </div>
+                  {/* 10th Standard */}
+                  <div className="p-3 rounded-xl bg-muted/20 border border-border space-y-2">
+                    <span className="text-[11px] font-bold text-foreground block">10th Standard (Secondary)</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">10th Percentage (%)</label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="100"
+                          value={editForm.tenthPercentage}
+                          onChange={(e) => setEditForm({ ...editForm, tenthPercentage: e.target.value })}
+                          className="h-7 text-xs font-mono font-bold"
+                          placeholder="e.g. 92.5"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">School Name</label>
+                        <Input
+                          value={editForm.tenthSchool}
+                          onChange={(e) => setEditForm({ ...editForm, tenthSchool: e.target.value })}
+                          className="h-7 text-xs"
+                          placeholder="School Name"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">Board</label>
+                        <Input
+                          value={editForm.tenthBoard}
+                          onChange={(e) => setEditForm({ ...editForm, tenthBoard: e.target.value })}
+                          className="h-7 text-xs"
+                          placeholder="CBSE / ICSE / State"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">Passing Year</label>
+                        <Input
+                          type="number"
+                          value={editForm.tenthPassingYear}
+                          onChange={(e) => setEditForm({ ...editForm, tenthPassingYear: e.target.value })}
+                          className="h-7 text-xs font-mono"
+                          placeholder="2020"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 12th Standard */}
+                  <div className="p-3 rounded-xl bg-muted/20 border border-border space-y-2">
+                    <span className="text-[11px] font-bold text-foreground block">12th / Intermediate (Higher Secondary)</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">12th Percentage (%)</label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="100"
+                          value={editForm.twelfthPercentage}
+                          onChange={(e) => setEditForm({ ...editForm, twelfthPercentage: e.target.value })}
+                          className="h-7 text-xs font-mono font-bold"
+                          placeholder="e.g. 89.0"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">College Name</label>
+                        <Input
+                          value={editForm.twelfthCollege}
+                          onChange={(e) => setEditForm({ ...editForm, twelfthCollege: e.target.value })}
+                          className="h-7 text-xs"
+                          placeholder="Junior College"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">Board</label>
+                        <Input
+                          value={editForm.twelfthBoard}
+                          onChange={(e) => setEditForm({ ...editForm, twelfthBoard: e.target.value })}
+                          className="h-7 text-xs"
+                          placeholder="State / CBSE / ISC"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground">Passing Year</label>
+                        <Input
+                          type="number"
+                          value={editForm.twelfthPassingYear}
+                          onChange={(e) => setEditForm({ ...editForm, twelfthPassingYear: e.target.value })}
+                          className="h-7 text-xs font-mono"
+                          placeholder="2022"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Placement Status */}
+                <div className="space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-primary" /> Placement &amp; Offer Status
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Placement Status</label>
+                      <select
+                        value={editForm.isPlaced ? "PLACED" : "UNPLACED"}
+                        onChange={(e) => setEditForm({ ...editForm, isPlaced: e.target.value === "PLACED" })}
+                        className="w-full h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-xs focus:outline-none focus:ring-1 focus:ring-ring font-medium"
+                      >
+                        <option value="UNPLACED">Available / Seeking Placement</option>
+                        <option value="PLACED">Placed (Has Offer)</option>
+                      </select>
+                    </div>
+                    {editForm.isPlaced && (
+                      <>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-foreground">Placed Company</label>
+                          <Input
+                            value={editForm.placedCompany}
+                            onChange={(e) => setEditForm({ ...editForm, placedCompany: e.target.value })}
+                            className="h-8 text-xs font-semibold"
+                            placeholder="e.g. Google, Microsoft"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-foreground">Package CTC (LPA)</label>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            value={editForm.placedPackageLpa}
+                            onChange={(e) => setEditForm({ ...editForm, placedPackageLpa: e.target.value })}
+                            className="h-8 text-xs font-mono font-bold"
+                            placeholder="e.g. 14.5"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* 5. Professional & Links */}
+                <div className="space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 border-b border-border pb-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-primary" /> Skills, Resume &amp; Social Links
+                  </div>
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">
+                        Technical Skills <span className="text-muted-foreground font-normal">(comma-separated)</span>
+                      </label>
+                      <Input
+                        value={editForm.skills}
+                        onChange={(e) => setEditForm({ ...editForm, skills: e.target.value })}
+                        className="h-8 text-xs"
+                        placeholder="React, Node.js, Python, PostgreSQL, Docker"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-foreground">Resume Public URL</label>
+                        <Input
+                          value={editForm.resumeUrl}
+                          onChange={(e) => setEditForm({ ...editForm, resumeUrl: e.target.value })}
+                          className="h-8 text-xs font-mono"
+                          placeholder="https://.../resume.pdf"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-foreground">Resume File Name</label>
+                        <Input
+                          value={editForm.resumeName}
+                          onChange={(e) => setEditForm({ ...editForm, resumeName: e.target.value })}
+                          className="h-8 text-xs"
+                          placeholder="Resume_2026.pdf"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-foreground">LinkedIn URL</label>
+                        <Input
+                          value={editForm.linkedInUrl}
+                          onChange={(e) => setEditForm({ ...editForm, linkedInUrl: e.target.value })}
+                          className="h-8 text-xs font-mono"
+                          placeholder="https://linkedin.com/in/..."
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-foreground">GitHub URL</label>
+                        <Input
+                          value={editForm.githubUrl}
+                          onChange={(e) => setEditForm({ ...editForm, githubUrl: e.target.value })}
+                          className="h-8 text-xs font-mono"
+                          placeholder="https://github.com/..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+
+              {/* Modal Footer with Actions */}
+              <div className="p-4 border-t border-border bg-muted/20 flex items-center justify-between gap-3 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditingStudent(null)}
+                  disabled={isSavingEdit}
+                  className="h-8 text-xs font-semibold"
+                >
+                  Cancel
+                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={isSavingEdit}
+                    className="h-8 text-xs font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
+                  >
+                    {isSavingEdit ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Save className="w-3.5 h-3.5" />
+                    )}
+                    Save Student Details
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
