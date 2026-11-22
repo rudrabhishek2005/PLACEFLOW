@@ -435,7 +435,7 @@ export async function POST(request: Request) {
       redirectUrl,
     });
 
-    // 10. Set Secure, HttpOnly, SameSite=Lax Cookies
+    // 10. Set Secure, HttpOnly, SameSite=Lax Cookies (Lightweight payload to guarantee header limits)
     setAuthCookies(
       response,
       {
@@ -450,9 +450,24 @@ export async function POST(request: Request) {
           status: user.status,
           mustChangePassword: user.mustChangePassword,
           tenantId: user.tenantId,
-          tenant: user.tenant,
-          twoFactorEnabled: user.twoFactorEnabled,
-          studentProfile: user.studentProfile,
+          tenant: user.tenant
+            ? {
+                id: user.tenant.id,
+                name: user.tenant.name,
+                subdomain: user.tenant.subdomain,
+                primaryColor: user.tenant.primaryColor,
+                accentColor: user.tenant.accentColor,
+                branches: user.tenant.branches,
+              }
+            : null,
+          studentProfile: user.studentProfile
+            ? {
+                rollNo: user.studentProfile.rollNo,
+                branch: user.studentProfile.branch,
+                batch: user.studentProfile.batch,
+                cgpa: user.studentProfile.cgpa,
+              }
+            : null,
         },
       },
       request
