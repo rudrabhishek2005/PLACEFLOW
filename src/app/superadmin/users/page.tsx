@@ -27,6 +27,8 @@ import {
   Square,
   Mail,
   Clock,
+  ChevronDown,
+  Filter,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
@@ -46,6 +48,7 @@ export default function SuperAdminUsersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("ALL");
+  const [filterTenantId, setFilterTenantId] = useState("ALL");
 
   // Selection state for bulk actions
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
@@ -372,11 +375,17 @@ export default function SuperAdminUsersPage() {
       searchTerm === "" ||
       u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.tenantName?.toLowerCase().includes(searchTerm.toLowerCase());
+      u.tenantName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (u.studentProfile?.rollNo && u.studentProfile.rollNo.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.studentProfile?.branch && u.studentProfile.branch.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesRole = filterRole === "ALL" || u.role === filterRole;
 
-    return matchesSearch && matchesRole;
+    const matchesCollege =
+      filterTenantId === "ALL" ||
+      (filterTenantId === "NO_TENANT" ? !u.tenantId : u.tenantId === filterTenantId);
+
+    return matchesSearch && matchesRole && matchesCollege;
   });
 
   const handleToggleSelectAll = () => {
@@ -429,13 +438,27 @@ export default function SuperAdminUsersPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setIsBulkModalOpen(true)}
+            onClick={() => {
+              if (filterTenantId !== "ALL" && filterTenantId !== "NO_TENANT") {
+                setBulkDefaultTenantId(filterTenantId);
+              }
+              setIsBulkModalOpen(true);
+            }}
             className="text-xs gap-1.5 shadow-2xs border-primary/40 text-foreground hover:bg-primary/10"
           >
             <FileSpreadsheet className="w-4 h-4 text-primary" /> Bulk Upload Users (.xlsx)
           </Button>
 
-          <Button size="sm" onClick={() => setIsModalOpen(true)} className="text-xs gap-1.5 shadow-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
+          <Button
+            size="sm"
+            onClick={() => {
+              if (filterTenantId !== "ALL" && filterTenantId !== "NO_TENANT") {
+                setTenantId(filterTenantId);
+              }
+              setIsModalOpen(true);
+            }}
+            className="text-xs gap-1.5 shadow-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
+          >
             <UserPlus className="w-4 h-4" /> Add User Account
           </Button>
         </div>
@@ -880,29 +903,143 @@ export default function SuperAdminUsersPage() {
       />
 
       {/* Filters Bar */}
-      <Card className="shadow-2xs">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2 relative">
+      <Card className="shadow-2xs border border-border">
+        <CardContent className="p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+            {/* Search Input */}
+            <div className="lg:col-span-5 relative">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search user by name, email, or university..."
+                placeholder="Search by name, email, roll no, branch, or university..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-xs"
+                className="pl-9 pr-8 h-9 text-xs"
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
-            <select
-              value={filterRole}
-              onChange={(e) => setFilterRole(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs font-medium"
-            >
-              <option value="ALL">All User Roles</option>
-              <option value="SUPER_ADMIN">Super Admins Only</option>
-              <option value="COLLEGE_ADMIN">Placement Officers Only</option>
-              <option value="STUDENT">Students Only</option>
-            </select>
+            {/* College / Tenant Filter Dropdown */}
+            <div className="lg:col-span-4 relative">
+              <div className="relative flex items-center">
+                <School className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+                <select
+                  value={filterTenantId}
+                  onChange={(e) => setFilterTenantId(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-background pl-9 pr-8 text-xs shadow-2xs font-medium appearance-none cursor-pointer text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="ALL">All Colleges ({users.length} Users)</option>
+                  <option value="NO_TENANT">
+                    Global Super Admins ({users.filter((u) => !u.tenantId).length})
+                  </option>
+                  {tenants.map((t) => {
+                    const count = users.filter((u) => u.tenantId === t.id).length;
+                    return (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({count} users)
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 absolute right-3 pointer-events-none text-muted-foreground" />
+              </div>
+            </div>
+
+            {/* Role Filter Dropdown */}
+            <div className="lg:col-span-3 relative">
+              <div className="relative flex items-center">
+                <Shield className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+                <select
+                  value={filterRole}
+                  onChange={(e) => setFilterRole(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-background pl-9 pr-8 text-xs shadow-2xs font-medium appearance-none cursor-pointer text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="ALL">All User Roles</option>
+                  <option value="SUPER_ADMIN">Super Admins Only</option>
+                  <option value="COLLEGE_ADMIN">Placement Officers Only</option>
+                  <option value="STUDENT">Students Only</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 absolute right-3 pointer-events-none text-muted-foreground" />
+              </div>
+            </div>
+          </div>
+
+          {/* Active Filters Pill Bar & Results Counter */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/50 flex-wrap gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-medium text-foreground">
+                Showing <strong className="text-primary font-bold">{filteredUsers.length}</strong> of {users.length} accounts
+              </span>
+              {filterTenantId !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold text-[11px] border border-primary/20">
+                  <School className="w-3 h-3" />
+                  {filterTenantId === "NO_TENANT"
+                    ? "Global Super Admins"
+                    : tenants.find((t) => t.id === filterTenantId)?.name || "Selected College"}
+                  <button
+                    type="button"
+                    onClick={() => setFilterTenantId("ALL")}
+                    className="hover:opacity-75 ml-0.5"
+                    title="Remove college filter"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {filterRole !== "ALL" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground font-semibold text-[11px] border border-border">
+                  <Shield className="w-3 h-3" />
+                  {filterRole === "SUPER_ADMIN"
+                    ? "Super Admin"
+                    : filterRole === "COLLEGE_ADMIN"
+                      ? "Placement Officer"
+                      : "Student"}
+                  <button
+                    type="button"
+                    onClick={() => setFilterRole("ALL")}
+                    className="hover:opacity-75 ml-0.5"
+                    title="Remove role filter"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {searchTerm && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium text-[11px] border border-border">
+                  &ldquo;{searchTerm}&rdquo;
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="hover:opacity-75 ml-0.5"
+                    title="Clear search"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+            </div>
+
+            {(filterTenantId !== "ALL" || filterRole !== "ALL" || searchTerm) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFilterTenantId("ALL");
+                  setFilterRole("ALL");
+                  setSearchTerm("");
+                }}
+                className="h-7 text-xs text-muted-foreground hover:text-foreground px-2"
+              >
+                Reset All Filters
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -993,8 +1130,34 @@ export default function SuperAdminUsersPage() {
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                    No users match the search criteria.
+                  <td colSpan={8} className="p-12 text-center text-muted-foreground">
+                    <div className="max-w-md mx-auto space-y-3">
+                      <School className="w-9 h-9 mx-auto text-muted-foreground/40" />
+                      <div className="font-semibold text-foreground text-sm">No Accounts Found</div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {filterTenantId !== "ALL"
+                          ? `No user accounts found under ${
+                              filterTenantId === "NO_TENANT"
+                                ? "Global Platform"
+                                : tenants.find((t) => t.id === filterTenantId)?.name || "this college"
+                            }.`
+                          : "No users match your active search and filter criteria."}
+                      </p>
+                      {(filterTenantId !== "ALL" || filterRole !== "ALL" || searchTerm) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setFilterTenantId("ALL");
+                            setFilterRole("ALL");
+                            setSearchTerm("");
+                          }}
+                          className="text-xs mt-1"
+                        >
+                          Clear All Filters
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : (
