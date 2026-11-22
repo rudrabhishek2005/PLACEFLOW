@@ -134,7 +134,7 @@ export default function AdminConfigsPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Top Header matching Haveloc Screenshot */}
+      {/* Top Header matching PlaceFlow Screenshot */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
           Configs
@@ -144,7 +144,7 @@ export default function AdminConfigsPage() {
         </p>
       </div>
 
-      {/* Grid 1: System Configurations matching Haveloc Screenshot */}
+      {/* Grid 1: System Configurations matching PlaceFlow Screenshot */}
       <div className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {configCards.map((card) => {
@@ -180,7 +180,7 @@ export default function AdminConfigsPage() {
         </div>
       </div>
 
-      {/* Section 2: Access Management matching Haveloc Screenshot */}
+      {/* Section 2: Access Management matching PlaceFlow Screenshot */}
       <div className="space-y-3">
         <h2 className="text-lg font-bold tracking-tight text-foreground">Access Management</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

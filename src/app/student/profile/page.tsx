@@ -146,7 +146,7 @@ export default function StudentProfilePage() {
     activeStudent.resumeName,
   ]);
 
-  // Multi-resume state matching Haveloc multi-resume manager
+  // Multi-resume state matching PlaceFlow multi-resume manager
   interface StudentResumeItem {
     id: string;
     name: string;

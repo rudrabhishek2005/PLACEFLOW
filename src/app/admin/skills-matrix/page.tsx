@@ -55,7 +55,7 @@ export default function SkillsMatrixPage() {
 
   const [activeTab, setActiveTab] = useState<"MATRIX" | "SINGLE" | "MULTI">("MATRIX");
 
-  // Filter Bar state matching Haveloc screenshot
+  // Filter Bar state matching PlaceFlow screenshot
   const [selectedCollege, setSelectedCollege] = useState("ALL");
   const [selectedCourse, setSelectedCourse] = useState("B.Tech");
   const [selectedBranch, setSelectedBranch] = useState("ALL");
@@ -202,7 +202,7 @@ export default function SkillsMatrixPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Top Header matching Haveloc Layout */}
+      {/* Top Header matching PlaceFlow Layout */}
       <div className="border-b border-border/70 pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -224,7 +224,7 @@ export default function SkillsMatrixPage() {
           </div>
         </div>
 
-        {/* Top 3 Tabs matching Haveloc Screenshot */}
+        {/* Top 3 Tabs matching PlaceFlow Screenshot */}
         <div className="flex items-center gap-6 mt-6 border-b border-border/60 text-xs font-semibold">
           <button
             onClick={() => setActiveTab("MATRIX")}
@@ -269,7 +269,7 @@ export default function SkillsMatrixPage() {
       {/* ======================================================== */}
       {activeTab === "MATRIX" && (
         <div className="space-y-6">
-          {/* Cohort Filters Bar matching Haveloc Screenshot */}
+          {/* Cohort Filters Bar matching PlaceFlow Screenshot */}
           <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>

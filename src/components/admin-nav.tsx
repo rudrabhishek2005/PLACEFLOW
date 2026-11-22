@@ -86,8 +86,8 @@ export function AdminNav({ children }: AdminNavProps) {
 
   const unreadNotifs = notifications.filter((n) => !n.isRead);
 
-  // Haveloc Top Header Pills
-  const havelocTopTabs = [
+  // Top Header Navigation Tabs
+  const adminTopTabs = [
     { href: "/admin", label: "Home", exact: true },
     { href: "/admin/companies", label: "Companies" },
     {
@@ -98,6 +98,7 @@ export function AdminNav({ children }: AdminNavProps) {
         "/admin/job-inf-jnf",
         "/admin/job-stats",
         "/admin/job-activity",
+        "/admin/partner-network",
         "/admin/jobs-haveloc",
       ],
     },
@@ -119,7 +120,7 @@ export function AdminNav({ children }: AdminNavProps) {
     { href: "/admin/job-inf-jnf", label: "INF & JNF", desc: "Recruiter Intake", icon: FileCheck, color: "text-primary bg-primary/10" },
     { href: "/admin/job-stats", label: "Job Stats", desc: "Cohort Distributions", icon: TrendingUp, color: "text-primary bg-primary/10" },
     { href: "/admin/job-activity", label: "Job Activity", desc: "Hiring Audit Trail", icon: History, color: "text-primary bg-primary/10" },
-    { href: "/admin/jobs-haveloc", label: "Partner Network", desc: "Consortium Drives", icon: Globe, color: "text-primary bg-primary/10" },
+    { href: "/admin/partner-network", label: "Partner Network", desc: "TPO Chat & Consortium", icon: Globe, color: "text-primary bg-primary/10" },
     { href: "/admin/calendar", label: "Calendar", desc: "Tests & Interviews", icon: Calendar, color: "text-primary bg-primary/10" },
     { href: "/admin/notices", label: "Notice", desc: "Announcements & Circulars", icon: Bell, color: "text-primary bg-primary/10" },
     { href: "/admin/configs", label: "Configs", desc: "Eligibility & Cycles", icon: Settings, color: "text-primary bg-primary/10" },
@@ -138,12 +139,12 @@ export function AdminNav({ children }: AdminNavProps) {
       ],
     },
     {
-      category: "Haveloc Hiring Operations",
+      category: "Consortium & Hiring Operations",
       items: [
         { href: "/admin/job-inf-jnf", label: "INF & JNF Requests", icon: FileCheck },
         { href: "/admin/job-stats", label: "Job Stats", icon: TrendingUp },
         { href: "/admin/job-activity", label: "Job Activity", icon: History },
-        { href: "/admin/jobs-haveloc", label: "Partner Network", icon: Globe },
+        { href: "/admin/partner-network", label: "Partner Network & TPO Chat", icon: Globe },
       ],
     },
     {
@@ -414,9 +415,9 @@ export function AdminNav({ children }: AdminNavProps) {
             </div>
           </div>
 
-          {/* Center: Haveloc Top Navigation Tabs (Desktop / Tablet) */}
+          {/* Center: Top Navigation Tabs (Desktop / Tablet) */}
           <nav className="hidden lg:flex items-center gap-1 bg-muted/40 p-1 rounded-full border border-border/60 shadow-2xs">
-            {havelocTopTabs.map((tab) => {
+            {adminTopTabs.map((tab) => {
               const isActive = tab.exact
                 ? pathname === tab.href
                 : tab.matchPrefixes
@@ -441,7 +442,7 @@ export function AdminNav({ children }: AdminNavProps) {
 
           {/* Right: Quick actions, App Launcher, notifications, student view & Admin Profile */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* 3x3 App Launcher matching Haveloc Top Right */}
+            {/* 3x3 App Launcher */}
             <div className="relative">
               <button
                 onClick={() => setShowAppLauncher(!showAppLauncher)}
@@ -450,7 +451,7 @@ export function AdminNav({ children }: AdminNavProps) {
                     ? "bg-primary/10 border-primary text-primary"
                     : "border-border/60 bg-card hover:bg-muted text-muted-foreground hover:text-foreground"
                 }`}
-                title="Haveloc App Launcher"
+                title="PlaceFlow App Launcher"
                 aria-label="App Launcher"
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -460,7 +461,7 @@ export function AdminNav({ children }: AdminNavProps) {
                 <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-card border border-border shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95">
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-border px-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">
-                      PlaceFlow / Haveloc Modules
+                      PlaceFlow Enterprise Modules
                     </span>
                     <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
                       12 Modules

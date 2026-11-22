@@ -93,6 +93,7 @@ model Tenant {
   notifications   Notification[]
   cgpaRequests    CgpaUpdateRequest[]
   enquiries       Enquiry[]
+  partnerMessages PartnerChatMessage[]
 }
 
 model User {
@@ -122,6 +123,7 @@ model User {
   cgpaRequests   CgpaUpdateRequest[]
   refreshTokens  RefreshToken[]
   enquiries      Enquiry[]
+  partnerMessages PartnerChatMessage[]
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -393,4 +395,27 @@ model Enquiry {
 
   @@index([tenantId])
   @@index([studentId])
+}
+
+model PartnerChatMessage {
+  id            String    @id @default(uuid())
+  senderId      String
+  sender        User      @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  tenantId      String?
+  tenant        Tenant?   @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  senderName    String
+  senderEmail   String
+  senderRole    String    @default("TPO")
+  campusName    String
+  recipientId   String?   // null for Public Channel, or specific userId for direct TPO-to-TPO chat
+  channel       String    @default("CONSORTIUM_LOUNGE") // "CONSORTIUM_LOUNGE", "POOLED_DRIVES", "RECRUITER_INTEL"
+  message       String
+  category      String    @default("GENERAL") // GENERAL, POOLED_DRIVE, INTERVIEW_SLOTS, COMPANY_INTEL, URGENT
+  createdAt     DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([senderId])
+  @@index([tenantId])
+  @@index([channel])
+  @@index([recipientId])
 }

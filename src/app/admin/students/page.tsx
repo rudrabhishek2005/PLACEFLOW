@@ -110,7 +110,7 @@ function StudentsDirectoryContent() {
   const [backlogFilter, setBacklogFilter] = useState("ALL");
   const [freezeFilter, setFreezeFilter] = useState("ALL"); // ALL, ACTIVE_ONLY, FROZEN_ONLY
 
-  // Haveloc Specific Filter States
+  // PlaceFlow Specific Filter States
   const [careerPathFilter, setCareerPathFilter] = useState("ALL");
   const [cgpaFilter, setCgpaFilter] = useState("ALL");
   const [batchYearFilter, setBatchYearFilter] = useState("ALL");
@@ -120,7 +120,7 @@ function StudentsDirectoryContent() {
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
-  // Column Visibility matching Haveloc Table
+  // Column Visibility matching PlaceFlow Table
   const [visibleCols, setVisibleCols] = useState({
     nameAndRoll: true,
     college: true,
@@ -748,7 +748,7 @@ function StudentsDirectoryContent() {
 
   return (
     <div className="space-y-6">
-      {/* Haveloc Style Header */}
+      {/* PlaceFlow Style Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-heading">Students</h1>
@@ -757,7 +757,7 @@ function StudentsDirectoryContent() {
           </p>
         </div>
 
-        {/* Search Bar + Columns + Export + Bulk Actions matching Haveloc Screenshot */}
+        {/* Search Bar + Columns + Export + Bulk Actions matching PlaceFlow Screenshot */}
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           <div className="flex items-center rounded-xl border border-border bg-card shadow-xs overflow-hidden">
             <select
@@ -923,7 +923,7 @@ function StudentsDirectoryContent() {
         </div>
       </div>
 
-      {/* Haveloc Filter Chips Bar */}
+      {/* PlaceFlow Filter Chips Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
         <select
           value={sortOption}
@@ -2368,7 +2368,7 @@ function StudentsDirectoryContent() {
         userRole="COLLEGE_ADMIN"
       />
 
-      {/* Haveloc Columns Chooser Modal */}
+      {/* PlaceFlow Columns Chooser Modal */}
       <Dialog open={isColumnsModalOpen} onOpenChange={setIsColumnsModalOpen}>
         <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>

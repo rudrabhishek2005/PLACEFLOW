@@ -153,7 +153,7 @@ export default function JobActivityPage() {
         </div>
       </div>
 
-      {/* Header and Excel/PDF Export Buttons matching Haveloc Screenshot */}
+      {/* Header and Excel/PDF Export Buttons matching PlaceFlow Screenshot */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Job activity</h1>
@@ -182,7 +182,7 @@ export default function JobActivityPage() {
         </div>
       </div>
 
-      {/* Date Pickers & Job Selector Card matching Haveloc Screenshot */}
+      {/* Date Pickers & Job Selector Card matching PlaceFlow Screenshot */}
       <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
@@ -238,7 +238,7 @@ export default function JobActivityPage() {
           </div>
         </div>
 
-        {/* Search Bar matching Haveloc Screenshot */}
+        {/* Search Bar matching PlaceFlow Screenshot */}
         <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />

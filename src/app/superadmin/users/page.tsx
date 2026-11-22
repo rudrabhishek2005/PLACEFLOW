@@ -39,6 +39,7 @@ import {
   exportPlatformUsersToExcel,
   ParsedPlatformUserInput,
 } from "@/lib/excel";
+import { BTECH_BRANCHES, MTECH_BRANCHES } from "@/lib/branches";
 
 export default function SuperAdminUsersPage() {
   const { tenants } = useAppState();
@@ -791,14 +792,35 @@ export default function SuperAdminUsersPage() {
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="br" className="text-xs">Branch</Label>
-                      <Input
+                      <select
                         id="br"
-                        placeholder="CSE"
                         value={branch}
                         onChange={(e) => setBranch(e.target.value)}
-                        className="h-8 text-xs uppercase"
+                        className="w-full h-8 rounded-md border border-input bg-background px-2 text-xs shadow-2xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
                         required
-                      />
+                      >
+                        <optgroup label="B.Tech Branches (Undergraduate)">
+                          {BTECH_BRANCHES.map((b) => (
+                            <option key={b.code} value={b.code}>
+                              {b.code} — {b.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="M.Tech Branches (Postgraduate)">
+                          {MTECH_BRANCHES.map((b) => (
+                            <option key={b.code} value={b.code}>
+                              {b.code} — {b.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                        {branch &&
+                          !BTECH_BRANCHES.some((b) => b.code === branch) &&
+                          !MTECH_BRANCHES.some((b) => b.code === branch) && (
+                            <optgroup label="Custom / Other">
+                              <option value={branch}>{branch}</option>
+                            </optgroup>
+                          )}
+                      </select>
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="batch" className="text-xs">Graduation Batch</Label>

@@ -152,10 +152,10 @@ export default function AdminChatPage() {
 
       <div className="flex-1 flex min-h-0">
         {/* ========================================================= */}
-        {/* LEFT PANE: CONVERSATION DIRECTORY & FILTERS (Haveloc layout) */}
+        {/* LEFT PANE: CONVERSATION DIRECTORY & FILTERS (PlaceFlow layout) */}
         {/* ========================================================= */}
         <div className="w-full sm:w-80 md:w-96 border-r border-border/80 flex flex-col shrink-0 bg-background/50">
-          {/* Header & Quick Action icons matching Haveloc */}
+          {/* Header & Quick Action icons matching PlaceFlow */}
           <div className="p-3.5 border-b border-border/70 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold tracking-tight text-foreground">Messages</h2>
@@ -186,7 +186,7 @@ export default function AdminChatPage() {
               </div>
             </div>
 
-            {/* Filter Pills matching Haveloc Screenshot */}
+            {/* Filter Pills matching PlaceFlow Screenshot */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs scrollbar-none">
               <button
                 onClick={() => setFilterTab("ALL")}
@@ -267,7 +267,7 @@ export default function AdminChatPage() {
                       isActive ? "bg-muted/80" : "hover:bg-muted/40"
                     }`}
                   >
-                    {/* User Avatar with Initials matching Haveloc */}
+                    {/* User Avatar with Initials matching PlaceFlow */}
                     <div
                       className={`w-11 h-11 rounded-full ${c.avatarColor} text-white font-bold flex items-center justify-center shrink-0 text-sm shadow-xs`}
                     >
@@ -425,7 +425,7 @@ export default function AdminChatPage() {
               </div>
             </>
           ) : (
-            /* Empty State matching Haveloc Screenshot */
+            /* Empty State matching PlaceFlow Screenshot */
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-card">
               <div className="w-16 h-16 rounded-full bg-muted/60 flex items-center justify-center mb-4 text-muted-foreground">
                 <MessageSquare className="w-8 h-8 opacity-40" />

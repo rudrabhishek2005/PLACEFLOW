@@ -650,7 +650,7 @@ export default function AdminCompaniesPage() {
         }}
       />
 
-      {/* Haveloc-Style Company 360 Profile Modal */}
+      {/* PlaceFlow-Style Company 360 Profile Modal */}
       {selectedCompanyView && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border-primary/20 rounded-2xl">

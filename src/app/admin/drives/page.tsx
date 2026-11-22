@@ -1686,7 +1686,7 @@ function DrivesContent() {
 
   return (
     <div className="space-y-6">
-      {/* Haveloc Sub-navigation Header */}
+      {/* PlaceFlow Sub-navigation Header */}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="font-bold text-foreground flex items-center gap-1">
@@ -1697,10 +1697,10 @@ function DrivesContent() {
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <Link
-            href="/admin/jobs-haveloc"
+            href="/admin/partner-network"
             className="text-xs px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
-            Partner Network
+            Partner Network &amp; TPO Chat
           </Link>
           <Link
             href="/admin/job-stats"
@@ -1723,7 +1723,7 @@ function DrivesContent() {
         </div>
       </div>
 
-      {/* Main Header matching Haveloc Screenshot */}
+      {/* Main Header matching PlaceFlow Screenshot */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Jobs</h1>
@@ -1759,7 +1759,7 @@ function DrivesContent() {
         </div>
       </div>
 
-      {/* Haveloc Filter Chips Bar */}
+      {/* PlaceFlow Filter Chips Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
         <div className="px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-bold flex items-center gap-1 shrink-0 font-mono">
           <span>Apply By (Desc)</span>

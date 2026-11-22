@@ -234,7 +234,7 @@ export default function JobInfJnfPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Top Breadcrumb & Haveloc Module Links */}
+      {/* Top Breadcrumb & PlaceFlow Module Links */}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link href="/admin/drives" className="hover:text-primary transition-colors flex items-center gap-1">
@@ -245,10 +245,10 @@ export default function JobInfJnfPage() {
         </div>
         <div className="flex items-center gap-2">
           <Link
-            href="/admin/jobs-haveloc"
+            href="/admin/partner-network"
             className="text-xs px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
-            Partner Network
+            Partner Network &amp; TPO Chat
           </Link>
           <Link
             href="/admin/job-stats"
@@ -265,7 +265,7 @@ export default function JobInfJnfPage() {
         </div>
       </div>
 
-      {/* Main Header & Actions matching Haveloc Screenshot */}
+      {/* Main Header & Actions matching PlaceFlow Screenshot */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">INF & JNF</h1>
@@ -274,7 +274,7 @@ export default function JobInfJnfPage() {
           </p>
         </div>
 
-        {/* Search Bar matching Haveloc Layout */}
+        {/* Search Bar matching PlaceFlow Layout */}
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           <div className="flex items-center rounded-xl border border-border bg-card shadow-xs overflow-hidden">
             <select
@@ -307,7 +307,7 @@ export default function JobInfJnfPage() {
         </div>
       </div>
 
-      {/* Filter Tabs matching Haveloc Pill Buttons */}
+      {/* Filter Tabs matching PlaceFlow Pill Buttons */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => setActiveTab("ALL")}
@@ -512,7 +512,7 @@ export default function JobInfJnfPage() {
           </div>
         )}
 
-        {/* Footer Pagination matching Haveloc Screenshot */}
+        {/* Footer Pagination matching PlaceFlow Screenshot */}
         <div className="p-3 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground bg-muted/20">
           <div className="flex items-center gap-2">
             <span>Show</span>

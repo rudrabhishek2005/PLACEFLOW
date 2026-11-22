@@ -122,7 +122,7 @@ export default function JobStatsPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Top Header & Breadcrumbs matching Haveloc */}
+      {/* Top Header & Breadcrumbs matching PlaceFlow */}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link href="/admin/drives" className="hover:text-primary transition-colors flex items-center gap-1">
@@ -148,7 +148,7 @@ export default function JobStatsPage() {
         </div>
       </div>
 
-      {/* Main Title & Search Layout matching Haveloc Screenshot */}
+      {/* Main Title & Search Layout matching PlaceFlow Screenshot */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Job stats</h1>
@@ -195,7 +195,7 @@ export default function JobStatsPage() {
         </div>
       </div>
 
-      {/* Filter Chips Bar matching Haveloc Screenshot */}
+      {/* Filter Chips Bar matching PlaceFlow Screenshot */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
         <div className="px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-bold flex items-center gap-1 shrink-0 font-mono">
           <span>Last modified (Desc)</span>
@@ -260,7 +260,7 @@ export default function JobStatsPage() {
         </button>
       </div>
 
-      {/* High Density Table matching Haveloc Screenshot */}
+      {/* High Density Table matching PlaceFlow Screenshot */}
       <div className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
