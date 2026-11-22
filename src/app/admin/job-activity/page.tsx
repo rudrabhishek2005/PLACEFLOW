@@ -82,8 +82,8 @@ export default function JobActivityPage() {
 
     return list;
   }, [drives, applications]);
-  const [fromDate, setFromDate] = useState("2026-07-24");
-  const [toDate, setToDate] = useState("2026-10-24");
+  const [fromDate, setFromDate] = useState(() => new Date(Date.now() - 90 * 86400000).toISOString().split("T")[0]);
+  const [toDate, setToDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [selectedJob, setSelectedJob] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 

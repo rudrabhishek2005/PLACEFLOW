@@ -144,9 +144,6 @@ export default function Home() {
             <div className="flex flex-col">
               <span className="font-heading font-black text-base tracking-tight text-foreground flex items-center gap-1.5">
                 PlaceFlow
-                <span className="text-[10px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-primary/10 text-primary border border-primary/20">
-                  v2.4
-                </span>
               </span>
               <span className="text-[10px] text-muted-foreground font-mono hidden sm:block">
                 Campus Placement Operating System

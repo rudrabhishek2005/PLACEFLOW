@@ -59,7 +59,7 @@ export default function SkillsMatrixPage() {
   const [selectedCollege, setSelectedCollege] = useState("ALL");
   const [selectedCourse, setSelectedCourse] = useState("B.Tech");
   const [selectedBranch, setSelectedBranch] = useState("ALL");
-  const [selectedPassoutYear, setSelectedPassoutYear] = useState("2027");
+  const [selectedPassoutYear, setSelectedPassoutYear] = useState("ALL");
   const [minProfileScore, setMinProfileScore] = useState<number>(0);
   const [hasSearchedMatrix, setHasSearchedMatrix] = useState(true);
 

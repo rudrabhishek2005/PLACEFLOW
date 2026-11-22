@@ -144,7 +144,7 @@ function StudentsDirectoryContent() {
     rollNo: "",
     phone: "",
     branch: "CSE",
-    batch: "2026",
+    batch: new Date().getFullYear().toString(),
     gender: "Male",
     cgpa: "0.00",
     activeBacklogs: "0",

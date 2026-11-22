@@ -97,7 +97,7 @@ export default function AdminNoticesPage() {
       priority: "NORMAL",
       isPinned: false,
       companyName: "",
-      targetBatch: "2027",
+      targetBatch: new Date().getFullYear().toString(),
     });
     setIsModalOpen(true);
   };
