@@ -24,6 +24,7 @@ import {
   Briefcase,
   AlertCircle,
   Plus,
+  Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -144,9 +145,15 @@ export default function AdminChatPage() {
             <MessageSquare className="w-3.5 h-3.5 text-primary" /> Messages & Chat
           </span>
         </div>
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-          <span>TPO Direct Line Active</span>
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <Link
+            href="/admin/partner-network"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 font-semibold transition-colors"
+          >
+            <Globe className="w-3.5 h-3.5" /> Inter-Campus TPO Chat
+          </Link>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ml-1" />
+          <span>Active</span>
         </div>
       </div>
 
