@@ -136,7 +136,7 @@ Verified by PlaceFlow Campus Portal.`;
           <CardContent className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-xs border border-primary/20">
-                🏆
+                <Award className="w-7 h-7 text-primary" />
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">

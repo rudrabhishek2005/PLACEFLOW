@@ -50,6 +50,9 @@
 
 :root {
   /* LIGHT THEME DESIGN SYSTEM: Executive Slate & Deep Cobalt Blue */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --background: #F8FAFC;
   --foreground: #0F172A;
   --card: #FFFFFF;

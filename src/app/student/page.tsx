@@ -145,7 +145,7 @@ export default function StudentDashboardPage() {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-heading font-black tracking-tight text-foreground">
-                  {timeGreeting}, {activeStudent.name} 👋
+                  {timeGreeting}, {activeStudent.name}
                 </h1>
                 {activeStudent.isPlaced ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/30 animate-pulse">
