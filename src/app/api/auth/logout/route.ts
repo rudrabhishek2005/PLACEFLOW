@@ -31,9 +31,22 @@ export async function POST(request: Request) {
   const userAgent = request.headers.get("user-agent");
 
   try {
+    const { searchParams } = new URL(request.url);
+    const roleParam = searchParams.get("role") || request.headers.get("x-placeflow-role");
+
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
-    const refreshToken = cookieStore.get(AUTH_COOKIE_NAMES.REFRESH_TOKEN)?.value;
+    const roleSuffix = roleParam?.toLowerCase().includes("super")
+      ? "superadmin"
+      : roleParam?.toLowerCase().includes("admin")
+      ? "admin"
+      : roleParam?.toLowerCase().includes("student")
+      ? "student"
+      : null;
+
+    const accessToken = (roleSuffix ? cookieStore.get(`placeflow_access_token_${roleSuffix}`)?.value : undefined) ||
+      cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
+    const refreshToken = (roleSuffix ? cookieStore.get(`placeflow_refresh_token_${roleSuffix}`)?.value : undefined) ||
+      cookieStore.get(AUTH_COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
     let userId: string | undefined;
     let email: string | undefined;
@@ -67,8 +80,8 @@ export async function POST(request: Request) {
       message: "You have been logged out successfully.",
     });
 
-    // Clear all authentication cookies
-    clearAuthCookies(response);
+    // Clear authentication cookies (role-specific or all)
+    clearAuthCookies(response, roleParam);
 
     return response;
   } catch (error: any) {

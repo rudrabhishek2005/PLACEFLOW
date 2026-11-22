@@ -106,13 +106,57 @@ interface AppStateContextType {
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  // Synchronously initialize currentUser from localStorage / cookie to prevent unauthenticated flicker on refresh
+  const pathname = usePathname();
+  const isPublicPage = pathname === "/" || pathname === "/login" || pathname === "/reset-password";
+
+  // Helper to determine role suffix from current pathname or environment
+  const getPathRoleSuffix = useCallback((): "superadmin" | "admin" | "student" | null => {
+    if (typeof window !== "undefined") {
+      const p = window.location.pathname || pathname || "";
+      if (p.startsWith("/superadmin")) return "superadmin";
+      if (p.startsWith("/admin")) return "admin";
+      if (p.startsWith("/student")) return "student";
+    }
+    if (pathname?.startsWith("/superadmin")) return "superadmin";
+    if (pathname?.startsWith("/admin")) return "admin";
+    if (pathname?.startsWith("/student")) return "student";
+    return null;
+  }, [pathname]);
+
+  // Synchronously initialize currentUser from role-scoped localStorage / cookie to prevent unauthenticated flicker on refresh
   const [currentUser, setCurrentUserState] = useState<AuthenticatedUser | null>(() => {
     if (typeof window !== "undefined") {
+      const p = window.location.pathname || "";
+      const suffix = p.startsWith("/superadmin") ? "superadmin" : p.startsWith("/admin") ? "admin" : p.startsWith("/student") ? "student" : null;
+
+      // 1. Try role-scoped storage first for simultaneous independent sessions
+      if (suffix) {
+        try {
+          const stored = localStorage.getItem(`placeflow_user_${suffix}`);
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (parsed && parsed.id) return parsed;
+          }
+        } catch {}
+        try {
+          const match = document.cookie.match(new RegExp(`(^|;\\s*)placeflow_user_${suffix}=([^;]+)`));
+          if (match) {
+            let val = match[2];
+            if (val.startsWith("%") || val.includes("%22") || val.includes("%7B")) {
+              try { val = decodeURIComponent(val); } catch {}
+            }
+            const parsed = JSON.parse(val);
+            if (parsed && parsed.id) return parsed;
+          }
+        } catch {}
+      }
+
+      // 2. Global fallback
       try {
         const stored = localStorage.getItem("placeflow_user");
         if (stored) {
-          return JSON.parse(stored);
+          const parsed = JSON.parse(stored);
+          if (parsed && parsed.id) return parsed;
         }
       } catch {}
       try {
@@ -120,11 +164,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         if (match) {
           let val = match[2];
           if (val.startsWith("%") || val.includes("%22") || val.includes("%7B")) {
-            try {
-              val = decodeURIComponent(val);
-            } catch {}
+            try { val = decodeURIComponent(val); } catch {}
           }
-          return JSON.parse(val);
+          const parsed = JSON.parse(val);
+          if (parsed && parsed.id) return parsed;
         }
       } catch {}
     }
@@ -136,18 +179,40 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setCurrentUserState((prev) => {
         const nextUser = typeof userOrUpdater === "function" ? (userOrUpdater as any)(prev) : userOrUpdater;
         if (typeof window !== "undefined") {
+          const roleSuffix = nextUser?.role === "SUPER_ADMIN" ? "superadmin" : nextUser?.role === "COLLEGE_ADMIN" ? "admin" : nextUser?.role === "STUDENT" ? "student" : null;
           if (nextUser) {
             try {
               const serialized = JSON.stringify(nextUser);
               localStorage.setItem("placeflow_user", serialized);
+              if (roleSuffix) localStorage.setItem(`placeflow_user_${roleSuffix}`, serialized);
+
               const cookieVal = encodeURIComponent(serialized);
               document.cookie = `placeflow_user=${cookieVal}; path=/; max-age=2592000; SameSite=Lax`;
+              if (roleSuffix) {
+                document.cookie = `placeflow_user_${roleSuffix}=${cookieVal}; path=/; max-age=2592000; SameSite=Lax`;
+              }
             } catch {}
           } else {
             try {
-              localStorage.removeItem("placeflow_user");
-              document.cookie = "placeflow_user=; path=/; max-age=0; SameSite=Lax";
-              document.cookie = "placeflow_access_token=; path=/; max-age=0; SameSite=Lax";
+              const prevSuffix = prev?.role === "SUPER_ADMIN" ? "superadmin" : prev?.role === "COLLEGE_ADMIN" ? "admin" : prev?.role === "STUDENT" ? "student" : null;
+              if (prevSuffix) {
+                localStorage.removeItem(`placeflow_user_${prevSuffix}`);
+                document.cookie = `placeflow_user_${prevSuffix}=; path=/; max-age=0; SameSite=Lax`;
+                document.cookie = `placeflow_access_token_${prevSuffix}=; path=/; max-age=0; SameSite=Lax`;
+                document.cookie = `placeflow_refresh_token_${prevSuffix}=; path=/; max-age=0; SameSite=Lax`;
+              }
+              const storedGlobal = localStorage.getItem("placeflow_user");
+              if (storedGlobal) {
+                try {
+                  const parsed = JSON.parse(storedGlobal);
+                  if (!prev || parsed.id === prev.id) {
+                    localStorage.removeItem("placeflow_user");
+                    document.cookie = "placeflow_user=; path=/; max-age=0; SameSite=Lax";
+                    document.cookie = "placeflow_access_token=; path=/; max-age=0; SameSite=Lax";
+                    document.cookie = "placeflow_refresh_token=; path=/; max-age=0; SameSite=Lax";
+                  }
+                } catch {}
+              }
             } catch {}
           }
         }
@@ -156,6 +221,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
   const [selectedTenantId, setSelectedTenantIdState] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("placeflow_active_tenant_id") || null;
@@ -187,6 +253,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       }
     }
   };
+
   const [tenants, setTenants] = useState<TenantData[]>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -196,6 +263,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
     return [];
   });
+
   const [drives, setDrives] = useState<DriveData[]>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -205,6 +273,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
     return [];
   });
+
   const [students, setStudents] = useState<StudentData[]>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -214,6 +283,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
     return [];
   });
+
   const [applications, setApplications] = useState<ApplicationData[]>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -223,6 +293,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
     return [];
   });
+
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -241,10 +312,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return true;
   });
 
-  // 1. Fetch Current Logged-in User Session
+  // 1. Fetch Current Logged-in User Session with Role Hint Support
   const fetchSession = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me");
+      const p = typeof window !== "undefined" ? window.location.pathname : pathname || "";
+      let roleParam = "";
+      if (p.startsWith("/superadmin")) roleParam = "SUPER_ADMIN";
+      else if (p.startsWith("/admin")) roleParam = "COLLEGE_ADMIN";
+      else if (p.startsWith("/student")) roleParam = "STUDENT";
+
+      const url = roleParam ? `/api/auth/me?role=${roleParam}` : "/api/auth/me";
+      const headers: Record<string, string> = {};
+      if (roleParam) headers["x-placeflow-role"] = roleParam;
+
+      const res = await fetch(url, { headers });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.user) {
@@ -256,18 +337,21 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       console.warn("No active session:", e);
     }
     return null;
-  }, []);
+  }, [pathname, setCurrentUser]);
 
   // 2. Refresh Real Data from PostgreSQL Database (Parallel High-Performance Fetch)
   const refreshData = useCallback(async (silent = false) => {
     if (!silent && !tenants.length) setIsLoading(true);
     try {
-      // Role-aware data fetching: Students never need the campus-wide student directory
-      const isStudent = currentUser?.role === "STUDENT";
+      const p = typeof window !== "undefined" ? window.location.pathname : pathname || "";
+      const isStudent = currentUser?.role === "STUDENT" || p.startsWith("/student");
+      const roleHeader = currentUser?.role || (p.startsWith("/superadmin") ? "SUPER_ADMIN" : p.startsWith("/admin") ? "COLLEGE_ADMIN" : p.startsWith("/student") ? "STUDENT" : "");
+      const headers = roleHeader ? { "x-placeflow-role": roleHeader } : undefined;
+
       const [tenantsRes, drivesRes, studentsRes, appsRes, notifsRes] = await Promise.all([
-        fetch("/api/tenants").catch(() => null),
-        fetch("/api/drives").catch(() => null),
-        !isStudent ? fetch("/api/students").catch(() => null) : Promise.resolve(null),
+        fetch("/api/tenants", { headers }).catch(() => null),
+        fetch("/api/drives", { headers }).catch(() => null),
+        !isStudent ? fetch("/api/students", { headers }).catch(() => null) : Promise.resolve(null),
         fetch("/api/applications").catch(() => null),
         fetch("/api/notifications").catch(() => null),
       ]);
@@ -358,15 +442,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [tenants.length, currentUser?.role]);
-
-  const pathname = usePathname();
-  const isPublicPage = pathname === "/" || pathname === "/login" || pathname === "/reset-password";
+  }, [tenants.length, currentUser?.role, pathname]);
 
   const refreshNotifications = useCallback(async () => {
     if (isPublicPage || !currentUser) return;
     try {
-      const res = await fetch("/api/notifications");
+      const p = typeof window !== "undefined" ? window.location.pathname : pathname || "";
+      const roleHeader = currentUser?.role || (p.startsWith("/superadmin") ? "SUPER_ADMIN" : p.startsWith("/admin") ? "COLLEGE_ADMIN" : p.startsWith("/student") ? "STUDENT" : "");
+      const res = await fetch("/api/notifications", {
+        headers: roleHeader ? { "x-placeflow-role": roleHeader } : undefined,
+      });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
@@ -385,7 +470,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {}
-  }, [isPublicPage, currentUser]);
+  }, [isPublicPage, currentUser, pathname]);
 
   useEffect(() => {
     // Session check
@@ -408,10 +493,32 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [refreshNotifications, isPublicPage, currentUser]);
 
   const currentRole = currentUser?.role || null;
-  const currentTenantId = selectedTenantId || currentUser?.tenantId || tenants[0]?.id || null;
 
-  const activeTenant: TenantData =
-    tenants.find((t) => t.id === currentTenantId) || tenants[0] || DEFAULT_TENANT;
+  // Multi-Tenant Isolation Guarantee:
+  // 1. COLLEGE_ADMIN: strictly locked to their assigned university tenant. Never overrides with selectedTenantId.
+  // 2. STUDENT: strictly locked to their enrolled college campus.
+  // 3. SUPER_ADMIN: permitted to inspect any campus via selectedTenantId or default to the first tenant.
+  let currentTenantId: string | null = null;
+  if (currentRole === "COLLEGE_ADMIN" || currentRole === "STUDENT") {
+    currentTenantId = currentUser?.tenantId || (currentUser?.tenant ? currentUser.tenant.id : null);
+  } else {
+    currentTenantId = selectedTenantId || currentUser?.tenantId || tenants[0]?.id || null;
+  }
+
+  // Active Tenant Resolution:
+  // If currentUser has .tenant object already attached from session (e.g. Swamy Adithya Nanda University),
+  // immediately use it without waiting for campus list API or falling back to Amrita.
+  const activeTenant: TenantData = (() => {
+    if (currentRole === "COLLEGE_ADMIN" || currentRole === "STUDENT") {
+      if (currentUser?.tenant) return currentUser.tenant;
+      if (currentTenantId) {
+        const found = tenants.find((t) => t.id === currentTenantId);
+        if (found) return found;
+      }
+      return DEFAULT_TENANT;
+    }
+    return tenants.find((t) => t.id === currentTenantId) || currentUser?.tenant || tenants[0] || DEFAULT_TENANT;
+  })();
 
   // Scoped active student resolver:
   // 1. If active user is logged in as a STUDENT, use their authentic profile.
@@ -481,12 +588,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     };
 
   const logout = async () => {
+    const role = currentUser?.role;
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch(`/api/auth/logout${role ? `?role=${role}` : ""}`, {
+        method: "POST",
+        headers: role ? { "x-placeflow-role": role } : undefined,
+      });
     } catch {}
-    setCurrentUser(null);
+
     if (typeof window !== "undefined") {
       try {
+        const suffix = role === "SUPER_ADMIN" ? "superadmin" : role === "COLLEGE_ADMIN" ? "admin" : role === "STUDENT" ? "student" : null;
+        if (suffix) {
+          localStorage.removeItem(`placeflow_user_${suffix}`);
+          document.cookie = `placeflow_user_${suffix}=; path=/; max-age=0; SameSite=Lax`;
+          document.cookie = `placeflow_access_token_${suffix}=; path=/; max-age=0; SameSite=Lax`;
+          document.cookie = `placeflow_refresh_token_${suffix}=; path=/; max-age=0; SameSite=Lax`;
+        }
         localStorage.removeItem("placeflow_user");
         localStorage.removeItem("placeflow_cache_tenants");
         localStorage.removeItem("placeflow_cache_drives");
@@ -495,8 +613,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem("placeflow_cache_notifs");
         document.cookie = "placeflow_user=; path=/; max-age=0; SameSite=Lax";
         document.cookie = "placeflow_access_token=; path=/; max-age=0; SameSite=Lax";
+        document.cookie = "placeflow_refresh_token=; path=/; max-age=0; SameSite=Lax";
       } catch {}
     }
+    setCurrentUser(null);
     window.location.href = "/login";
   };
 

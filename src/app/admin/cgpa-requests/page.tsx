@@ -19,6 +19,13 @@ import {
   Filter,
   ArrowUpRight,
   FileText,
+  Eye,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Download,
+  X,
+  ShieldCheck,
 } from "lucide-react";
 
 interface CgpaRequestItem {
@@ -38,6 +45,28 @@ interface CgpaRequestItem {
   createdAt: string;
 }
 
+function getAttachmentUrl(url: string, filename?: string, mode: "inline" | "download" = "inline") {
+  if (!url) return "#";
+  const params = new URLSearchParams();
+  params.set("url", url);
+  if (filename) params.set("filename", filename);
+  params.set("mode", mode);
+  return `/api/attachments?${params.toString()}`;
+}
+
+function isImageAttachment(url: string, filename?: string) {
+  if (!url) return false;
+  const target = (filename || url).toLowerCase();
+  return (
+    url.startsWith("data:image/") ||
+    target.endsWith(".png") ||
+    target.endsWith(".jpg") ||
+    target.endsWith(".jpeg") ||
+    target.endsWith(".webp") ||
+    target.endsWith(".gif")
+  );
+}
+
 export default function AdminCgpaRequestsPage() {
   const { activeTenant, refreshData } = useAppState();
 
@@ -52,10 +81,16 @@ export default function AdminCgpaRequestsPage() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [bannerMessage, setBannerMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
+  // Document Inspection Viewer State
+  const [inspectingItem, setInspectingItem] = useState<CgpaRequestItem | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(1);
+
   const fetchRequests = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/students/cgpa-request?tenantId=${activeTenant.id}`);
+      const res = await fetch(`/api/students/cgpa-request?tenantId=${activeTenant.id}`, {
+        headers: { "x-placeflow-role": "COLLEGE_ADMIN" },
+      });
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
         setRequests(data.data);
@@ -79,7 +114,10 @@ export default function AdminCgpaRequestsPage() {
     try {
       const res = await fetch("/api/students/cgpa-request", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-placeflow-role": "COLLEGE_ADMIN",
+        },
         body: JSON.stringify({
           requestId: item.id,
           action: "APPROVE",
@@ -95,6 +133,10 @@ export default function AdminCgpaRequestsPage() {
         text: `Approved CGPA of ${item.requestedCgpa.toFixed(2)} for ${item.studentName}! Notification email dispatched.`,
         type: "success",
       });
+
+      if (inspectingItem?.id === item.id) {
+        setInspectingItem(null);
+      }
 
       await fetchRequests();
       await refreshData();
@@ -118,7 +160,10 @@ export default function AdminCgpaRequestsPage() {
     try {
       const res = await fetch("/api/students/cgpa-request", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-placeflow-role": "COLLEGE_ADMIN",
+        },
         body: JSON.stringify({
           requestId: rejectingItem.id,
           action: "REJECT",
@@ -135,6 +180,10 @@ export default function AdminCgpaRequestsPage() {
         text: `Rejected CGPA request for ${rejectingItem.studentName}. Rejection notice dispatched to student.`,
         type: "success",
       });
+
+      if (inspectingItem?.id === rejectingItem.id) {
+        setInspectingItem(null);
+      }
 
       setRejectingItem(null);
       setRejectionReason("");
@@ -298,6 +347,8 @@ export default function AdminCgpaRequestsPage() {
           {filteredRequests.map((item) => {
             const diff = item.requestedCgpa - item.currentCgpa;
             const diffSign = diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2);
+            const streamInlineUrl = getAttachmentUrl(item.proofUrl, item.proofName, "inline");
+            const streamDownloadUrl = getAttachmentUrl(item.proofUrl, item.proofName, "download");
 
             return (
               <Card key={item.id} className="shadow-xs hover:border-primary/40 transition-colors">
@@ -349,21 +400,42 @@ export default function AdminCgpaRequestsPage() {
                       </div>
                     </div>
 
-                    {/* Proof Document Link */}
-                    <div className="flex flex-col gap-1">
+                    {/* Proof Document Actions */}
+                    <div className="flex flex-col gap-1.5">
                       <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
-                        Proof Document
+                        Official Proof
                       </span>
-                      <a
-                        href={item.proofUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline bg-primary/5 border border-primary/20 px-3 py-1.5 rounded-lg w-fit"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>{item.proofName || "View Transcript / Mark Sheet"}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setInspectingItem(item);
+                            setZoomLevel(1);
+                          }}
+                          className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/20 bg-primary/5 hover:bg-primary/10"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Inspect Proof</span>
+                        </Button>
+                        <a
+                          href={streamInlineUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Open document in new browser tab"
+                          className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                        <a
+                          href={streamDownloadUrl}
+                          download
+                          title="Download proof document"
+                          className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     </div>
 
                     {/* Status / Actions */}
@@ -418,6 +490,160 @@ export default function AdminCgpaRequestsPage() {
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Document Inspection Modal */}
+      {inspectingItem && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-4 bg-muted/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="truncate">
+                  <h3 className="font-bold text-sm sm:text-base text-foreground truncate flex items-center gap-2">
+                    <span>{inspectingItem.proofName || "Transcript / Mark Sheet Proof"}</span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-normal">
+                      {inspectingItem.rollNo}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {inspectingItem.studentName} ({inspectingItem.branch}) • Current: {inspectingItem.currentCgpa.toFixed(2)} → Requested: {inspectingItem.requestedCgpa.toFixed(2)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Viewer Controls */}
+              <div className="flex items-center gap-2 shrink-0">
+                {isImageAttachment(inspectingItem.proofUrl, inspectingItem.proofName) && (
+                  <div className="hidden sm:flex items-center gap-1 bg-muted/50 border border-border rounded-lg p-1 mr-2">
+                    <button
+                      onClick={() => setZoomLevel((z) => Math.max(0.5, z - 0.25))}
+                      title="Zoom Out"
+                      className="p-1.5 rounded hover:bg-background text-muted-foreground hover:text-foreground"
+                    >
+                      <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="text-[11px] font-mono font-semibold px-2 min-w-[45px] text-center">
+                      {Math.round(zoomLevel * 100)}%
+                    </span>
+                    <button
+                      onClick={() => setZoomLevel((z) => Math.min(3, z + 0.25))}
+                      title="Zoom In"
+                      className="p-1.5 rounded hover:bg-background text-muted-foreground hover:text-foreground"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => setZoomLevel(1)}
+                      title="Reset Zoom"
+                      className="p-1.5 rounded hover:bg-background text-muted-foreground hover:text-foreground"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <a
+                  href={getAttachmentUrl(inspectingItem.proofUrl, inspectingItem.proofName, "inline")}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open in new window"
+                  className="p-2 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+
+                <a
+                  href={getAttachmentUrl(inspectingItem.proofUrl, inspectingItem.proofName, "download")}
+                  download
+                  title="Download document"
+                  className="p-2 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                </a>
+
+                <button
+                  onClick={() => setInspectingItem(null)}
+                  className="p-2 rounded-xl border border-border hover:bg-destructive/10 hover:text-destructive transition-colors ml-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body: Document Preview */}
+            <div className="flex-1 bg-muted/30 overflow-auto p-4 flex items-center justify-center relative">
+              {isImageAttachment(inspectingItem.proofUrl, inspectingItem.proofName) ? (
+                <div className="w-full h-full flex items-center justify-center overflow-auto">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getAttachmentUrl(inspectingItem.proofUrl, inspectingItem.proofName, "inline")}
+                    alt="Transcript proof document"
+                    style={{
+                      transform: `scale(${zoomLevel})`,
+                      transformOrigin: "center center",
+                      transition: "transform 0.15s ease-out",
+                    }}
+                    className="max-h-full max-w-full object-contain rounded-lg shadow-md"
+                  />
+                </div>
+              ) : (
+                <iframe
+                  src={getAttachmentUrl(inspectingItem.proofUrl, inspectingItem.proofName, "inline")}
+                  title="Proof document PDF preview"
+                  className="w-full h-full rounded-xl border border-border bg-background shadow-xs"
+                />
+              )}
+            </div>
+
+            {/* Modal Footer: Direct Decision Actions */}
+            <div className="px-6 py-3.5 border-t border-border flex items-center justify-between bg-card">
+              <div className="text-xs text-muted-foreground flex items-center gap-2">
+                <span>Submitted: {new Date(inspectingItem.createdAt).toLocaleString()}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {inspectingItem.status === "PENDING" && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setRejectingItem(inspectingItem)}
+                      className="text-destructive border-destructive/30 hover:bg-destructive/10 gap-1.5 text-xs font-semibold"
+                    >
+                      <FileX2 className="w-3.5 h-3.5" />
+                      Reject Request
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={actionLoadingId === inspectingItem.id}
+                      onClick={() => handleApprove(inspectingItem)}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5 text-xs shadow-xs"
+                    >
+                      {actionLoadingId === inspectingItem.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <FileCheck2 className="w-3.5 h-3.5" />
+                      )}
+                      Approve CGPA {inspectingItem.requestedCgpa.toFixed(2)}
+                    </Button>
+                  </>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setInspectingItem(null)}
+                  className="text-xs"
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

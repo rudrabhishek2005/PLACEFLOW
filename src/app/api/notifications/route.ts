@@ -2,41 +2,14 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAccessToken } from "@/lib/jwt";
-import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { AUTH_COOKIE_NAMES, getCallerSession } from "@/lib/auth-cookies";
 
 export const dynamic = "force-dynamic";
-
-async function getCallerSession() {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
-    if (token) {
-      const verified = verifyAccessToken(token);
-      if (verified.valid && verified.payload) {
-        return {
-          userId: verified.payload.sub,
-          role: verified.payload.role,
-          tenantId: verified.payload.tenantId || null,
-        };
-      }
-    }
-    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
-    if (legacyUserCookie) {
-      const u = JSON.parse(legacyUserCookie);
-      return {
-        userId: u.id,
-        role: u.role,
-        tenantId: u.tenantId || null,
-      };
-    }
-  } catch {}
-  return null;
-}
 
 // GET /api/notifications - Fetch notifications for the current authenticated user
 export async function GET(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session || !session.userId) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
@@ -85,7 +58,7 @@ export async function GET(request: Request) {
 // PATCH /api/notifications - Mark notification(s) as read
 export async function PATCH(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session || !session.userId) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
@@ -143,7 +116,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/notifications - Delete notification(s)
 export async function DELETE(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session || !session.userId) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }

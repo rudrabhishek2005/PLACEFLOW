@@ -47,9 +47,15 @@ export async function GET(request: Request) {
     const resumeUrl = profile.resumeUrl;
     const filename = profile.resumeName || `${profile.rollNo || "Student"}_Resume.pdf`;
 
-    // 1. External cloud storage (e.g. AWS S3) -> Redirect directly
+    // 1. External cloud storage (e.g. AWS S3) -> Stream via attachments endpoint to avoid private bucket 403 AccessDenied
     if (resumeUrl && (resumeUrl.startsWith("http://") || resumeUrl.startsWith("https://"))) {
-      return NextResponse.redirect(resumeUrl, 302);
+      return NextResponse.redirect(
+        new URL(
+          `/api/attachments?url=${encodeURIComponent(resumeUrl)}&filename=${encodeURIComponent(filename)}&mode=inline`,
+          request.url
+        ),
+        302
+      );
     }
 
     // 2. Base64 Data URI -> Decode and stream directly as binary PDF

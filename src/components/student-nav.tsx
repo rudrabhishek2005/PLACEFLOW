@@ -302,17 +302,17 @@ export function StudentNav({ children }: StudentNavProps) {
 
               {/* Campus Switcher */}
               <div className="flex items-center gap-1.5">
-                <span className="text-purple-300 font-medium text-[11px]">Campus:</span>
+                <span className="text-muted-foreground font-semibold text-[11px]">Campus:</span>
                 <select
                   value={activeTenant.id}
                   onChange={(e) => {
                     setCurrentTenantId(e.target.value);
                     setSelectedStudentId(null);
                   }}
-                  className="bg-purple-900 text-white font-bold border border-purple-600 rounded-lg px-2 py-0.5 text-xs shadow-inner cursor-pointer"
+                  className="bg-background text-foreground font-semibold border border-border rounded-lg px-2.5 py-1 text-xs shadow-2xs cursor-pointer focus:ring-1 focus:ring-primary"
                 >
                   {tenants.map((t) => (
-                    <option key={t.id} value={t.id} className="bg-purple-950 text-white">
+                    <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
                   ))}
@@ -321,17 +321,17 @@ export function StudentNav({ children }: StudentNavProps) {
 
               {/* Candidate Switcher */}
               <div className="flex items-center gap-1.5">
-                <span className="text-purple-300 font-medium text-[11px]">Student:</span>
+                <span className="text-muted-foreground font-semibold text-[11px]">Candidate:</span>
                 <select
                   value={activeStudent?.id || ""}
                   onChange={(e) => setSelectedStudentId(e.target.value || null)}
-                  className="bg-purple-900 text-emerald-300 font-bold border border-purple-600 rounded-lg px-2 py-0.5 text-xs shadow-inner cursor-pointer max-w-[200px] truncate"
+                  className="bg-background text-foreground font-semibold border border-border rounded-lg px-2.5 py-1 text-xs shadow-2xs cursor-pointer max-w-[220px] truncate focus:ring-1 focus:ring-primary"
                 >
                   {campusStudents.length === 0 ? (
                     <option value="">No enrolled students</option>
                   ) : (
                     campusStudents.map((s) => (
-                      <option key={s.id} value={s.id} className="bg-purple-950 text-white">
+                      <option key={s.id} value={s.id}>
                         {s.name} ({s.rollNo})
                       </option>
                     ))
@@ -340,16 +340,16 @@ export function StudentNav({ children }: StudentNavProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <Link
                 href="/admin"
-                className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition-colors text-xs"
+                className="text-primary hover:underline font-semibold flex items-center gap-1 transition-colors text-xs"
               >
-                Campus Admin View →
+                TPO Admin View →
               </Link>
               <Link
                 href="/superadmin/tenants"
-                className="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-0.5 rounded-lg shadow-xs transition-all text-xs"
+                className="bg-secondary hover:bg-secondary/80 text-secondary-foreground font-semibold px-2.5 py-1 rounded-lg border border-border transition-all text-xs"
               >
                 Console
               </Link>
@@ -359,27 +359,27 @@ export function StudentNav({ children }: StudentNavProps) {
 
         {/* TPO / College Admin Top Banner with Campus Student Switcher */}
         {currentUser?.role === "COLLEGE_ADMIN" && (
-          <div className="bg-slate-900 text-slate-100 border-b border-indigo-500/40 px-3 sm:px-6 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-md shadow-xs z-20 shrink-0">
+          <div className="bg-muted/70 text-foreground border-b border-border px-3 sm:px-6 py-2 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 backdrop-blur-xs z-20 shrink-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold uppercase tracking-wider text-[10px] bg-indigo-500/20 text-indigo-200 border border-indigo-500/30 px-2 py-0.5 rounded-md inline-flex items-center gap-1 shrink-0">
+              <span className="font-semibold uppercase tracking-wider text-[10px] bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-md inline-flex items-center gap-1 shrink-0">
                 <GraduationCap className="w-3.5 h-3.5" /> TPO Student Preview
               </span>
 
               {/* Student Candidate Switcher */}
               <div className="flex items-center gap-1.5">
-                <span className="text-indigo-200 font-medium text-[11px]">
+                <span className="text-muted-foreground font-semibold text-[11px]">
                   Viewing:
                 </span>
                 <select
                   value={activeStudent?.id || ""}
                   onChange={(e) => setSelectedStudentId(e.target.value || null)}
-                  className="bg-slate-800 text-emerald-400 font-bold border border-indigo-500/60 rounded-lg px-2 py-0.5 text-xs shadow-inner cursor-pointer max-w-[240px] truncate"
+                  className="bg-background text-foreground font-semibold border border-border rounded-lg px-2.5 py-1 text-xs shadow-2xs cursor-pointer max-w-[260px] truncate focus:ring-1 focus:ring-primary"
                 >
                   {campusStudents.length === 0 ? (
                     <option value="">No enrolled students</option>
                   ) : (
                     campusStudents.map((s) => (
-                      <option key={s.id} value={s.id} className="bg-slate-900 text-white font-normal">
+                      <option key={s.id} value={s.id}>
                         {s.name} ({s.rollNo}) · CGPA {s.cgpa} {s.isPlaced ? "✓" : ""}
                       </option>
                     ))
@@ -388,10 +388,10 @@ export function StudentNav({ children }: StudentNavProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <Link
                 href="/admin"
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-0.5 rounded-lg shadow-xs transition-all text-xs flex items-center gap-1"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-3 py-1 rounded-lg shadow-2xs transition-all text-xs flex items-center gap-1"
               >
                 ← Return to TPO Admin
               </Link>

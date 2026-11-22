@@ -2,38 +2,11 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAccessToken } from "@/lib/jwt";
-import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { AUTH_COOKIE_NAMES, getCallerSession } from "@/lib/auth-cookies";
 import { syncDriveNotice } from "@/app/api/notices/route";
 import { syncDriveCalendarEvents } from "@/app/api/calendar/route";
 
 export const dynamic = "force-dynamic";
-
-async function getCallerSession() {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
-    if (token) {
-      const verified = verifyAccessToken(token);
-      if (verified.valid && verified.payload) {
-        return {
-          userId: verified.payload.sub,
-          role: verified.payload.role,
-          tenantId: verified.payload.tenantId || null,
-        };
-      }
-    }
-    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
-    if (legacyUserCookie) {
-      const u = JSON.parse(legacyUserCookie);
-      return {
-        userId: u.id,
-        role: u.role,
-        tenantId: u.tenantId || null,
-      };
-    }
-  } catch {}
-  return null;
-}
 
 // GET /api/drives?tenantId=...
 export async function GET(request: Request) {
@@ -50,7 +23,7 @@ export async function GET(request: Request) {
     const batch = searchParams.get("batch");
     const isDreamOffer = searchParams.get("isDreamOffer");
 
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     const whereClause: any = {};
 
     // Strict Multi-Tenant Campus Isolation Rule:
@@ -151,7 +124,7 @@ export async function GET(request: Request) {
 // POST /api/drives - Create a new placement drive
 export async function POST(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (session?.role === "STUDENT") {
       return NextResponse.json(
         { success: false, error: "Unauthorized: Students are not permitted to create placement drives." },
@@ -469,7 +442,7 @@ export async function POST(request: Request) {
 // PATCH /api/drives - Update drive details
 export async function PATCH(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     const body = await request.json();
     const { id, rounds, ...updates } = body;
 
@@ -643,7 +616,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/drives?id=... - Delete drive and cascading applications/rounds
 export async function DELETE(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     const { searchParams } = new URL(request.url);
     let id = searchParams.get("id");
 

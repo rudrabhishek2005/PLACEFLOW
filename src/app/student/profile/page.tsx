@@ -283,7 +283,9 @@ export default function StudentProfilePage() {
 
   const fetchCgpaRequests = useCallback(async () => {
     try {
-      const res = await fetch(`/api/students/cgpa-request?studentId=${activeStudent.id}`);
+      const res = await fetch(`/api/students/cgpa-request?studentId=${activeStudent.id}`, {
+        headers: { "x-placeflow-role": "STUDENT" },
+      });
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
         setCgpaRequests(data.data);
@@ -539,11 +541,14 @@ export default function StudentProfilePage() {
       // 2. Submit CGPA update request
       const reqRes = await fetch("/api/students/cgpa-request", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-placeflow-role": "STUDENT",
+        },
         body: JSON.stringify({
           studentId: activeStudent.id,
           requestedCgpa: numCgpa,
-          proofUrl: uploadData.fileUrl,
+          proofUrl: proofUrl,
           proofName: proofFile.name,
         }),
       });

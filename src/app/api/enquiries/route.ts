@@ -2,42 +2,15 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAccessToken } from "@/lib/jwt";
-import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
+import { AUTH_COOKIE_NAMES, getCallerSession } from "@/lib/auth-cookies";
 import { sendEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
-async function getCallerSession() {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
-    if (token) {
-      const verified = verifyAccessToken(token);
-      if (verified.valid && verified.payload) {
-        return {
-          userId: verified.payload.sub,
-          role: verified.payload.role,
-          tenantId: verified.payload.tenantId || null,
-        };
-      }
-    }
-    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
-    if (legacyUserCookie) {
-      const u = JSON.parse(legacyUserCookie);
-      return {
-        userId: u.id,
-        role: u.role,
-        tenantId: u.tenantId || null,
-      };
-    }
-  } catch {}
-  return null;
-}
-
 // GET /api/enquiries
 export async function GET(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
@@ -130,7 +103,7 @@ export async function GET(request: Request) {
 // POST /api/enquiries - Student submits an enquiry
 export async function POST(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
@@ -256,7 +229,7 @@ export async function POST(request: Request) {
 // PATCH /api/enquiries - TPO Placement Officer answers an enquiry
 export async function PATCH(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
@@ -368,7 +341,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/enquiries - Delete an enquiry
 export async function DELETE(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     if (!session) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }

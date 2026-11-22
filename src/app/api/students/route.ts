@@ -8,34 +8,7 @@ export const dynamic = "force-dynamic";
 
 import { cookies } from "next/headers";
 import { verifyAccessToken } from "@/lib/jwt";
-import { AUTH_COOKIE_NAMES } from "@/lib/auth-cookies";
-
-async function getCallerSession() {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
-    if (token) {
-      const verified = verifyAccessToken(token);
-      if (verified.valid && verified.payload) {
-        return {
-          userId: verified.payload.sub,
-          role: verified.payload.role,
-          tenantId: verified.payload.tenantId || null,
-        };
-      }
-    }
-    const legacyUserCookie = cookieStore.get(AUTH_COOKIE_NAMES.USER_SESSION)?.value;
-    if (legacyUserCookie) {
-      const u = JSON.parse(legacyUserCookie);
-      return {
-        userId: u.id,
-        role: u.role,
-        tenantId: u.tenantId || null,
-      };
-    }
-  } catch {}
-  return null;
-}
+import { AUTH_COOKIE_NAMES, getCallerSession } from "@/lib/auth-cookies";
 
 // GET /api/students?tenantId=...
 export async function GET(request: Request) {
@@ -46,7 +19,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const paramTenantId = searchParams.get("tenantId");
 
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     const whereClause: any = { role: "STUDENT" };
 
     // Strict Tenant Isolation & Student Least Privilege:
@@ -95,7 +68,7 @@ export async function GET(request: Request) {
 // POST /api/students - Bulk onboarding from CSV or single student create
 export async function POST(request: Request) {
   try {
-    const session = await getCallerSession();
+    const session = await getCallerSession(request);
     const body = await request.json();
     const { tenantId, students, singleStudent } = body;
 

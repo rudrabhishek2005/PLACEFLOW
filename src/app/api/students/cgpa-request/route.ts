@@ -2,20 +2,9 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
+import { getCallerSession } from "@/lib/auth-cookies";
 
 export const dynamic = "force-dynamic";
-
-// Helper to get active user from session cookie
-async function getSessionUser() {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("placeflow_user");
-  if (!sessionCookie?.value) return null;
-  try {
-    return JSON.parse(sessionCookie.value);
-  } catch {
-    return null;
-  }
-}
 
 // GET /api/students/cgpa-request - List CGPA update requests
 export async function GET(request: Request) {
@@ -25,7 +14,7 @@ export async function GET(request: Request) {
     const studentIdParam = searchParams.get("studentId");
     const statusParam = searchParams.get("status");
 
-    const sessionUser = await getSessionUser();
+    const sessionUser = await getCallerSession(request);
 
     const whereClause: any = {};
 
@@ -94,7 +83,7 @@ export async function GET(request: Request) {
 // POST /api/students/cgpa-request - Student submits a new CGPA update request with proof
 export async function POST(request: Request) {
   try {
-    const sessionUser = await getSessionUser();
+    const sessionUser = await getCallerSession(request);
     const body = await request.json();
     const { requestedCgpa, proofUrl, proofName, studentId: explicitStudentId } = body;
 
@@ -261,7 +250,7 @@ export async function POST(request: Request) {
 // PATCH /api/students/cgpa-request - Campus Admin approves or rejects request
 export async function PATCH(request: Request) {
   try {
-    const sessionUser = await getSessionUser();
+    const sessionUser = await getCallerSession(request);
 
     // Verify admin role
     const body = await request.json();

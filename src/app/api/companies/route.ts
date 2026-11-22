@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
+import { getCallerSession } from "@/lib/auth-cookies";
 
 export const dynamic = "force-dynamic";
 
@@ -12,21 +13,12 @@ export async function GET(request: Request) {
     const tenantIdParam = searchParams.get("tenantId");
 
     // Check session
-    let sessionUser: any = null;
-    try {
-      const cookieStore = await cookies();
-      const sessionCookie = cookieStore.get("placeflow_user");
-      if (sessionCookie?.value) {
-        sessionUser = JSON.parse(sessionCookie.value);
-      }
-    } catch {
-      // outside request context or cookie error
-    }
+    const sessionUser = await getCallerSession(request);
 
     let targetTenantId = tenantIdParam;
     if (sessionUser && sessionUser.role === "COLLEGE_ADMIN") {
       // Strictly enforce campus admin's own tenant
-      targetTenantId = sessionUser.tenantId;
+      targetTenantId = sessionUser.tenantId || targetTenantId;
     }
 
     if (!targetTenantId) {
@@ -69,16 +61,7 @@ export async function GET(request: Request) {
 // POST /api/companies - Add a new company to a campus
 export async function POST(request: Request) {
   try {
-    let sessionUser: any = null;
-    try {
-      const cookieStore = await cookies();
-      const sessionCookie = cookieStore.get("placeflow_user");
-      if (sessionCookie?.value) {
-        sessionUser = JSON.parse(sessionCookie.value);
-      }
-    } catch {
-      // outside request context or cookie error
-    }
+    const sessionUser = await getCallerSession(request);
 
     const body = await request.json();
     const {
@@ -209,16 +192,7 @@ export async function DELETE(request: Request) {
       );
     }
 
-    let sessionUser: any = null;
-    try {
-      const cookieStore = await cookies();
-      const sessionCookie = cookieStore.get("placeflow_user");
-      if (sessionCookie?.value) {
-        sessionUser = JSON.parse(sessionCookie.value);
-      }
-    } catch {
-      // outside request context or cookie error
-    }
+    const sessionUser = await getCallerSession(request);
 
     if (sessionUser?.role === "STUDENT") {
       return NextResponse.json(

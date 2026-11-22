@@ -450,7 +450,9 @@ export async function POST(request: Request) {
           status: user.status,
           mustChangePassword: user.mustChangePassword,
           tenantId: user.tenantId,
+          tenant: user.tenant,
           twoFactorEnabled: user.twoFactorEnabled,
+          studentProfile: user.studentProfile,
         },
       },
       request
