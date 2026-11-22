@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, Suspense } from "react";
+import React, { useState, useRef, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppState } from "@/lib/store-context";
 import { StudentData } from "@/lib/mock-data";
@@ -272,6 +272,58 @@ function StudentsDirectoryContent() {
   const otherCampusBranches = registeredBranches.filter(
     (b) => !BTECH_BRANCHES.some((x) => x.code === b) && !MTECH_BRANCHES.some((x) => x.code === b)
   );
+
+  // Bulk Freeze Modes & Paste Support
+  const [bulkFreezeTargetMode, setBulkFreezeTargetMode] = useState<"SELECTED" | "FILTERED" | "PASTE" | "ALL_FROZEN">("SELECTED");
+  const [pastedRollsText, setPastedRollsText] = useState("");
+
+  const { matchedStudents, unmatchedTokens } = useMemo(() => {
+    if (!pastedRollsText.trim()) {
+      return { matchedStudents: [] as StudentData[], unmatchedTokens: [] as string[] };
+    }
+    const rawTokens = pastedRollsText
+      .split(/[\n,\t\s]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0);
+
+    const uniqueTokens = Array.from(new Set(rawTokens));
+    const matched: StudentData[] = [];
+    const matchedTokenSet = new Set<string>();
+
+    uniqueTokens.forEach((token) => {
+      const lower = token.toLowerCase();
+      const found = campusStudents.find(
+        (s) =>
+          s.rollNo.toLowerCase() === lower ||
+          s.email.toLowerCase() === lower ||
+          s.name.toLowerCase() === lower
+      );
+      if (found) {
+        if (!matched.some((m) => m.id === found.id)) {
+          matched.push(found);
+        }
+        matchedTokenSet.add(token);
+      }
+    });
+
+    const unmatched = uniqueTokens.filter((t) => !matchedTokenSet.has(t));
+    return { matchedStudents: matched, unmatchedTokens: unmatched };
+  }, [pastedRollsText, campusStudents]);
+
+  const targetStudentsToAct = useMemo(() => {
+    switch (bulkFreezeTargetMode) {
+      case "SELECTED":
+        return campusStudents.filter((s) => selectedStudentIds.includes(s.id));
+      case "FILTERED":
+        return filteredStudents;
+      case "PASTE":
+        return matchedStudents;
+      case "ALL_FROZEN":
+        return campusStudents.filter((s) => s.isFrozen);
+      default:
+        return [];
+    }
+  }, [bulkFreezeTargetMode, selectedStudentIds, filteredStudents, matchedStudents, campusStudents]);
 
   const handleDownloadFiltered = async (format: "xlsx" | "csv" = "xlsx") => {
     setIsExporting(true);
@@ -553,7 +605,11 @@ function StudentsDirectoryContent() {
 
   // Handle bulk freeze / unfreeze submit
   const handleConfirmBulkFreezeAction = async () => {
-    if (selectedStudentIds.length === 0) return;
+    const targetIds = targetStudentsToAct.map((s) => s.id);
+    if (targetIds.length === 0) {
+      toast.error("No students selected or matched for this operation.");
+      return;
+    }
     setIsSubmittingFreeze(true);
     try {
       if (bulkFreezeAction === "FREEZE") {
@@ -568,14 +624,23 @@ function StudentsDirectoryContent() {
           }
         }
 
-        await bulkFreezeStudents(selectedStudentIds, true, reason, targetAutoUnfreezeAt);
-        toast.success(`Froze ${selectedStudentIds.length} student accounts.${targetAutoUnfreezeAt ? " Auto-unfreeze scheduled." : ""}`);
+        const res = await bulkFreezeStudents(targetIds, true, reason, targetAutoUnfreezeAt);
+        if (res.success) {
+          toast.success(`Froze ${targetIds.length} student account(s).${targetAutoUnfreezeAt ? " Auto-unfreeze scheduled." : ""}`);
+        } else {
+          toast.error(res.error || "Failed to bulk freeze accounts.");
+        }
       } else {
-        await bulkFreezeStudents(selectedStudentIds, false);
-        toast.success(`Unfroze ${selectedStudentIds.length} student accounts.`);
+        const res = await bulkFreezeStudents(targetIds, false);
+        if (res.success) {
+          toast.success(`Unfroze ${targetIds.length} student account(s). Placement drive access restored.`);
+        } else {
+          toast.error(res.error || "Failed to bulk unfreeze accounts.");
+        }
       }
       setIsBulkFreezeDialogOpen(false);
       setSelectedStudentIds([]);
+      setPastedRollsText("");
       setCustomFreezeReason("");
       setAutoUnfreezeOption("NONE");
       setCustomAutoUnfreezeDate("");
@@ -827,8 +892,30 @@ function StudentsDirectoryContent() {
           </div>
 
           <Button
+            variant="outline"
+            onClick={() => {
+              if (selectedStudentIds.length > 0) {
+                setBulkFreezeTargetMode("SELECTED");
+              } else if (filteredStudents.length < campusStudents.length && filteredStudents.length > 0) {
+                setBulkFreezeTargetMode("FILTERED");
+              } else if (frozenStudentsCount > 0) {
+                setBulkFreezeTargetMode("ALL_FROZEN");
+                setBulkFreezeAction("UNFREEZE");
+              } else {
+                setBulkFreezeTargetMode("PASTE");
+                setBulkFreezeAction("FREEZE");
+              }
+              setIsBulkFreezeDialogOpen(true);
+            }}
+            className="gap-1.5 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 text-xs font-semibold rounded-xl shadow-2xs cursor-pointer"
+          >
+            <Snowflake className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+            <span>Bulk Freeze / Unfreeze</span>
+          </Button>
+
+          <Button
             onClick={() => setIsImportModalOpen(true)}
-            className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-xl"
+            className="gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-xl cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Bulk Upload
@@ -1030,7 +1117,22 @@ function StudentsDirectoryContent() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black text-cyan-600 dark:text-cyan-400">{frozenStudentsCount}</div>
+            <div className="flex items-center justify-between">
+              <div className="text-2xl font-black text-cyan-600 dark:text-cyan-400">{frozenStudentsCount}</div>
+              {frozenStudentsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBulkFreezeAction("UNFREEZE");
+                    setBulkFreezeTargetMode("ALL_FROZEN");
+                    setIsBulkFreezeDialogOpen(true);
+                  }}
+                  className="text-[11px] font-bold text-cyan-700 dark:text-cyan-300 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Unlock className="w-3 h-3" /> Unfreeze All
+                </button>
+              )}
+            </div>
             <p className="text-[11px] text-muted-foreground mt-0.5">Drives hidden from student view</p>
           </CardContent>
         </Card>
@@ -1195,17 +1297,28 @@ function StudentsDirectoryContent() {
 
       {/* Bulk Action Bar when items are selected */}
       {selectedStudentIds.length > 0 && (
-        <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in">
+        <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/30 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <CheckSquare className="w-4 h-4 text-primary" />
-            <span>{selectedStudentIds.length} student(s) selected across directory</span>
+            <span>
+              <strong>{selectedStudentIds.length}</strong> student(s) selected
+            </span>
+            {filteredStudents.length > selectedStudentIds.length && (
+              <button
+                type="button"
+                onClick={() => setSelectedStudentIds(filteredStudents.map((s) => s.id))}
+                className="ml-2 text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              >
+                (Select all {filteredStudents.length} filtered)
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               size="sm"
               onClick={() => setIsBulkResendDialogOpen(true)}
               disabled={isBulkSendingCredentials}
-              className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-xs"
+              className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-xs cursor-pointer"
             >
               {isBulkSendingCredentials ? (
                 <>
@@ -1213,7 +1326,7 @@ function StudentsDirectoryContent() {
                 </>
               ) : (
                 <>
-                  <Mail className="w-3.5 h-3.5" /> Email Credentials to Selected ({selectedStudentIds.length})
+                  <Mail className="w-3.5 h-3.5" /> Email Credentials ({selectedStudentIds.length})
                 </>
               )}
             </Button>
@@ -1222,28 +1335,30 @@ function StudentsDirectoryContent() {
               variant="outline"
               onClick={() => {
                 setBulkFreezeAction("FREEZE");
+                setBulkFreezeTargetMode("SELECTED");
                 setIsBulkFreezeDialogOpen(true);
               }}
-              className="text-xs gap-1.5 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 font-semibold"
+              className="text-xs gap-1.5 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10 font-bold cursor-pointer"
             >
-              <Snowflake className="w-3.5 h-3.5" /> Freeze Selected
+              <Snowflake className="w-3.5 h-3.5" /> Freeze Selected ({selectedStudentIds.length})
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => {
                 setBulkFreezeAction("UNFREEZE");
+                setBulkFreezeTargetMode("SELECTED");
                 setIsBulkFreezeDialogOpen(true);
               }}
-              className="text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10 font-semibold"
+              className="text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10 font-bold cursor-pointer"
             >
-              <Unlock className="w-3.5 h-3.5" /> Unfreeze Selected
+              <Unlock className="w-3.5 h-3.5" /> Unfreeze Selected ({selectedStudentIds.length})
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setSelectedStudentIds([])}
-              className="text-xs h-8"
+              className="text-xs h-8 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Deselect All
             </Button>
@@ -1621,40 +1736,207 @@ function StudentsDirectoryContent() {
       {/* BULK FREEZE / UNFREEZE DIALOG */}
       {isBulkFreezeDialogOpen && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="w-full max-w-md border-border shadow-2xl animate-in zoom-in-95 bg-card">
-            <CardHeader className="bg-primary/5 border-b border-border p-5">
+          <Card className="w-full max-w-xl border-border shadow-2xl animate-in zoom-in-95 bg-card max-h-[90vh] flex flex-col overflow-hidden rounded-3xl">
+            <CardHeader className="bg-primary/5 border-b border-border p-5 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                    {bulkFreezeAction === "FREEZE" ? <Snowflake className="w-5 h-5 text-cyan-600" /> : <Unlock className="w-5 h-5 text-primary" />}
+                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                    bulkFreezeAction === "FREEZE" ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400" : "bg-primary/10 text-primary"
+                  }`}>
+                    {bulkFreezeAction === "FREEZE" ? <Snowflake className="w-5 h-5" /> : <Unlock className="w-5 h-5" />}
                   </div>
                   <div>
-                    <CardTitle className="text-base font-bold text-foreground">
-                      {bulkFreezeAction === "FREEZE" ? "Bulk Freeze Students" : "Bulk Unfreeze Students"}
+                    <CardTitle className="text-base font-extrabold text-foreground">
+                      Bulk Student Freeze &amp; Unfreeze Operations
                     </CardTitle>
                     <CardDescription className="text-xs text-muted-foreground">
-                      Applying to {selectedStudentIds.length} selected student(s)
+                      Targeting <strong className="text-foreground font-mono">{targetStudentsToAct.length}</strong> student account(s) in active campus
                     </CardDescription>
                   </div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setIsBulkFreezeDialogOpen(false)} className="h-8 w-8 p-0">
+                <Button variant="ghost" size="sm" onClick={() => setIsBulkFreezeDialogOpen(false)} className="h-8 w-8 p-0 rounded-full">
                   <X className="w-4 h-4" />
                 </Button>
               </div>
+
+              {/* Action Segmented Toggle */}
+              <div className="grid grid-cols-2 gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setBulkFreezeAction("FREEZE")}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    bulkFreezeAction === "FREEZE"
+                      ? "bg-cyan-600 text-white shadow-xs"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Snowflake className="w-3.5 h-3.5" />
+                  <span>Freeze Accounts (Hold)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkFreezeAction("UNFREEZE")}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    bulkFreezeAction === "UNFREEZE"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>Unfreeze Accounts (Restore)</span>
+                </button>
+              </div>
             </CardHeader>
-            <CardContent className="p-6 space-y-4">
+
+            <CardContent className="p-6 space-y-4 overflow-y-auto flex-1">
+              {/* Target Selection Mode Tabs */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Select Target Cohort:</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-muted/60 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setBulkFreezeTargetMode("SELECTED")}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center truncate ${
+                      bulkFreezeTargetMode === "SELECTED"
+                        ? "bg-card text-foreground shadow-2xs font-extrabold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Checked ({selectedStudentIds.length})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setBulkFreezeTargetMode("FILTERED")}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center truncate ${
+                      bulkFreezeTargetMode === "FILTERED"
+                        ? "bg-card text-foreground shadow-2xs font-extrabold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Filtered ({filteredStudents.length})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setBulkFreezeTargetMode("PASTE")}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center truncate ${
+                      bulkFreezeTargetMode === "PASTE"
+                        ? "bg-card text-foreground shadow-2xs font-extrabold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Paste List
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBulkFreezeTargetMode("ALL_FROZEN");
+                      setBulkFreezeAction("UNFREEZE");
+                    }}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center truncate ${
+                      bulkFreezeTargetMode === "ALL_FROZEN"
+                        ? "bg-card text-foreground shadow-2xs font-extrabold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    All Frozen ({frozenStudentsCount})
+                  </button>
+                </div>
+              </div>
+
+              {/* Mode-Specific Context Info */}
+              {bulkFreezeTargetMode === "SELECTED" && (
+                <div className="p-3 rounded-xl bg-muted/40 border border-border text-xs text-muted-foreground leading-relaxed flex items-center justify-between">
+                  <span>Operating on <strong>{selectedStudentIds.length}</strong> student(s) currently checked in the table.</span>
+                  {selectedStudentIds.length === 0 && (
+                    <span className="text-amber-600 dark:text-amber-400 font-bold">No students checked</span>
+                  )}
+                </div>
+              )}
+
+              {bulkFreezeTargetMode === "FILTERED" && (
+                <div className="p-3 rounded-xl bg-muted/40 border border-border text-xs text-muted-foreground leading-relaxed">
+                  Operating on all <strong>{filteredStudents.length}</strong> student(s) currently matching your active branch, batch, and academic filters.
+                </div>
+              )}
+
+              {bulkFreezeTargetMode === "ALL_FROZEN" && (
+                <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-800 dark:text-cyan-200 leading-relaxed">
+                  Operating on all <strong>{frozenStudentsCount}</strong> student accounts currently frozen across this entire university campus.
+                </div>
+              )}
+
+              {bulkFreezeTargetMode === "PASTE" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-foreground">
+                      Paste Roll Numbers or University Emails:
+                    </label>
+                    <span className="text-[11px] text-muted-foreground font-mono">
+                      {matchedStudents.length} matched
+                    </span>
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={pastedRollsText}
+                    onChange={(e) => setPastedRollsText(e.target.value)}
+                    placeholder="Paste roll numbers or emails separated by line, comma, or space (e.g. AA.SC.U4CSE23001, student@adithya.edu)..."
+                    className="w-full text-xs font-mono p-3 rounded-xl border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+
+                  {/* Matched Chips Preview */}
+                  {matchedStudents.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Ready to update {matchedStudents.length} student accounts:</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1.5 rounded-lg bg-muted/30 border border-border">
+                        {matchedStudents.slice(0, 15).map((s) => (
+                          <span key={s.id} className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-card border border-border">
+                            {s.rollNo} ({s.name})
+                          </span>
+                        ))}
+                        {matchedStudents.length > 15 && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold text-muted-foreground">
+                            +{matchedStudents.length - 15} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Unmatched Warning */}
+                  {unmatchedTokens.length > 0 && (
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 space-y-1">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{unmatchedTokens.length} roll number(s) not found in campus roster:</span>
+                      </div>
+                      <div className="text-[11px] font-mono break-all opacity-90">
+                        {unmatchedTokens.slice(0, 8).join(", ")}
+                        {unmatchedTokens.length > 8 && ` (+${unmatchedTokens.length - 8} more)`}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Action-Specific Options */}
               {bulkFreezeAction === "FREEZE" ? (
                 <>
                   <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-800 dark:text-cyan-200 leading-relaxed">
-                    This will hide all campus placement drives from the <strong>{selectedStudentIds.length}</strong> selected students.
+                    This will hide all campus placement drives from the <strong>{targetStudentsToAct.length}</strong> target student(s) and restrict new applications.
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-foreground">Select Freeze Reason:</label>
+                    <label className="text-xs font-bold text-foreground">Official Freeze Reason:</label>
                     <select
                       value={freezeReasonSelect}
                       onChange={(e) => setFreezeReasonSelect(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs shadow-xs"
+                      className="w-full h-9 rounded-xl border border-input bg-background px-3 text-xs shadow-xs"
                     >
                       {PRESET_FREEZE_REASONS.map((reason) => (
                         <option key={reason} value={reason}>{reason}</option>
@@ -1670,7 +1952,7 @@ function StudentsDirectoryContent() {
                         placeholder="Enter specific administrative reason..."
                         value={customFreezeReason}
                         onChange={(e) => setCustomFreezeReason(e.target.value)}
-                        className="text-xs h-9"
+                        className="text-xs h-9 rounded-xl"
                       />
                     </div>
                   )}
@@ -1683,59 +1965,76 @@ function StudentsDirectoryContent() {
                     <select
                       value={autoUnfreezeOption}
                       onChange={(e) => setAutoUnfreezeOption(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs shadow-xs"
+                      className="w-full h-9 rounded-xl border border-input bg-background px-3 text-xs shadow-xs"
                     >
                       {AUTO_UNFREEZE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
                       ))}
                     </select>
                     <p className="text-[11px] text-muted-foreground">
-                      Automatically restores drive visibility for all selected students when the timer finishes.
+                      Automatically restores drive visibility for all affected students when the timer expires.
                     </p>
                   </div>
 
                   {autoUnfreezeOption === "CUSTOM" && (
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground">Specify Auto-Unfreeze Date & Time:</label>
+                      <label className="text-xs font-bold text-foreground">Specify Auto-Unfreeze Date &amp; Time:</label>
                       <Input
                         type="datetime-local"
                         value={customAutoUnfreezeDate}
                         onChange={(e) => setCustomAutoUnfreezeDate(e.target.value)}
-                        className="text-xs h-9"
+                        className="text-xs h-9 rounded-xl"
                       />
                     </div>
                   )}
                 </>
               ) : (
-                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary leading-relaxed">
-                  This will unfreeze the accounts of all <strong>{selectedStudentIds.length}</strong> selected students and immediately restore their placement drive visibility.
+                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Restore Placement Drive Access</span>
+                  </div>
+                  <div>
+                    This will unfreeze the accounts of all <strong>{targetStudentsToAct.length}</strong> target students, clear hold status, and immediately restore full drive eligibility and application rights.
+                  </div>
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setIsBulkFreezeDialogOpen(false)}
-                  className="text-xs"
+                  className="text-xs rounded-xl"
                 >
                   Cancel
                 </Button>
                 <Button
                   size="sm"
-                  disabled={isSubmittingFreeze}
+                  disabled={isSubmittingFreeze || targetStudentsToAct.length === 0}
                   onClick={handleConfirmBulkFreezeAction}
-                  className={`text-xs font-bold gap-1.5 shadow-sm ${
+                  className={`text-xs font-bold gap-1.5 shadow-sm rounded-xl cursor-pointer ${
                     bulkFreezeAction === "FREEZE"
                       ? "bg-cyan-600 hover:bg-cyan-700 text-white"
                       : "bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                   }`}
                 >
-                  {isSubmittingFreeze
-                    ? "Updating..."
-                    : bulkFreezeAction === "FREEZE"
-                    ? `Freeze ${selectedStudentIds.length} Students`
-                    : `Unfreeze ${selectedStudentIds.length} Students`}
+                  {isSubmittingFreeze ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Updating Accounts...</span>
+                    </>
+                  ) : bulkFreezeAction === "FREEZE" ? (
+                    <>
+                      <Snowflake className="w-3.5 h-3.5" />
+                      <span>Freeze {targetStudentsToAct.length} Students</span>
+                    </>
+                  ) : (
+                    <>
+                      <Unlock className="w-3.5 h-3.5" />
+                      <span>Unfreeze {targetStudentsToAct.length} Students</span>
+                    </>
+                  )}
                 </Button>
               </div>
             </CardContent>
