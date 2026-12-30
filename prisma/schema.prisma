@@ -212,13 +212,17 @@ model Drive {
   companyWebsite   String?
   roleTitle        String
   jobDescription   String
-  location         String          // e.g., "Bangalore (Hybrid)", "Remote"
+  location         String          // e.g., "Bangalore", "Pan-India"
+  workMode         String?         @default("ON_SITE") // ON_SITE, HYBRID, REMOTE
+  modeOfVisit      String?         @default("ON_CAMPUS") // ON_CAMPUS, VIRTUAL, POOL_CAMPUS, OFF_CAMPUS
+  externalLink     String?         // Optional external application / registration URL
   attachmentUrl    String?
   attachmentName   String?
   
   ctcLpa           Float?          // CTC in Lakhs Per Annum
   ctcRange         String?         // e.g. "8 - 9 LPA"
   stipendPerMonth  Int?            // Monthly stipend in INR
+  stipendRange     String?         // e.g. "25,000 - 35,000 / mo"
   isCtcConfidential Boolean        @default(false)
   
   // Pre-Placement Talk (PPT) Schedule & Calendar Sync
@@ -237,8 +241,9 @@ model Drive {
   minCgpa          Float           @default(0.0)
   maxBacklogs      Int             @default(0)
   eligibleBatches  Int[]           @default([])
-  genderPreference String?         // Any, Female Only, etc.
+  genderPreference String?         // Any, Female Only, Male Only, etc.
   customCriteria   String?
+  customQuestions  Json?           // Array of { id, question, type, options?, required }
   
   // Dates & Status
   driveDate        DateTime?
@@ -288,6 +293,7 @@ model Application {
   currentRound   Int               @default(1)
   status         ApplicationStatus @default(APPLIED)
   notes          String?
+  customAnswers  Json?             // Map of { [questionId]: answer }
   offerLetterUrl String?
   appliedAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt

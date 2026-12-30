@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   try {
     const session = await getCallerSession(request);
     const body = await request.json();
-    let { driveId, studentId } = body;
+    let { driveId, studentId, customAnswers } = body;
 
     if (session?.role === "STUDENT") {
       studentId = session.userId;
@@ -161,12 +161,31 @@ export async function POST(request: Request) {
       );
     }
 
+    // Validate required custom application questions
+    const driveQuestions = Array.isArray(drive.customQuestions) ? (drive.customQuestions as any[]) : [];
+    if (driveQuestions.length > 0) {
+      const answersObj = customAnswers && typeof customAnswers === "object" ? customAnswers : {};
+      const missingRequired = driveQuestions.filter(
+        (q) => q.required && (!answersObj[q.id] || !String(answersObj[q.id]).trim())
+      );
+      if (missingRequired.length > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Please answer all required application questions (${missingRequired[0].question}).`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const application = await prisma.application.create({
       data: {
         driveId,
         studentId,
         currentRound: 1,
         status: "APPLIED",
+        customAnswers: customAnswers && typeof customAnswers === "object" ? customAnswers : undefined,
       },
       include: { drive: true },
     });

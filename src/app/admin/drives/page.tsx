@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAppState } from "@/lib/store-context";
-import { DriveData, DriveRoundData } from "@/lib/mock-data";
+import { DriveData, DriveRoundData, DriveQuestion } from "@/lib/mock-data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,8 @@ import {
   MapPin,
   Layers,
   ArrowLeft,
+  ExternalLink,
+  HelpCircle,
 } from "lucide-react";
 import { evaluateEligibility } from "@/lib/eligibility";
 import { BroadcastModal } from "@/components/broadcast-modal";
@@ -148,9 +150,15 @@ function DrivesContent() {
   const [roleTitle, setRoleTitle] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [workMode, setWorkMode] = useState<"ON_SITE" | "HYBRID" | "REMOTE">("ON_SITE");
+  const [modeOfVisit, setModeOfVisit] = useState<"ON_CAMPUS" | "VIRTUAL" | "POOL_CAMPUS" | "OFF_CAMPUS">("ON_CAMPUS");
+  const [externalLink, setExternalLink] = useState("");
   const [ctcLpa, setCtcLpa] = useState("");
   const [ctcRange, setCtcRange] = useState("");
   const [stipendPerMonth, setStipendPerMonth] = useState("");
+  const [stipendRange, setStipendRange] = useState("");
+  const [genderPreference, setGenderPreference] = useState("Any");
+  const [customQuestions, setCustomQuestions] = useState<DriveQuestion[]>([]);
   const [isDreamOffer, setIsDreamOffer] = useState(false);
   const [pptDate, setPptDate] = useState("");
   const [pptTime, setPptTime] = useState("");
@@ -188,9 +196,15 @@ function DrivesContent() {
   const [editRoleTitle, setEditRoleTitle] = useState("");
   const [editJobDescription, setEditJobDescription] = useState("");
   const [editLocation, setEditLocation] = useState("");
+  const [editWorkMode, setEditWorkMode] = useState<"ON_SITE" | "HYBRID" | "REMOTE">("ON_SITE");
+  const [editModeOfVisit, setEditModeOfVisit] = useState<"ON_CAMPUS" | "VIRTUAL" | "POOL_CAMPUS" | "OFF_CAMPUS">("ON_CAMPUS");
+  const [editExternalLink, setEditExternalLink] = useState("");
   const [editCtcLpa, setEditCtcLpa] = useState("");
   const [editCtcRange, setEditCtcRange] = useState("");
   const [editStipendPerMonth, setEditStipendPerMonth] = useState("");
+  const [editStipendRange, setEditStipendRange] = useState("");
+  const [editGenderPreference, setEditGenderPreference] = useState("Any");
+  const [editCustomQuestions, setEditCustomQuestions] = useState<DriveQuestion[]>([]);
   const [editIsDreamOffer, setEditIsDreamOffer] = useState(false);
   const [editPptDate, setEditPptDate] = useState("");
   const [editPptTime, setEditPptTime] = useState("");
@@ -328,9 +342,15 @@ function DrivesContent() {
     setEditRoleTitle(drive.roleTitle || "");
     setEditJobDescription(drive.jobDescription || "");
     setEditLocation(drive.location || "");
+    setEditWorkMode((drive.workMode as any) || "ON_SITE");
+    setEditModeOfVisit((drive.modeOfVisit as any) || "ON_CAMPUS");
+    setEditExternalLink(drive.externalLink || "");
     setEditCtcLpa(drive.ctcLpa !== undefined && drive.ctcLpa !== null ? drive.ctcLpa.toString() : "");
     setEditCtcRange(drive.ctcRange || (drive.ctcLpa ? `${drive.ctcLpa} LPA` : ""));
     setEditStipendPerMonth(drive.stipendPerMonth !== undefined && drive.stipendPerMonth !== null ? drive.stipendPerMonth.toString() : "");
+    setEditStipendRange(drive.stipendRange || (drive.stipendPerMonth ? `${drive.stipendPerMonth}` : ""));
+    setEditGenderPreference(drive.genderPreference || "Any");
+    setEditCustomQuestions(Array.isArray(drive.customQuestions) ? drive.customQuestions : []);
     setEditIsDreamOffer(Boolean(drive.isDreamOffer));
     setEditPptDate(drive.pptDate ? new Date(drive.pptDate).toISOString().split("T")[0] : "");
     setEditPptTime(drive.pptTime || "");
@@ -487,9 +507,15 @@ function DrivesContent() {
         roleTitle: editRoleTitle,
         jobDescription: editJobDescription,
         location: editLocation,
+        workMode: editWorkMode,
+        modeOfVisit: editModeOfVisit,
+        externalLink: editExternalLink?.trim() || null,
         ctcLpa: parsedEditCtc,
         ctcRange: editCtcRange?.trim() || (parsedEditCtc ? `${parsedEditCtc} LPA` : undefined),
         stipendPerMonth: editStipendPerMonth ? parseInt(editStipendPerMonth) : null,
+        stipendRange: editStipendRange?.trim() || null,
+        genderPreference: editGenderPreference || "Any",
+        customQuestions: editCustomQuestions,
         isDreamOffer: editIsDreamOffer,
         pptDate: editPptDate ? new Date(editPptDate).toISOString() : undefined,
         pptTime: editPptTime || undefined,
@@ -718,9 +744,15 @@ function DrivesContent() {
         roleTitle,
         jobDescription,
         location,
+        workMode,
+        modeOfVisit,
+        externalLink: externalLink?.trim() || undefined,
         ctcLpa: parsedNumericCtc || 10,
         ctcRange: ctcRange?.trim() || (parsedNumericCtc ? `${parsedNumericCtc} LPA` : undefined),
         stipendPerMonth: parseInt(stipendPerMonth) || 0,
+        stipendRange: stipendRange?.trim() || undefined,
+        genderPreference: genderPreference || "Any",
+        customQuestions,
         isCtcConfidential: false,
         pptDate: pptDate ? new Date(pptDate).toISOString() : undefined,
         pptTime: pptTime || undefined,
@@ -762,9 +794,15 @@ function DrivesContent() {
         setCompanyWebsite("");
         setJobDescription("");
         setLocation("");
+        setWorkMode("ON_SITE");
+        setModeOfVisit("ON_CAMPUS");
+        setExternalLink("");
         setCtcLpa("");
         setCtcRange("");
         setStipendPerMonth("");
+        setStipendRange("");
+        setGenderPreference("Any");
+        setCustomQuestions([]);
         setPptDate("");
         setPptTime("");
         setPptVenue("");
@@ -1139,13 +1177,75 @@ function DrivesContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="editStipend" className="text-xs font-bold">Monthly Internship Stipend (₹)</Label>
+                  <Label htmlFor="editStipend" className="text-xs font-bold">Monthly Internship Stipend / Range (₹)</Label>
                   <Input
                     id="editStipend"
-                    type="number"
-                    placeholder="e.g. 45000"
-                    value={editStipendPerMonth}
-                    onChange={(e) => setEditStipendPerMonth(e.target.value)}
+                    placeholder="e.g. 25,000 - 35,000 / mo or 45000"
+                    value={editStipendRange || editStipendPerMonth}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditStipendRange(val);
+                      const nums = val
+                        .replace(/,/g, "")
+                        .split("-")
+                        .map((p) => parseInt(p.replace(/[^0-9]/g, "")))
+                        .filter((n) => !isNaN(n) && n > 0);
+                      setEditStipendPerMonth(nums.length > 0 ? String(nums[nums.length - 1]) : "");
+                    }}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editLocation" className="text-xs font-bold">Work Location</Label>
+                  <Input
+                    id="editLocation"
+                    placeholder="e.g. Bangalore, Hyderabad, Pan-India"
+                    value={editLocation}
+                    onChange={(e) => setEditLocation(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editWorkMode" className="text-xs font-bold">Work Mode</Label>
+                  <select
+                    id="editWorkMode"
+                    value={editWorkMode}
+                    onChange={(e) => setEditWorkMode(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                  >
+                    <option value="ON_SITE">On-Site / Office</option>
+                    <option value="HYBRID">Hybrid</option>
+                    <option value="REMOTE">Remote / WFH</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editModeOfVisit" className="text-xs font-bold">Mode of Visit</Label>
+                  <select
+                    id="editModeOfVisit"
+                    value={editModeOfVisit}
+                    onChange={(e) => setEditModeOfVisit(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                  >
+                    <option value="ON_CAMPUS">On-Campus Visit</option>
+                    <option value="VIRTUAL">Virtual / Online</option>
+                    <option value="POOL_CAMPUS">Pool Campus</option>
+                    <option value="OFF_CAMPUS">Off-Campus</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="editExternalLink" className="text-xs font-bold flex items-center gap-1">
+                    <ExternalLink className="w-3.5 h-3.5 text-primary" /> External Application / Registration Link (If Applicable)
+                  </Label>
+                  <Input
+                    id="editExternalLink"
+                    type="url"
+                    placeholder="https://careers.company.com/job/..."
+                    value={editExternalLink}
+                    onChange={(e) => setEditExternalLink(e.target.value)}
                     className="text-xs"
                   />
                 </div>
@@ -1383,6 +1483,126 @@ function DrivesContent() {
                     className="text-xs"
                   />
                 </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="editGenderPreference" className="text-xs font-semibold">
+                    Gender Eligibility Restriction
+                  </Label>
+                  <select
+                    id="editGenderPreference"
+                    value={editGenderPreference}
+                    onChange={(e) => setEditGenderPreference(e.target.value)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs font-medium"
+                  >
+                    <option value="Any">Any / All Genders Eligible</option>
+                    <option value="Female Only">Female Only (Strictly Restricted)</option>
+                    <option value="Male Only">Male Only (Strictly Restricted)</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">
+                    When a specific gender is selected, only students with that matching gender in their profile can apply.
+                  </p>
+                </div>
+              </div>
+
+              {/* Custom Application Questions Builder (Edit) */}
+              <div className="space-y-3 pt-4 border-t border-border/70">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="font-bold text-xs flex items-center gap-1.5">
+                      <HelpCircle className="w-3.5 h-3.5 text-primary" /> Custom Application Questions ({editCustomQuestions.length})
+                    </Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Students must answer these questions when applying to this drive.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setEditCustomQuestions((prev) => [
+                        ...prev,
+                        { id: `q_${Date.now()}_${prev.length}`, question: "", type: "TEXT", required: true },
+                      ])
+                    }
+                    className="text-xs h-8 gap-1"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" /> Add Question
+                  </Button>
+                </div>
+
+                {editCustomQuestions.map((q, idx) => (
+                  <div key={q.id} className="p-3 rounded-xl bg-muted/30 border border-border grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                    <div className="sm:col-span-6 space-y-1">
+                      <Input
+                        placeholder={`Question #${idx + 1} (e.g. Willing to relocate?)`}
+                        value={q.question}
+                        onChange={(e) =>
+                          setEditCustomQuestions((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, question: e.target.value } : item))
+                          )
+                        }
+                        className="h-8 text-xs"
+                      />
+                      {q.type === "SELECT" && (
+                        <Input
+                          placeholder="Comma-separated options (e.g. Bangalore, Hyderabad, Remote)"
+                          value={(q.options || []).join(", ")}
+                          onChange={(e) =>
+                            setEditCustomQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, options: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }
+                                  : item
+                              )
+                            )
+                          }
+                          className="h-7 text-[11px]"
+                        />
+                      )}
+                    </div>
+                    <div className="sm:col-span-3">
+                      <select
+                        value={q.type}
+                        onChange={(e) =>
+                          setEditCustomQuestions((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, type: e.target.value as any } : item))
+                          )
+                        }
+                        className="w-full h-8 rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="TEXT">Short Text</option>
+                        <option value="YES_NO">Yes / No</option>
+                        <option value="SELECT">Dropdown Choice</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2 flex items-center gap-1.5 h-8">
+                      <input
+                        type="checkbox"
+                        checked={q.required}
+                        onChange={(e) =>
+                          setEditCustomQuestions((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, required: e.target.checked } : item))
+                          )
+                        }
+                        className="w-3.5 h-3.5 rounded"
+                      />
+                      <span className="text-[11px] font-medium">Required</span>
+                    </div>
+                    <div className="sm:col-span-1 flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditCustomQuestions((prev) => prev.filter((_, i) => i !== idx))}
+                        className="h-8 w-8 p-0 text-red-500 hover:bg-red-500/10"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* Target Batches */}
@@ -2018,19 +2238,49 @@ function DrivesContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="location">Job Location</Label>
+                  <Label htmlFor="location">Work Location</Label>
                   <Input
                     id="location"
+                    placeholder="e.g. Bangalore, Hyderabad, Pan-India"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="ctcRange">Annual CTC / Range (e.g. 8 - 9 LPA)</Label>
+                  <Label htmlFor="workMode">Work Mode</Label>
+                  <select
+                    id="workMode"
+                    value={workMode}
+                    onChange={(e) => setWorkMode(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                  >
+                    <option value="ON_SITE">On-Site / Office</option>
+                    <option value="HYBRID">Hybrid</option>
+                    <option value="REMOTE">Remote / WFH</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="modeOfVisit">Mode of Visit</Label>
+                  <select
+                    id="modeOfVisit"
+                    value={modeOfVisit}
+                    onChange={(e) => setModeOfVisit(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                  >
+                    <option value="ON_CAMPUS">On-Campus Visit</option>
+                    <option value="VIRTUAL">Virtual / Online</option>
+                    <option value="POOL_CAMPUS">Pool Campus</option>
+                    <option value="OFF_CAMPUS">Off-Campus</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="ctcRange">Annual CTC / Range (e.g. 8 - 12 LPA)</Label>
                   <Input
                     id="ctcRange"
-                    placeholder="e.g. 8 - 9 LPA or 14.5"
+                    placeholder="e.g. 8 - 12 LPA or 14.5"
                     value={ctcRange}
                     onChange={(e) => {
                       setCtcRange(e.target.value);
@@ -2046,12 +2296,34 @@ function DrivesContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="stipend">Monthly Internship Stipend (₹)</Label>
+                  <Label htmlFor="stipend">Internship Stipend / Range (₹)</Label>
                   <Input
                     id="stipend"
-                    type="number"
-                    value={stipendPerMonth}
-                    onChange={(e) => setStipendPerMonth(e.target.value)}
+                    placeholder="e.g. 25,000 - 35,000 / mo or 45000"
+                    value={stipendRange || stipendPerMonth}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setStipendRange(val);
+                      const nums = val
+                        .replace(/,/g, "")
+                        .split("-")
+                        .map((p) => parseInt(p.replace(/[^0-9]/g, "")))
+                        .filter((n) => !isNaN(n) && n > 0);
+                      setStipendPerMonth(nums.length > 0 ? String(nums[nums.length - 1]) : "");
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="externalLink" className="flex items-center gap-1.5">
+                    <ExternalLink className="w-3.5 h-3.5 text-primary" /> External Application / Registration Link (If Applicable)
+                  </Label>
+                  <Input
+                    id="externalLink"
+                    type="url"
+                    placeholder="https://careers.company.com/apply/..."
+                    value={externalLink}
+                    onChange={(e) => setExternalLink(e.target.value)}
                   />
                 </div>
               </div>
@@ -2208,7 +2480,7 @@ function DrivesContent() {
                   })}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="minCgpa">Minimum CGPA Required</Label>
                     <Input
@@ -2228,6 +2500,120 @@ function DrivesContent() {
                       onChange={(e) => setMaxBacklogs(e.target.value)}
                     />
                   </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="genderPreference">Gender Eligibility</Label>
+                    <select
+                      id="genderPreference"
+                      value={genderPreference}
+                      onChange={(e) => setGenderPreference(e.target.value)}
+                      className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                    >
+                      <option value="Any">Any / All Genders</option>
+                      <option value="Female Only">Female Only</option>
+                      <option value="Male Only">Male Only</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Custom Application Questions Builder (Create) */}
+                <div className="space-y-3 pt-4 border-t border-border/70">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="font-bold text-sm flex items-center gap-1.5">
+                        <HelpCircle className="w-4 h-4 text-primary" /> Application Questions ({customQuestions.length})
+                      </Label>
+                      <p className="text-[11px] text-muted-foreground">
+                        Add custom questions that students must answer while applying for this drive.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCustomQuestions((prev) => [
+                          ...prev,
+                          { id: `q_${Date.now()}_${prev.length}`, question: "", type: "TEXT", required: true },
+                        ])
+                      }
+                      className="text-xs gap-1"
+                    >
+                      <PlusCircle className="w-3.5 h-3.5" /> Add Question
+                    </Button>
+                  </div>
+
+                  {customQuestions.map((q, idx) => (
+                    <div key={q.id} className="p-3 rounded-xl bg-muted/30 border border-border grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                      <div className="sm:col-span-6 space-y-1">
+                        <Input
+                          placeholder={`Question #${idx + 1} (e.g. Are you willing to relocate?)`}
+                          value={q.question}
+                          onChange={(e) =>
+                            setCustomQuestions((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, question: e.target.value } : item))
+                            )
+                          }
+                          className="h-8 text-xs"
+                        />
+                        {q.type === "SELECT" && (
+                          <Input
+                            placeholder="Comma-separated options (e.g. Bangalore, Hyderabad, Remote)"
+                            value={(q.options || []).join(", ")}
+                            onChange={(e) =>
+                              setCustomQuestions((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, options: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }
+                                    : item
+                                )
+                              )
+                            }
+                            className="h-7 text-[11px]"
+                          />
+                        )}
+                      </div>
+                      <div className="sm:col-span-3">
+                        <select
+                          value={q.type}
+                          onChange={(e) =>
+                            setCustomQuestions((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, type: e.target.value as any } : item))
+                            )
+                          }
+                          className="w-full h-8 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          <option value="TEXT">Short Text</option>
+                          <option value="YES_NO">Yes / No</option>
+                          <option value="SELECT">Dropdown Choice</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-2 flex items-center gap-1.5 h-8">
+                        <input
+                          type="checkbox"
+                          checked={q.required}
+                          onChange={(e) =>
+                            setCustomQuestions((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, required: e.target.checked } : item))
+                            )
+                          }
+                          className="w-3.5 h-3.5 rounded"
+                        />
+                        <span className="text-[11px] font-medium">Required</span>
+                      </div>
+                      <div className="sm:col-span-1 flex justify-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setCustomQuestions((prev) => prev.filter((_, i) => i !== idx))}
+                          className="h-8 w-8 p-0 text-red-500 hover:bg-red-500/10"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Eligible Batches (Feature 6) */}
@@ -2698,8 +3084,36 @@ function DrivesContent() {
                       </span>
                       <span className="text-[11px] text-muted-foreground">
                         Location: <strong>{selectedDrive.location || "Pan-India"}</strong>
+                        {selectedDrive.workMode ? ` (${selectedDrive.workMode.replace("_", "-")})` : ""}
                       </span>
+                      {selectedDrive.modeOfVisit && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-foreground font-semibold border border-border">
+                          Visit: {selectedDrive.modeOfVisit.replace("_", " ")}
+                        </span>
+                      )}
+                      {(selectedDrive.stipendRange || (selectedDrive.stipendPerMonth ?? 0) > 0) && (
+                        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 font-mono">
+                          Stipend: {selectedDrive.stipendRange || `₹${selectedDrive.stipendPerMonth?.toLocaleString()}/mo`}
+                        </span>
+                      )}
+                      {selectedDrive.genderPreference && selectedDrive.genderPreference !== "Any" && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold border border-amber-500/30">
+                          {selectedDrive.genderPreference}
+                        </span>
+                      )}
                     </div>
+
+                    {selectedDrive.externalLink && (
+                      <a
+                        href={selectedDrive.externalLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border font-bold text-[11px] hover:bg-secondary/80 transition-colors"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>External Registration Link</span>
+                      </a>
+                    )}
 
                     {selectedDrive.attachmentUrl && (
                       <a
@@ -2970,6 +3384,22 @@ function DrivesContent() {
                                   <span>•</span>
                                   <span className="text-primary font-mono font-medium">Current: Round {app.currentRound}</span>
                                 </div>
+                                {app.customAnswers &&
+                                  Object.keys(app.customAnswers).length > 0 &&
+                                  Array.isArray(selectedDrive.customQuestions) && (
+                                    <div className="mt-2 pt-2 border-t border-border/60 space-y-1 text-[11px]">
+                                      {selectedDrive.customQuestions.map((q) => {
+                                        const ans = app.customAnswers?.[q.id];
+                                        if (!ans) return null;
+                                        return (
+                                          <div key={q.id} className="text-muted-foreground">
+                                            <span className="font-semibold text-foreground">{q.question}:</span>{" "}
+                                            <span>{ans}</span>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
                               </div>
                             </div>
 

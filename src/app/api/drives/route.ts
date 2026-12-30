@@ -141,11 +141,15 @@ export async function POST(request: Request) {
       roleTitle,
       jobDescription,
       location,
+      workMode,
+      modeOfVisit,
+      externalLink,
       attachmentUrl,
       attachmentName,
       ctcLpa,
       ctcRange,
       stipendPerMonth,
+      stipendRange,
       isCtcConfidential,
       pptDate,
       pptTime,
@@ -161,6 +165,7 @@ export async function POST(request: Request) {
       eligibleBatches,
       genderPreference,
       customCriteria,
+      customQuestions,
       deadline,
       rounds,
     } = body;
@@ -231,6 +236,19 @@ export async function POST(request: Request) {
       parsedCtcRange = `${parsedCtcLpa} LPA`;
     }
 
+    let parsedStipendPerMonth: number | null = stipendPerMonth ? parseInt(stipendPerMonth) : null;
+    let parsedStipendRange: string | null = stipendRange?.trim() || null;
+    if (parsedStipendRange && !parsedStipendPerMonth) {
+      const parts = parsedStipendRange
+        .replace(/,/g, "")
+        .split("-")
+        .map((p: string) => parseInt(p.replace(/[^0-9]/g, "")))
+        .filter((n: number) => !isNaN(n) && n > 0);
+      if (parts.length > 0) parsedStipendPerMonth = parts[parts.length - 1];
+    } else if (!parsedStipendRange && parsedStipendPerMonth) {
+      parsedStipendRange = `₹${parsedStipendPerMonth.toLocaleString()}/mo`;
+    }
+
     const drive = await prisma.drive.create({
       data: {
         tenantId: effectiveTenantId,
@@ -241,11 +259,15 @@ export async function POST(request: Request) {
         roleTitle,
         jobDescription,
         location,
+        workMode: workMode || "ON_SITE",
+        modeOfVisit: modeOfVisit || "ON_CAMPUS",
+        externalLink: externalLink?.trim() || null,
         attachmentUrl: attachmentUrl || null,
         attachmentName: attachmentName || null,
         ctcLpa: parsedCtcLpa,
         ctcRange: parsedCtcRange,
-        stipendPerMonth: stipendPerMonth ? parseInt(stipendPerMonth) : null,
+        stipendPerMonth: parsedStipendPerMonth,
+        stipendRange: parsedStipendRange,
         isCtcConfidential: Boolean(isCtcConfidential),
         pptDate: pptDate ? new Date(pptDate) : null,
         pptTime: pptTime || null,
@@ -259,8 +281,9 @@ export async function POST(request: Request) {
         minCgpa: minCgpa ? parseFloat(minCgpa) : 0,
         maxBacklogs: maxBacklogs ? parseInt(maxBacklogs) : 0,
         eligibleBatches: eligibleBatches || [2025],
-        genderPreference,
+        genderPreference: genderPreference || "Any",
         customCriteria,
+        customQuestions: Array.isArray(customQuestions) ? customQuestions : undefined,
         deadline: parsedDeadline,
         status: "PUBLISHED",
         rounds: rounds && rounds.length > 0 ? {
@@ -507,9 +530,13 @@ export async function PATCH(request: Request) {
         roleTitle: updates.roleTitle !== undefined ? updates.roleTitle : undefined,
         jobDescription: updates.jobDescription !== undefined ? updates.jobDescription : undefined,
         location: updates.location !== undefined ? updates.location : undefined,
+        workMode: updates.workMode !== undefined ? updates.workMode : undefined,
+        modeOfVisit: updates.modeOfVisit !== undefined ? updates.modeOfVisit : undefined,
+        externalLink: updates.externalLink !== undefined ? (updates.externalLink?.trim() || null) : undefined,
         ctcLpa: parsedCtcLpa,
         ctcRange: parsedCtcRange,
         stipendPerMonth: updates.stipendPerMonth !== undefined ? (updates.stipendPerMonth ? parseInt(updates.stipendPerMonth) : null) : undefined,
+        stipendRange: updates.stipendRange !== undefined ? (updates.stipendRange?.trim() || null) : undefined,
         isCtcConfidential: updates.isCtcConfidential !== undefined ? Boolean(updates.isCtcConfidential) : undefined,
         pptDate: updates.pptDate !== undefined ? (updates.pptDate ? new Date(updates.pptDate) : null) : undefined,
         pptTime: updates.pptTime !== undefined ? updates.pptTime : undefined,
@@ -525,6 +552,7 @@ export async function PATCH(request: Request) {
         eligibleBatches: updates.eligibleBatches !== undefined ? updates.eligibleBatches : undefined,
         genderPreference: updates.genderPreference !== undefined ? updates.genderPreference : undefined,
         customCriteria: updates.customCriteria !== undefined ? updates.customCriteria : undefined,
+        customQuestions: updates.customQuestions !== undefined ? updates.customQuestions : undefined,
         attachmentUrl: updates.attachmentUrl !== undefined ? updates.attachmentUrl : undefined,
         attachmentName: updates.attachmentName !== undefined ? updates.attachmentName : undefined,
         status: updates.status !== undefined ? updates.status : undefined,

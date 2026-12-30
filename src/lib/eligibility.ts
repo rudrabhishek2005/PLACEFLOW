@@ -111,12 +111,15 @@ export function evaluateEligibility(
     }
   }
 
-  // 8. Gender Preference
+  // 8. Gender Preference (Strict Enforcement)
   const genderPref = drive.genderPreference?.trim();
-  if (genderPref && genderPref.toUpperCase() !== "ANY" && genderPref !== "") {
-    const studentGender = student.gender?.trim();
-    if (studentGender && studentGender.toLowerCase() !== genderPref.toLowerCase()) {
-      reasons.push(`Gender preference: ${genderPref} (Your profile: ${studentGender})`);
+  if (genderPref && genderPref.toUpperCase() !== "ANY" && genderPref.toUpperCase() !== "ALL" && genderPref !== "") {
+    const normalizedPref = genderPref.replace(/\s*only\s*/gi, "").trim().toLowerCase();
+    const studentGender = student.gender?.trim().toLowerCase();
+    if (!studentGender) {
+      reasons.push(`Gender requirement: ${genderPref} (Please update your gender in Profile)`);
+    } else if (studentGender !== normalizedPref) {
+      reasons.push(`Gender requirement: ${genderPref} (Your profile: ${student.gender})`);
     }
   }
 

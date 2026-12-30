@@ -25,6 +25,14 @@ export interface DriveRoundData {
   description?: string | null;
 }
 
+export interface DriveQuestion {
+  id: string;
+  question: string;
+  type: "TEXT" | "YES_NO" | "SELECT";
+  options?: string[];
+  required: boolean;
+}
+
 export interface DriveData {
   id: string;
   tenantId: string;
@@ -34,9 +42,13 @@ export interface DriveData {
   roleTitle: string;
   jobDescription: string;
   location: string;
+  workMode?: string | null;
+  modeOfVisit?: string | null;
+  externalLink?: string | null;
   ctcLpa?: number | null;
   ctcRange?: string | null;
   stipendPerMonth?: number | null;
+  stipendRange?: string | null;
   isCtcConfidential?: boolean;
   pptDate?: string | null;
   pptTime?: string | null;
@@ -55,6 +67,7 @@ export interface DriveData {
   eligibleBatches: number[];
   genderPreference?: string | null;
   customCriteria?: string | null;
+  customQuestions?: DriveQuestion[] | null;
   driveDate?: string | null;
   deadline: string;
   status: "DRAFT" | "PUBLISHED" | "ONGOING" | "CLOSED" | "ARCHIVED";
@@ -112,6 +125,7 @@ export interface ApplicationData {
   currentRound: number;
   status: "APPLIED" | "SHORTLISTED" | "IN_PROGRESS" | "SELECTED" | "REJECTED" | "ON_HOLD";
   appliedAt: string;
+  customAnswers?: Record<string, string> | null;
   offerLetterUrl?: string | null;
   drive?: DriveData;
   student?: StudentData;

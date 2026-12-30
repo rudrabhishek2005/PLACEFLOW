@@ -46,6 +46,7 @@ import {
   Eye,
   FileUp,
   Loader2,
+  User,
 } from "lucide-react";
 import { AtsScoreModal } from "@/components/ats-score-modal";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -109,6 +110,7 @@ export default function StudentDrivesPage() {
 
   // Comprehensive Apply & Criteria Inspection Modal State
   const [applyingDrive, setApplyingDrive] = useState<DriveData | null>(null);
+  const [customAnswers, setCustomAnswers] = useState<Record<string, string>>({});
   const [isApplicationConfirmed, setIsApplicationConfirmed] = useState(false);
   const [isSubmittingApp, setIsSubmittingApp] = useState(false);
   const [applyFeedback, setApplyFeedback] = useState<{ success: boolean; message: string } | null>(null);
@@ -290,13 +292,24 @@ export default function StudentDrivesPage() {
   });
 
   const handleExecuteApplication = async (drive: DriveData) => {
+    const driveQuestions = Array.isArray(drive.customQuestions) ? drive.customQuestions : [];
+    const missingRequired = driveQuestions.filter(
+      (q) => q.required && (!customAnswers[q.id] || !customAnswers[q.id].trim())
+    );
+    if (missingRequired.length > 0) {
+      toast.error(`Please answer the required question: "${missingRequired[0].question}"`);
+      return;
+    }
+
+    const answersToSubmit = { ...customAnswers };
     // Optimistic instantaneous apply
     setApplyingDrive(null);
+    setCustomAnswers({});
     setIsApplicationConfirmed(false);
     toast.success(`Application submitted to ${drive.companyName} for ${drive.roleTitle}!`);
 
     try {
-      const res = await applyToDrive(drive.id, activeStudent.id);
+      const res = await applyToDrive(drive.id, activeStudent.id, answersToSubmit);
       if (!res.success) {
         toast.error(res.message || "Failed to submit application.");
       }
@@ -639,10 +652,11 @@ export default function StudentDrivesPage() {
               </CardHeader>
 
               <CardContent className="space-y-4 pt-1 p-5">
-                {/* Location & Precise Deadline Countdown */}
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                {/* Location, Work Mode, Mode of Visit & Precise Deadline Countdown */}
+                <div className="flex items-center justify-between text-xs text-muted-foreground gap-2 flex-wrap">
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" /> {drive.location}
+                    {drive.workMode ? ` (${drive.workMode.replace("_", "-")})` : ""}
                   </span>
                   <span className={`flex items-center gap-1 font-bold ${isDeadlinePassed ? "text-rose-600 dark:text-rose-400" : "text-amber-600"}`}>
                     <Clock className="w-3.5 h-3.5" />
@@ -851,12 +865,48 @@ export default function StudentDrivesPage() {
                           <DollarSign className="w-3.5 h-3.5 text-primary" />
                           CTC: <strong className="text-primary font-mono font-bold">₹{applyingDrive.ctcRange || (applyingDrive.ctcLpa ? `${applyingDrive.ctcLpa} LPA` : "Competitive")}</strong>
                         </span>
+                        {(applyingDrive.stipendRange || (applyingDrive.stipendPerMonth ?? 0) > 0) && (
+                          <>
+                            <span>•</span>
+                            <span className="flex items-center gap-1">
+                              Stipend: <strong className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">{applyingDrive.stipendRange || `₹${applyingDrive.stipendPerMonth?.toLocaleString()}/mo`}</strong>
+                            </span>
+                          </>
+                        )}
                         <span>•</span>
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
-                          <strong className="text-foreground">{applyingDrive.location}</strong>
+                          <strong className="text-foreground">
+                            {applyingDrive.location}
+                            {applyingDrive.workMode ? ` (${applyingDrive.workMode.replace("_", "-")})` : ""}
+                          </strong>
                         </span>
+                        {applyingDrive.modeOfVisit && (
+                          <>
+                            <span>•</span>
+                            <span className="px-2 py-0.5 rounded bg-muted text-foreground font-semibold text-[10px] border border-border">
+                              Visit: {applyingDrive.modeOfVisit.replace("_", " ")}
+                            </span>
+                          </>
+                        )}
+                        {applyingDrive.genderPreference && applyingDrive.genderPreference !== "Any" && (
+                          <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[10px] border border-amber-500/30">
+                            {applyingDrive.genderPreference}
+                          </span>
+                        )}
                       </div>
+                      {applyingDrive.externalLink && (
+                        <div className="mt-2">
+                          <a
+                            href={applyingDrive.externalLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary hover:underline bg-primary/10 px-2.5 py-1 rounded-lg border border-primary/20"
+                          >
+                            <ExternalLink className="w-3 h-3" /> External Registration / Career Portal Link
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1089,6 +1139,32 @@ export default function StudentDrivesPage() {
                             </td>
                           </tr>
                         )}
+
+                        {/* Gender Eligibility */}
+                        {applyingDrive.genderPreference && applyingDrive.genderPreference.toUpperCase() !== "ANY" && (
+                          <tr className="hover:bg-muted/20 transition-colors">
+                            <td className="p-3 font-semibold text-foreground flex items-center gap-2">
+                              <User className="w-3.5 h-3.5 text-primary" /> Gender Eligibility
+                            </td>
+                            <td className="p-3 font-semibold">{applyingDrive.genderPreference}</td>
+                            <td className="p-3 font-bold text-foreground">{activeStudent.gender || "Not Specified"}</td>
+                            <td className="p-3 text-right">
+                              {(() => {
+                                const normPref = applyingDrive.genderPreference.replace(/\s*only\s*/gi, "").trim().toLowerCase();
+                                const normStud = (activeStudent.gender || "").trim().toLowerCase();
+                                return normStud && normStud === normPref ? (
+                                  <span className="inline-flex items-center gap-1 text-primary font-bold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md text-[11px]">
+                                    <CheckCircle2 className="w-3 h-3 text-primary" /> Met
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md text-[11px]">
+                                    <XCircle className="w-3 h-3" /> Gender Restricted
+                                  </span>
+                                );
+                              })()}
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                     </div>
@@ -1264,6 +1340,62 @@ export default function StudentDrivesPage() {
                     </div>
                   )}
                 </div>
+
+                {/* 4.5 Custom Application Questions (If any) */}
+                {!hasApplied &&
+                  isEligible &&
+                  !isDeadlinePassed &&
+                  Array.isArray(applyingDrive.customQuestions) &&
+                  applyingDrive.customQuestions.length > 0 && (
+                    <div className="space-y-3 pt-2 border-t border-border">
+                      <h4 className="font-extrabold text-xs uppercase tracking-wider text-foreground flex items-center gap-2">
+                        <HelpCircle className="w-4 h-4 text-primary" /> Additional Application Questions
+                      </h4>
+                      <div className="space-y-3">
+                        {applyingDrive.customQuestions.map((q, idx) => (
+                          <div key={q.id} className="p-3.5 rounded-xl bg-muted/30 border border-border space-y-1.5">
+                            <label className="text-xs font-semibold text-foreground block">
+                              {idx + 1}. {q.question} {q.required && <span className="text-rose-500">*</span>}
+                            </label>
+                            {q.type === "YES_NO" ? (
+                              <select
+                                value={customAnswers[q.id] || ""}
+                                onChange={(e) => setCustomAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                                className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs"
+                                required={q.required}
+                              >
+                                <option value="">Select Yes or No</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            ) : q.type === "SELECT" && Array.isArray(q.options) && q.options.length > 0 ? (
+                              <select
+                                value={customAnswers[q.id] || ""}
+                                onChange={(e) => setCustomAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                                className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs"
+                                required={q.required}
+                              >
+                                <option value="">Select an option</option>
+                                {q.options.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <Input
+                                placeholder="Type your answer..."
+                                value={customAnswers[q.id] || ""}
+                                onChange={(e) => setCustomAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                                className="h-9 text-xs"
+                                required={q.required}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {/* 5. Confirmation Verification Checkbox */}
                 {!hasApplied && isEligible && !isDeadlinePassed && (

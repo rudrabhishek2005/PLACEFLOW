@@ -94,7 +94,7 @@ interface AppStateContextType {
   bulkAddStudents: (tenantId: string, newStudents: any[]) => Promise<{ success: boolean; count?: number; error?: string }>;
   freezeStudent: (studentId: string, isFrozen: boolean, reason?: string, autoUnfreezeAt?: string | null) => Promise<{ success: boolean; error?: string }>;
   bulkFreezeStudents: (studentIds: string[], isFrozen: boolean, reason?: string, autoUnfreezeAt?: string | null) => Promise<{ success: boolean; count?: number; error?: string }>;
-  applyToDrive: (driveId: string, studentId: string) => Promise<{ success: boolean; message: string }>;
+  applyToDrive: (driveId: string, studentId: string, customAnswers?: Record<string, string>) => Promise<{ success: boolean; message: string }>;
   updateApplicationStatus: (applicationId: string, status: ApplicationData["status"], currentRound?: number) => Promise<void>;
   bulkUpdateApplicationStatus: (applicationIds: string[], status: ApplicationData["status"], currentRound?: number) => Promise<{ success: boolean; count?: number; error?: string }>;
   bulkSelectOffers: (payload: { driveId: string; studentIds?: string[]; selections?: Array<{ studentId?: string; rollNo?: string; ctcLpa?: number; roleTitle?: string }>; defaultCtcLpa?: number; defaultRoleTitle?: string }) => Promise<{ success: boolean; count?: number; unmatchedRolls?: string[]; message?: string; error?: string }>;
@@ -991,7 +991,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const applyToDrive = async (driveId: string, studentId: string) => {
+  const applyToDrive = async (driveId: string, studentId: string, customAnswers?: Record<string, string>) => {
     const tempAppId = `temp-app-${Date.now()}`;
     const optimisticApp: ApplicationData = {
       id: tempAppId,
@@ -1000,6 +1000,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       status: "APPLIED",
       currentRound: 1,
       appliedAt: new Date().toISOString(),
+      customAnswers: customAnswers || null,
     };
 
     // Instant optimistic update
@@ -1012,7 +1013,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ driveId, studentId }),
+        body: JSON.stringify({ driveId, studentId, customAnswers }),
       });
       const data = await res.json();
       if (data.success && data.data) {
